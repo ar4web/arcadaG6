@@ -1,7 +1,7 @@
 // Bilingual document templates (Arabic / English) for Saudi business and HR paperwork.
 // These are starting points for review by counsel, not legal advice. Each template is a
 // two-column table: English on the left (LTR), Arabic on the right (RTL). Placeholders are
-// written as {key} and rendered as bracketed fields such as [Date] / [التاريخ] until filled in.
+// written as {key} and rendered as "Label [ Label ]" fields (for example Date [ Date ]) until filled in.
 
 export type Lang = 'en' | 'ar';
 export interface Bi { en: string; ar: string }
@@ -21,37 +21,37 @@ export interface FieldDef { label: string; en: string; ar: string }
 
 /** Standard placeholders. The bracketed token is shown in the document until a value is entered. */
 export const fields: Record<string, FieldDef> = {
-  date: { label: 'Date', en: '[Date]', ar: '[التاريخ]' },
-  company: { label: 'Company name', en: '[Company Name]', ar: '[اسم الشركة]' },
-  cr: { label: 'CR number', en: '[CR Number]', ar: '[رقم السجل التجاري]' },
-  vat: { label: 'VAT number', en: '[VAT Number]', ar: '[الرقم الضريبي]' },
-  employee: { label: 'Employee name', en: '[Employee Name]', ar: '[اسم الموظف]' },
-  id: { label: 'ID / Iqama number', en: '[ID/Iqama]', ar: '[رقم الهوية/الإقامة]' },
-  counterparty: { label: 'Counterparty name', en: '[Counterparty Name]', ar: '[اسم الطرف الثاني]' },
-  scope: { label: 'Scope of work', en: '[Scope of Work]', ar: '[نطاق العمل]' },
-  purpose: { label: 'Purpose', en: '[Purpose]', ar: '[الغرض]' },
-  amount: { label: 'Amount (SAR)', en: '[Amount]', ar: '[المبلغ]' },
-  total_amount: { label: 'Total amount (SAR)', en: '[Total Amount]', ar: '[المبلغ الإجمالي]' },
-  vat_amount: { label: 'VAT amount (SAR)', en: '[VAT Amount]', ar: '[مبلغ الضريبة]' },
-  quantity: { label: 'Quantity', en: '[Quantity]', ar: '[الكمية]' },
-  payment: { label: 'Payment terms', en: '[Payment Terms]', ar: '[شروط الدفع]' },
-  start: { label: 'Start date', en: '[Start Date]', ar: '[تاريخ البداية]' },
-  end: { label: 'End date', en: '[End Date]', ar: '[تاريخ النهاية]' },
-  notice: { label: 'Notice period', en: '[Notice Period]', ar: '[مدة الإشعار]' },
-  duration: { label: 'Duration', en: '[Duration]', ar: '[المدة]' },
-  days: { label: 'Days', en: '[Days]', ar: '[عدد الأيام]' },
-  city: { label: 'City', en: '[City]', ar: '[المدينة]' },
-  address: { label: 'Address', en: '[Address]', ar: '[العنوان]' },
-  job: { label: 'Job title', en: '[Job Title]', ar: '[المسمى الوظيفي]' },
-  current_job: { label: 'Current job title', en: '[Current Job Title]', ar: '[المسمى الوظيفي الحالي]' },
-  basic: { label: 'Basic salary (SAR)', en: '[Basic Salary]', ar: '[الراتب الأساسي]' },
-  total_salary: { label: 'Total salary (SAR)', en: '[Total Salary]', ar: '[إجمالي الراتب]' },
-  current_salary: { label: 'Current salary (SAR)', en: '[Current Salary]', ar: '[الراتب الحالي]' },
-  reason: { label: 'Reason / comments', en: '[Reason]', ar: '[السبب]' },
-  action: { label: 'Required action', en: '[Required Action]', ar: '[الإجراء المطلوب]' },
-  rating: { label: 'Performance rating', en: '[Performance Rating]', ar: '[تقييم الأداء]' },
-  asset: { label: 'Asset description', en: '[Asset Description]', ar: '[وصف العهدة]' },
-  reference: { label: 'Reference number', en: '[Reference Number]', ar: '[رقم المرجع]' },
+  date: { label: 'Date', en: 'Date [ Date ]', ar: 'التاريخ [ التاريخ ]' },
+  company: { label: 'Company name', en: 'Company Name [ Company Name ]', ar: 'اسم الشركة [ اسم الشركة ]' },
+  cr: { label: 'CR number', en: 'CR Number [ CR Number ]', ar: 'رقم السجل التجاري [ رقم السجل التجاري ]' },
+  vat: { label: 'VAT number', en: 'VAT Number [ VAT Number ]', ar: 'الرقم الضريبي [ الرقم الضريبي ]' },
+  employee: { label: 'Employee name', en: 'Employee Name [ Employee Name ]', ar: 'اسم الموظف [ اسم الموظف ]' },
+  id: { label: 'ID / Iqama number', en: 'ID/Iqama [ ID/Iqama ]', ar: 'رقم الهوية/الإقامة [ رقم الهوية/الإقامة ]' },
+  counterparty: { label: 'Counterparty name', en: 'Counterparty Name [ Counterparty Name ]', ar: 'اسم الطرف الثاني [ اسم الطرف الثاني ]' },
+  scope: { label: 'Scope of work', en: 'Scope of Work [ Scope of Work ]', ar: 'نطاق العمل [ نطاق العمل ]' },
+  purpose: { label: 'Purpose', en: 'Purpose [ Purpose ]', ar: 'الغرض [ الغرض ]' },
+  amount: { label: 'Amount (SAR)', en: 'Amount [ Amount ]', ar: 'المبلغ [ المبلغ ]' },
+  total_amount: { label: 'Total amount (SAR)', en: 'Total Amount [ Total Amount ]', ar: 'المبلغ الإجمالي [ المبلغ الإجمالي ]' },
+  vat_amount: { label: 'VAT amount (SAR)', en: 'VAT Amount [ VAT Amount ]', ar: 'مبلغ الضريبة [ مبلغ الضريبة ]' },
+  quantity: { label: 'Quantity', en: 'Quantity [ Quantity ]', ar: 'الكمية [ الكمية ]' },
+  payment: { label: 'Payment terms', en: 'Payment Terms [ Payment Terms ]', ar: 'شروط الدفع [ شروط الدفع ]' },
+  start: { label: 'Start date', en: 'Start Date [ Start Date ]', ar: 'تاريخ البداية [ تاريخ البداية ]' },
+  end: { label: 'End date', en: 'End Date [ End Date ]', ar: 'تاريخ النهاية [ تاريخ النهاية ]' },
+  notice: { label: 'Notice period', en: 'Notice Period [ Notice Period ]', ar: 'مدة الإشعار [ مدة الإشعار ]' },
+  duration: { label: 'Duration', en: 'Duration [ Duration ]', ar: 'المدة [ المدة ]' },
+  days: { label: 'Days', en: 'Days [ Days ]', ar: 'عدد الأيام [ عدد الأيام ]' },
+  city: { label: 'City', en: 'City [ City ]', ar: 'المدينة [ المدينة ]' },
+  address: { label: 'Address', en: 'Address [ Address ]', ar: 'العنوان [ العنوان ]' },
+  job: { label: 'Job title', en: 'Job Title [ Job Title ]', ar: 'المسمى الوظيفي [ المسمى الوظيفي ]' },
+  current_job: { label: 'Current job title', en: 'Current Job Title [ Current Job Title ]', ar: 'المسمى الوظيفي الحالي [ المسمى الوظيفي الحالي ]' },
+  basic: { label: 'Basic salary (SAR)', en: 'Basic Salary [ Basic Salary ]', ar: 'الراتب الأساسي [ الراتب الأساسي ]' },
+  total_salary: { label: 'Total salary (SAR)', en: 'Total Salary [ Total Salary ]', ar: 'إجمالي الراتب [ إجمالي الراتب ]' },
+  current_salary: { label: 'Current salary (SAR)', en: 'Current Salary [ Current Salary ]', ar: 'الراتب الحالي [ الراتب الحالي ]' },
+  reason: { label: 'Reason / comments', en: 'Reason [ Reason ]', ar: 'السبب [ السبب ]' },
+  action: { label: 'Required action', en: 'Required Action [ Required Action ]', ar: 'الإجراء المطلوب [ الإجراء المطلوب ]' },
+  rating: { label: 'Performance rating', en: 'Performance Rating [ Performance Rating ]', ar: 'تقييم الأداء [ تقييم الأداء ]' },
+  asset: { label: 'Asset description', en: 'Asset Description [ Asset Description ]', ar: 'وصف العهدة [ وصف العهدة ]' },
+  reference: { label: 'Reference number', en: 'Reference Number [ Reference Number ]', ar: 'رقم المرجع [ رقم المرجع ]' },
 };
 
 const p = (en: string, ar: string): Block => ({ kind: 'p', text: { en, ar } });
@@ -563,9 +563,51 @@ tr.h td{background:#f3f7f7;font-weight:700;}
 @media print{body{margin:14mm;} tr{page-break-inside:avoid;}}
 </style></head><body>
 <h1>${escapeHtml(template.name.en)}<span>${escapeHtml(template.name.ar)}</span></h1>
-<table><thead><tr><th>English</th><th>العربية</th></tr></thead><tbody>
+<table><tbody>
 ${body}
 </tbody></table>
 <p style="font-size:11px;color:#5d7171;margin-top:18px">Template for review by counsel before use. Not legal advice. Replace bracketed fields before issue.</p>
 </body></html>`;
+}
+
+/* ---------- Direct fill: segments that keep field keys, so the document can hold inputs ---------- */
+
+export type Segment = { text: string } | { key: string };
+
+/** Split "Date: {date}" into text and field-key segments. */
+export function toSegments(text: string): Segment[] {
+  const out: Segment[] = [];
+  let last = 0;
+  for (const m of text.matchAll(/\{(\w+)\}/g)) {
+    if (m.index > last) out.push({ text: text.slice(last, m.index) });
+    out.push({ key: m[1] });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}
+
+export interface SegmentRow { kind: 'heading' | 'text' | 'box'; en: Segment[]; ar: Segment[] }
+
+/** Same structure as buildRows, but keeps field keys so the table can render inline inputs. */
+export function buildSegmentRows(template: DocTemplate): SegmentRow[] {
+  const plain = (en: string, ar: string, kind: SegmentRow['kind'] = 'text'): SegmentRow => ({ kind, en: [{ text: en }], ar: [{ text: ar }] });
+  const rows: SegmentRow[] = [];
+  for (const s of template.sections) {
+    rows.push(plain(s.heading.en, s.heading.ar, 'heading'));
+    for (const b of s.blocks) {
+      if (b.kind === 'p') rows.push({ kind: 'text', en: toSegments(b.text.en), ar: toSegments(b.text.ar) });
+      else for (const i of b.items) rows.push({ kind: 'text', en: toSegments(i.en), ar: toSegments(i.ar) });
+    }
+  }
+  rows.push(plain('Sign-off', 'الاعتماد والتوقيع', 'heading'));
+  for (const sig of template.signatories) {
+    rows.push(plain(sig.en, sig.ar, 'heading'));
+    rows.push(plain('Name: ______________________________', 'الاسم: ______________________________'));
+    rows.push(plain('Designation: ______________________', 'المسمى الوظيفي: ______________________'));
+    rows.push(plain('Signature: __________________   Date: ____________', 'التوقيع: __________________   التاريخ: ____________'));
+  }
+  if (template.fingerprint) rows.push(plain('Fingerprint (right thumb)', 'بصمة الإبهام الأيمن', 'box'));
+  if (template.stamp) rows.push(plain('Official company stamp', 'الختم الرسمي', 'box'));
+  return rows;
 }

@@ -93,3 +93,15 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Contrast and overflow pass on 16 views (15 pages + landing) at 1440 px and 390 px: 0 text issues, no horizontal overflow.
 - Visual checks: dashboard and Lifecycle reviewed after the theme change; landing page reviewed (logo and button fixes applied afterwards and re-checked by the automated pass).
 
+## Document templates: field format and direct fill
+
+1. Placeholders now read `Label [ Label ]` in both languages (31 field definitions), for example `Date [ Date ]` and `Company Name [ Company Name ]`.
+2. Removed the "English / العربية" header row from the table and from the HTML export; removed the matching search hint wording.
+3. Replaced the separate "Fill in the fields" form with inline inputs inside the document. `buildSegmentRows()` and `toSegments()` in `src/lib/templates.ts` keep field keys so the table can render inputs. Shared values: one entry updates every place the field appears.
+4. Unit expectations updated for the new placeholder text (36 of 36).
+
+**Verification**
+- Build and lint pass. Unit 36/36. Smoke 50/50. Risks 27/27.
+- Browser check: 20 inline fields rendered; placeholders show when empty; typing in one "Date" updates the other "Date" in the same document; no form section; no table header row.
+- The only page error during the check was the platform telemetry beacon ("Failed to fetch"), which the smoke suite already ignores.
+

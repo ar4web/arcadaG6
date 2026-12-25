@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { Badge, CardHeader } from '../components/UI';
-import { buildHtml, buildRows, fields, fieldsUsed, templates } from '../lib/templates';
+import { buildHtml, buildSegmentRows, fields, fieldsUsed, templates, type Segment, type SegmentRow } from '../lib/templates';
 
 interface Props {
   notify: (s: string) => void;
@@ -18,10 +18,22 @@ export default function Templates({ notify, log }: Props) {
 
   const selected = templates.find(t => t.id === selectedId) ?? templates[0];
   const keys = fieldsUsed(selected);
-  const rows = buildRows(selected, values);
+  const rows = buildSegmentRows(selected);
   const filtered = templates.filter(t => `${t.name.en} ${t.name.ar}`.toLowerCase().includes(query.trim().toLowerCase()));
   const groups = (['commercial', 'hr'] as const).map(g => ({ group: g, items: filtered.filter(t => t.group === g) }));
   const filledCount = keys.filter(k => values[k]?.trim()).length;
+
+  // Renders a line of the document: text as-is, field keys as inline inputs filled directly in the document.
+  function renderSegments(segs: Segment[], lang: 'en' | 'ar') {
+    return segs.map((seg, i) => {
+      if ('text' in seg) return <span key={i}>{seg.text}</span>;
+      const value = values[seg.key] ?? '';
+      const placeholder = fields[seg.key]?.[lang] ?? `{${seg.key}}`;
+      return <input key={i} className="tpl-inline" value={value} placeholder={placeholder} size={Math.max(12, placeholder.length)}
+        aria-label={fields[seg.key]?.label ?? seg.key} dir={lang === 'en' ? 'ltr' : 'rtl'}
+        onChange={e => setValue(seg.key, e.target.value)}/>;
+    });
+  }
 
   function setValue(key: string, value: string) {
     setValues(prev => ({ ...prev, [key]: value }));
@@ -53,7 +65,7 @@ export default function Templates({ notify, log }: Props) {
 
     <div className="tpl-grid">
       <section className="card compliance-card">
-        <CardHeader title="Choose a document" subtitle="Search by English or Arabic name."/>
+        <CardHeader title="Choose a document" subtitle="Search by document name."/>
         <div className="tpl-search"><Search size={15}/><input aria-label="Search templates" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search · بحث"/></div>
         {groups.map(g => g.items.length > 0 && <div key={g.group} className="tpl-group">
           <div className="nav-group-label">{groupLabel[g.group]}</div>
@@ -66,12 +78,7 @@ export default function Templates({ notify, log }: Props) {
 
       <div className="tpl-main">
         <section className="card compliance-card">
-          <CardHeader title="Fill in the fields" subtitle={`${filledCount} of ${keys.length} filled. Values appear in both languages, so enter names as they should read in each.`}/>
-          <div className="tpl-fields">
-            {keys.map(k => <label key={k} className="form-label">{fields[k].label}
-              <input value={values[k] ?? ''} placeholder={fields[k].en} onChange={e => setValue(k, e.target.value)} maxLength={160}/>
-            </label>)}
-          </div>
+          <CardHeader title="Fill in the document" subtitle={`${filledCount} of ${keys.length} fields filled. Click any highlighted field in the document and type; values appear in both languages.`}/>
           <div className="modal-actions">
             <button className="button secondary" onClick={() => setValues({})} disabled={filledCount === 0}>Clear fields</button>
             <button className="button primary" onClick={download}><Download size={15}/>Download HTML</button>
@@ -82,17 +89,16 @@ export default function Templates({ notify, log }: Props) {
           <CardHeader title={selected.name.en} subtitle={selected.name.ar}/>
           <div className="table-scroll">
             <table className="tpl-table">
-              <thead><tr><th>English</th><th dir="rtl">العربية</th></tr></thead>
-              <tbody>
-                {rows.map((r, i) => r.kind === 'heading'
-                  ? <tr key={i} className="tpl-heading"><td dir="ltr">{r.en}</td><td dir="rtl">{r.ar}</td></tr>
+                            <tbody>
+                {rows.map((r: SegmentRow, i) => r.kind === 'heading'
+                  ? <tr key={i} className="tpl-heading"><td dir="ltr">{renderSegments(r.en, 'en')}</td><td dir="rtl">{renderSegments(r.ar, 'ar')}</td></tr>
                   : r.kind === 'box'
-                    ? <tr key={i}><td dir="ltr">{r.en}<div className="tpl-box"/></td><td dir="rtl">{r.ar}</td></tr>
-                    : <tr key={i}><td dir="ltr">{r.en}</td><td dir="rtl">{r.ar}</td></tr>)}
+                    ? <tr key={i}><td dir="ltr">{renderSegments(r.en, 'en')}<div className="tpl-box"/></td><td dir="rtl">{renderSegments(r.ar, 'ar')}</td></tr>
+                    : <tr key={i}><td dir="ltr">{renderSegments(r.en, 'en')}</td><td dir="rtl">{renderSegments(r.ar, 'ar')}</td></tr>)}
               </tbody>
             </table>
           </div>
-          <p className="table-footnote">Bracketed fields such as [Date] / [التاريخ] remain until you enter a value. Review with counsel before issue.</p>
+          <p className="table-footnote">Click a field such as Date [ Date ] in the document and type. Unfilled fields keep their placeholder. Review with counsel before issue.</p>
         </section>
       </div>
     </div>

@@ -126,8 +126,8 @@ check('Templates: every placeholder used is defined in the field list', () => {
   for (const t of templates) for (const k of fieldsUsed(t)) assert.ok(fields[k], `${t.id} uses undefined {${k}}`);
 });
 check('Templates: unfilled placeholders show the bracketed standard field', () => {
-  assert.equal(fillText('Date: {date}', {}, 'en'), 'Date: [Date]');
-  assert.equal(fillText('التاريخ: {date}', {}, 'ar'), 'التاريخ: [التاريخ]');
+  assert.equal(fillText('Date: {date}', {}, 'en'), 'Date: Date [ Date ]');
+  assert.equal(fillText('التاريخ: {date}', {}, 'ar'), 'التاريخ: التاريخ [ التاريخ ]');
 });
 check('Templates: HTML export escapes entered values (no script injection)', () => {
   const html = buildHtml(templates[0], { company: '<img src=x onerror=alert(1)>' });

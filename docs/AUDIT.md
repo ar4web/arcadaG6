@@ -71,3 +71,13 @@ Residual notes (not defects): large display headings (for example "Small steps."
 - Penalties, Art. 99/100 variations, domestic-worker rules and live government integrations are not modelled.
 - L-01 (legal review of templates and rules) remains open by design.
 
+## Document templates: field format and direct fill
+
+| ID | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| TP-01 | Templates | Placeholders shown as bracketed tokens ([Date]) and a separate form to fill them. Requested format: "Label [ Label ]" filled directly in the document. | Medium | **Fixed** — placeholders read `Date [ Date ]` (English) and `التاريخ [ التاريخ ]` (Arabic), derived from the existing field names. Values are entered inline in the document; the separate form is removed. |
+| TP-02 | Templates | "English" and "العربية" header row above the two columns, repeated in the HTML export. Not wanted. | Low | **Fixed** — removed from the on-screen table and the HTML export. Search hint updated to "Search by document name". |
+| TP-03 | Templates | Field values had to be entered in a form away from the document. | Medium | **Fixed** — each field is an inline input inside the document. The same field used in several places updates everywhere (shared values). Download HTML and Clear fields still work. |
+
+Notes: the search list still shows each template's English and Arabic names, because they are names, not labels. The inline inputs have accessibility labels with the field name only.
+

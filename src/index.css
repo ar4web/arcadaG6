@@ -141,3 +141,9 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .lp a.lp-btn-primary{color:#fff}
 .lp a.lp-btn-ghost{color:#1d7a56}
 .lp .lp-brand{color:#13232c}
+
+/* Direct fill inside the document */
+.tpl-inline{border:0;border-bottom:1px dashed #7d9a8c;background:transparent;font:inherit;color:inherit;padding:0 3px;margin:0 2px;max-width:100%;min-width:8ch}
+.tpl-inline::placeholder{color:#5b6b72;opacity:1}
+.tpl-inline:hover{background:#eef6f2}
+.tpl-inline:focus{outline:2px solid #1d7a56;outline-offset:1px;background:#f0f8f4;border-bottom-style:solid}
