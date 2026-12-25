@@ -137,7 +137,7 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
             <td><div className="person-cell"><Avatar name={e?.name ?? 'Former employee'} index={0}/><span><strong>{e?.name ?? 'Former employee'}</strong><small>{e?.title}</small></span></div></td>
             <td><strong>{t.fromDepartment}</strong><small> → {t.toDepartment} · {t.toTitle}</small></td>
             <td>{shortDate(t.effectiveDate)}</td><td>{t.reason}</td>
-            <td><Badge tone={t.status === 'Approved' ? 'green' : t.status === 'Pending' ? 'orange' : 'gray'}>{t.status === 'Approved' && !t.applied ? `Scheduled · ${shortDate(t.effectiveDate)}` : t.status}</Badge></td>
+            <td><Badge tone={t.status === 'Approved' ? 'green' : t.status === 'Pending' ? 'orange' : 'gray'}>{t.status === 'Approved' && !t.applied && t.effectiveDate > workspaceToday() ? `Scheduled · ${shortDate(t.effectiveDate)}` : t.status}</Badge></td>
             <td>{t.status === 'Pending' ? <div className="table-actions"><button className="approve-button" title="Approve transfer" aria-label={`Approve transfer for ${e?.name}`} onClick={() => decideTransfer(t.id, 'Approved')}><Check size={16}/></button><button className="icon-button danger-hover" title="Decline transfer" aria-label={`Decline transfer for ${e?.name}`} onClick={() => decideTransfer(t.id, 'Declined')}><X size={16}/></button></div> : <span className="muted">Reviewed</span>}</td>
           </tr>; })}
         </tbody></table></div>
