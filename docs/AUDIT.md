@@ -48,3 +48,26 @@ Method: the production build was served and all 15 pages were captured at 1440 p
 
 Residual notes (not defects): large display headings (for example "Small steps.") meet the 3:1 large-text threshold at 4.4:1 or higher. The mobile Department health table scrolls horizontally inside its card by design.
 
+## Theme, Saudi features and SaaS presentation (this pass)
+
+| ID | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| TH-01 | Theme | Warm peach and sage palette. Requested a new theme. | Medium | **Fixed** — hue remap: orange family to Saudi green, olive/sage to teal, warm greys to cool slate. Brand accent `#1d7a56`; primary button `#1d7a56`; danger red kept red. |
+| TH-02 | Theme regression | The first remap turned reds green, so danger and expired states showed green. | High | **Fixed** — true reds kept red; status badge `orange` is now amber and a new `red` tone marks expired documents. |
+| TH-03 | Theme | Remap left some text below contrast (white on the danger button, Expired badges). | Medium | **Fixed** — contrast pass re-run; 0 text issues on all 16 views (15 app pages and the landing page, desktop and mobile). |
+| LB-01 | Leave | No annual-leave entitlement logic (21 / 30 days). | High | **Fixed** — `annualLeaveEntitlement()`; Compliance tab "Leave & hours". Unit-tested. |
+| LB-02 | Leave | No unused-leave settlement (Art. 111). | Medium | **Fixed** — `unusedLeavePayout()`. |
+| LB-03 | Sick leave | No Art. 117 tiers. | Medium | **Fixed** — `sickLeave()` (30 full, 60 at 75%, 30 unpaid). |
+| LB-04 | Probation | No probation tracking or 180-day cap check. | High | **Fixed** — `probation()`; cap and excluded days; Art. 53/54. |
+| LB-05 | Working hours | No check against Art. 98, 101 and 104 limits. | High | **Fixed** — `workingHours()`: daily and weekly ceilings, Ramadan, break rule, presence limit, Friday rest, overtime above weekly limit. Variations (Art. 99/100) not modelled. |
+| LB-06 | WPS | No bank-account validation before payroll. | Medium | **Fixed** — `validSaudiIban()` (24 characters, mod-97). The bank prepares the wage file; the app does not produce it. |
+| LB-07 | Research | Two sources conflict on WPS deadline and fines; probation cap changed in 2025. | Medium | **Documented** — `docs/SAUDI_RULES.md`; WPS deadline not hard-coded. |
+| SA-01 | Presentation | Product presented as an internal dashboard only. | Medium | **Fixed** — landing page at `#home` (features, Saudi compliance table with article references, placeholder pricing, security, disclaimers). No invented customers, testimonials or prices. |
+| SA-02 | Landing | Logo letter and button text colours wrong on the landing page (inheritance). | Low | **Fixed** — specific selectors; contrast check passes. |
+| T-04 | Lint | `main.tsx` exported a component, failing fast-refresh lint. | Low | **Fixed** — `Root.tsx` split out. |
+
+**Still open**
+- Browser tests do not yet cover the landing page or the Leave & hours tab (unit tests cover the rules).
+- Penalties, Art. 99/100 variations, domestic-worker rules and live government integrations are not modelled.
+- L-01 (legal review of templates and rules) remains open by design.
+

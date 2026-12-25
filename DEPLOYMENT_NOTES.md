@@ -20,6 +20,9 @@ Built from the two supplied reference files, downloaded under `inputs/`. The sou
 - Permission-aware navigation, guarded hash routes, and guarded people mutation handlers for Admin, Manager, Viewer, and Finance demo roles.
 - Settings: workspace preferences, integration plans, administrator permission matrix and local audit history, local user directory, privacy preferences, component naming reference.
 
+## Landing page and routes
+- `#home` shows the marketing landing page (features, Saudi compliance reference table, placeholder pricing, security notes). Every other hash opens the app. The landing page uses only sample copy and placeholder prices; replace before launch.
+
 ## Verification
 - `npm run build`
 - `npm run lint`
@@ -38,3 +41,7 @@ Before operational use, integrate a trusted authentication provider, server-side
 Government connections (Qiwa, GOSI, Mudad, Muqeem, ZATCA) are tracked as local records, checklists and exports. They are **not** live integrations: Qiwa contract authentication, GOSI registration, Mudad WPS submission and Muqeem residency steps must be completed in the official portals. Mudad WPS submission in particular requires an approved banking channel, which this prototype does not implement. The Saudization weight applies the published MHRSD Decision 61706 counting rule to sample data; profession-level quotas, the April 2027/2028 wage-threshold changes and any certification status are out of scope and are not implied.
 
 Analytics use the sample dataset. Headcount trends derive from start and departure dates; turnover uses the mean of opening and closing period headcount. Current workforce and on-leave KPIs remain current snapshots. Hiring-stage conversion uses a current pipeline snapshot, not historical transitions. Workforce planning is an explicit what-if calculation, not a prediction. The seven-day leave visualization and decorative KPI sparklines are illustrative. All employment decisions require human review and context.
+
+
+## Saudi rules
+The rule set, sources and known conflicts are in `docs/SAUDI_RULES.md`. Probation uses the 180-day cap from the 2025 amendment; the WPS deadline is not hard-coded.

@@ -73,3 +73,23 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 
 **Known, accepted:** console errors from blocked external requests (V-07).
 
+## Theme, Saudi rules, landing page (this pass)
+
+**Research (sources in `docs/SAUDI_RULES.md`):** probation (Art. 53–54, 180-day cap), annual leave (Art. 109–111), sick leave (Art. 117), working hours (Art. 98–104), overtime (Art. 107), WPS and Mudad, IBAN format. Conflicts recorded.
+
+**Changes, in order**
+1. Theme: hue remap of all colours (CSS, TSX, TS). First attempt made reds green; rebuilt from the pre-theme snapshot with reds kept red.
+2. Contrast pass re-run (5.0:1 target for text). Primary button and accent set to `#1d7a56`. Status badges: amber `orange`, red `red` for expired.
+3. `src/lib/labour.ts`: annual leave, unused-leave payout, sick leave, probation, working hours, IBAN.
+4. `src/pages/LabourRules.tsx` and a new Compliance tab "Leave & hours".
+5. Landing page `src/pages/Landing.tsx` at `#home`, routed by `src/Root.tsx`. Product screenshot in `public/product-dashboard.png`.
+6. Lint fix: `Root.tsx` split from `main.tsx`.
+7. `docs/SAUDI_RULES.md`, `docs/AUDIT.md` and this log updated.
+
+**Verification**
+- `npm run build`: passes. `npm run lint`: passes.
+- `npm run test:unit`: 36 of 36 (was 29; seven new labour-rule checks).
+- `node scripts/smoke.mjs`: 50 of 50. `node scripts/risks.mjs`: 27 of 27.
+- Contrast and overflow pass on 16 views (15 pages + landing) at 1440 px and 390 px: 0 text issues, no horizontal overflow.
+- Visual checks: dashboard and Lifecycle reviewed after the theme change; landing page reviewed (logo and button fixes applied afterwards and re-checked by the automated pass).
+

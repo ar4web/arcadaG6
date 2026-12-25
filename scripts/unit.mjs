@@ -6,6 +6,7 @@ import { eosb, overtimePay, gosi, gosiTrackFor, hourlyRate, vat, nitaqatWeight, 
 import { templates, fields, fill as fillText, buildHtml, fieldsUsed } from '../src/lib/templates.ts';
 import { totalWage, migrateEmployees } from '../src/lib/data.ts';
 import { recordMigration } from '../src/lib/store.ts';
+import { annualLeaveEntitlement, unusedLeavePayout, sickLeave, probation, workingHours, validSaudiIban } from '../src/lib/labour.ts';
 
 const results = [];
 function check(label, fn) {
@@ -154,6 +155,54 @@ check('Record migration: a row missing a newer field keeps the user record and f
   assert.equal(row.id, 'DOC-9');
   assert.equal(row.name, 'User entry');
   assert.equal(row.qiwaAuthenticated, false);
+});
+
+check('Annual leave Art. 109: 21 days, 30 days after 5 continuous years', () => {
+  assert.equal(annualLeaveEntitlement(0), 21);
+  assert.equal(annualLeaveEntitlement(4.9), 21);
+  assert.equal(annualLeaveEntitlement(5), 30);
+});
+
+check('Unused leave Art. 111: paid on the last wage (monthly wage / 30 per day)', () => {
+  assert.equal(unusedLeavePayout(10, 9000), 3000);
+  assert.equal(unusedLeavePayout(-2, 9000), 0);
+});
+
+check('Sick leave Art. 117: 30 days full, 60 days at 75%, 30 days unpaid', () => {
+  const r = sickLeave(100, 3000); // 30 full, 60 at 75%, 10 unpaid
+  assert.equal(r.fullPayDays, 30); assert.equal(r.threeQuarterPayDays, 60); assert.equal(r.unpaidDays, 10);
+  assert.equal(r.pay, 7500); // 30 days x 100 + 60 days x 100 x 0.75
+  assert.equal(sickLeave(120, 3000).exhausted, true);
+});
+
+check('Probation Art. 53: 180-day cap; excluded days extend the end date', () => {
+  const ok = probation('2026-01-01', 90, '2026-01-01');
+  assert.equal(ok.valid, true); assert.equal(ok.endDate, '2026-04-01');
+  assert.equal(probation('2026-01-01', 200, '2026-01-01').valid, false);
+  assert.equal(probation('2026-01-01', 90, '2026-01-01', 5).endDate, '2026-04-06');
+  assert.equal(probation('2026-01-01', 90, '2026-06-01').status, 'ended');
+});
+
+check('Working hours Art. 98: 8 h a day and 48 h a week; Ramadan 6 h and 36 h', () => {
+  const base = { dailyHours: 8, daysPerWeek: 6, ramadan: false, continuousHours: 4, breakMinutes: 30, onSiteHours: 9, fridayRest: true };
+  assert.equal(workingHours(base).compliant, true);
+  assert.equal(workingHours(base).overtimeHours, 0);
+  assert.equal(workingHours({ ...base, dailyHours: 9, daysPerWeek: 6 }).checks[0].ok, false);
+  assert.equal(workingHours({ ...base, dailyHours: 8, daysPerWeek: 7 }).overtimeHours, 8);
+  assert.equal(workingHours({ ...base, ramadan: true }).compliant, false); // 8 h > 6 h in Ramadan
+  assert.equal(workingHours({ ...base, ramadan: true, dailyHours: 6, daysPerWeek: 6 }).compliant, true);
+});
+
+check('Working hours Art. 101: 5 h without a break needs a 30-minute break', () => {
+  const r = workingHours({ dailyHours: 8, daysPerWeek: 5, ramadan: false, continuousHours: 6, breakMinutes: 15, onSiteHours: 9, fridayRest: true });
+  assert.equal(r.checks.find(c => c.label.includes('30 minutes')).ok, false);
+});
+
+check('WPS bank: Saudi IBAN is 24 characters with a valid mod-97 check', () => {
+  assert.equal(validSaudiIban('SA0380000000608010167519'), true);
+  assert.equal(validSaudiIban('sa03 8000 0000 6080 1016 7519'), true);
+  assert.equal(validSaudiIban('SA0380000000608010167518'), false);
+  assert.equal(validSaudiIban('GB82WEST12345698765432'), false);
 });
 
 console.log(results.join('\n'));

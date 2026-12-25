@@ -109,7 +109,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
           <div><span>Expired<strong>{documents.filter(d => documentStatus(d.expiryDate, referenceDate).status === 'Expired').length}</strong></span></div>
           <div><span>Unauthenticated<strong>{documents.filter(d => !d.qiwaAuthenticated).length}</strong></span></div>
         </div>
-        <div className="table-scroll"><table><thead><tr><th>Employee</th><th>Document</th><th>Expiry</th><th>Status</th></tr></thead><tbody>{documents.filter(d => documentStatus(d.expiryDate, referenceDate).status !== 'Valid').slice(0, 12).map(d => { const s = documentStatus(d.expiryDate, referenceDate); const owner = employees.find(e => e.id === d.employeeId); return <tr key={d.id}><td><strong>{owner?.name ?? 'Former employee'}</strong></td><td>{d.type}</td><td>{d.expiryDate}</td><td><Badge tone={s.status === 'Expired' ? 'orange' : 'orange'}>{s.status} · {s.daysLeft}d</Badge></td></tr>; })}</tbody></table></div>
+        <div className="table-scroll"><table><thead><tr><th>Employee</th><th>Document</th><th>Expiry</th><th>Status</th></tr></thead><tbody>{documents.filter(d => documentStatus(d.expiryDate, referenceDate).status !== 'Valid').slice(0, 12).map(d => { const s = documentStatus(d.expiryDate, referenceDate); const owner = employees.find(e => e.id === d.employeeId); return <tr key={d.id}><td><strong>{owner?.name ?? 'Former employee'}</strong></td><td>{d.type}</td><td>{d.expiryDate}</td><td><Badge tone={s.status === 'Expired' ? 'red' : 'orange'}>{s.status} · {s.daysLeft}d</Badge></td></tr>; })}</tbody></table></div>
       </section>
 
       <section className="card compliance-card">

@@ -124,7 +124,7 @@ export default function Ai({ role, notify, log }: Props) {
 
       <section className="card compliance-card">
         <CardHeader title="What the AI may do here" subtitle="Scoped, reviewable, and never allowed to bypass a control."/>
-        <div className="checklist">{capabilities.map(c => <div className="checklist" key={c.title} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '11px 12px', border: '1px solid #e6eadd', borderRadius: 7, background: '#fbfcf8' }}><Badge tone={c.tone}>{c.tone === 'green' ? 'Allowed' : 'Restricted'}</Badge><span style={{ fontSize: 11, color: '#66745a', flex: 1 }}><strong>{c.title}</strong><br/><small>{c.desc}</small></span></div>)}</div>
+        <div className="checklist">{capabilities.map(c => <div className="checklist" key={c.title} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '11px 12px', border: '1px solid #dee9e9', borderRadius: 7, background: '#f8fcfc' }}><Badge tone={c.tone}>{c.tone === 'green' ? 'Allowed' : 'Restricted'}</Badge><span style={{ fontSize: 11, color: '#5d7171', flex: 1 }}><strong>{c.title}</strong><br/><small>{c.desc}</small></span></div>)}</div>
       </section>
 
       <section className="card compliance-card">

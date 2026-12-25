@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ShieldCheck, MoonStar, Clock3, Landmark, QrCode, ClipboardCheck, BadgeCheck, TriangleAlert, Scale } from 'lucide-react';
 import { Badge, CardHeader, Toggle } from '../components/UI';
+import LabourRules from './LabourRules';
 import { useStoredState } from '../lib/store';
 import { overtimePay, gosi, eosb, vat, saudiVatNumber, tlvBase64, sar, SAUDI_WEEKEND_LABEL, SAUDI_WORKING_DAY_LABEL, type OvertimeDay, type Nationality, type EosbPath, type GosiTrack } from '../lib/ksa';
 
-type Tab = 'Labor law' | 'GOSI & EOSB' | 'ZATCA readiness';
-const tabs: Tab[] = ['Labor law', 'GOSI & EOSB', 'ZATCA readiness'];
+type Tab = 'Labor law' | 'GOSI & EOSB' | 'ZATCA readiness' | 'Leave & hours';
+const tabs: Tab[] = ['Labor law', 'GOSI & EOSB', 'Leave & hours', 'ZATCA readiness'];
 const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const weekendDays = new Set([5, 6]);
 const readinessItems = [
@@ -150,6 +151,7 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
       <div className="methodology"><Landmark size={20}/><div><strong>Statutory basis</strong><p>Award fractions follow the Saudi Labour Law end-of-service rules as summarised in the blueprint. Always confirm the current statutory text and any contractual terms before paying an award.</p></div></div>
     </>}
 
+    {tab === 'Leave & hours' && <LabourRules/>}
     {tab === 'ZATCA readiness' && <>
       <div className="compliance-grid">
         <section className="card compliance-card">

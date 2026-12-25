@@ -109,7 +109,7 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
           {filteredDocs.slice(0, 60).map(d => <tr key={d.id}>
             <td><div className="person-cell"><Avatar name={d.employee?.name ?? 'Former employee'} index={0}/><span><strong>{d.employee?.name ?? 'Former employee'}</strong><small>{d.employee?.department}</small></span></div></td>
             <td><strong>{d.type}</strong></td><td>{d.number}</td><td>{shortDate(d.expiryDate)}</td>
-            <td><Badge tone={d.status === 'Expired' ? 'orange' : d.status === 'Expiring soon' ? 'orange' : 'green'}>{d.status === 'Expiring soon' ? `${d.status} · ${d.daysLeft}d` : d.status}</Badge></td>
+            <td><Badge tone={d.status === 'Expired' ? 'red' : d.status === 'Expiring soon' ? 'orange' : 'green'}>{d.status === 'Expiring soon' ? `${d.status} · ${d.daysLeft}d` : d.status}</Badge></td>
             <td>{d.qiwaAuthenticated ? <Badge tone="green">Authenticated</Badge> : <button className="text-link" onClick={() => { setDocuments(documents.map(x => x.id === d.id ? { ...x, qiwaAuthenticated: true } : x)); log(`Marked ${d.type} for ${d.employee?.name} as Qiwa authenticated`); notify('Document marked as Qiwa-authenticated (local record).'); }}>Mark authenticated<Check size={13}/></button>}</td>
           </tr>)}
         </tbody></table></div>
