@@ -52,3 +52,24 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 
 **Still open:** L-01 (legal review of the templates and statute figures; a product and legal decision, not a code defect). Sample seed data stays dated 2026 by design.
 
+## Visual, colour and theme audit
+
+**Method:** production build served locally; 15 pages captured at 1440 px and 390 px (`artifacts/visual-audit/`); browser measurements of font size, text contrast, and horizontal overflow on every visible text node. Findings V-01 to V-07 in `docs/AUDIT.md`.
+
+**Changes, in order**
+1. Font sizes: every `font-size` below 11px raised to 11px in `src/index.css` (338 declarations); `small` set to 11px (V-01).
+2. Text colours: each `color:#hex` declaration darkened to at least 4.6:1 on white and the page background, then to 5.0:1 (222 declarations); `--muted` token darkened; primary button fill darkened to `#a7633a`; avatar text fitted per fill (V-02, V-06).
+3. Sidebar promo illustration reduced and moved; title reserves space (V-03).
+4. Analytics section-icon selector limited to `:first-child`, so the badge is no longer squeezed; header wraps safely (V-04).
+5. Range inputs use the brand accent (V-05).
+6. Temporary audit scripts removed after use; the method is recorded above.
+
+**Verification**
+- Contrast pass: 0 text nodes below 4.5:1 on all 15 pages (was 113).
+- Horizontal overflow: 0 on all pages at 1440 px and 390 px (was 21–40 px on Analytics).
+- `npm run build`, `npm run lint`: pass.
+- `npm run test:unit`: 29 of 29.
+- `node scripts/smoke.mjs`: 50 of 50. `node scripts/risks.mjs`: 27 of 27.
+
+**Known, accepted:** console errors from blocked external requests (V-07).
+

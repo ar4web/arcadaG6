@@ -31,3 +31,20 @@ Verification used for every fix: `npm run build`, `npm run lint`, `npm run test:
 | T-02 | Test environment | Browser suites fail to launch in this sandbox: Chromium needs `libnspr4`/`libnss3`. | Low | **Accepted** — environment issue; documented in `DEPLOYMENT_NOTES.md`. |
 | X-01 | Dev server | `vite.config.ts` sets `allowedHosts: true` on the dev server. | Low | **Accepted** — needed for the preview host; dev only, not in the production build. |
 | L-01 | Legal content | Document templates (24) and the statute figures are drafts. | High | **Open (by design)** — require review by Saudi legal counsel before use. Powers of attorney need notarisation. |
+
+## Visual, colour and theme audit
+
+Method: the production build was served and all 15 pages were captured at 1440 px and 390 px wide (`artifacts/visual-audit/`). A browser pass measured every visible text node: font size, computed text colour against the nearest opaque background, and horizontal overflow. Target: WCAG AA (4.5:1 for body text, 3:1 for text at 18.66px or larger, or 14px bold or larger).
+
+| ID | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| V-01 | Typography | Text as small as 6.5–8px across the app (labels, chart axes, badges, avatars, footers). Too small to read. | High | **Fixed** — every `font-size` below 11px raised to 11px (338 declarations); `small` elements set to 11px (the browser default scaled them to 8.8px). |
+| V-02 | Contrast | 113 text nodes below 4.5:1 (many at 1.5–3:1: pale greens and tan on white, white on orange primary button at 2.65:1, muted labels at 3.8:1). | High | **Fixed** — text colours darkened to at least 5.0:1 on their own background (222 declarations plus the `--muted` token); primary button fill darkened to `#a7633a` (white text at 4.6:1+). Result: 0 text nodes below 4.5:1 on any of the 15 pages. |
+| V-03 | Layout | Sidebar promo title ran into the decorative leaf illustration. | Medium | **Fixed** — illustration reduced and moved; title reserves space on the right. |
+| V-04 | Layout | Analytics page scrolled horizontally by 21–40 px on desktop. Cause: the section-icon rule (`.analytics-section-title>span`) also matched the "Advanced insights" badge, squeezing it to 36 px. | Medium | **Fixed** — selector limited to `:first-child`; section header wraps safely. Overflow now 0 on every page. |
+| V-05 | Theme | Range sliders in "Plan your next chapter" rendered in default dark grey, outside the warm palette. | Low | **Fixed** — `accent-color` set to the brand accent. |
+| V-06 | Theme | Avatar initials (`.avatar-0` to `.avatar-4`) fell below 4.5:1 on their tinted fills. | Medium | **Fixed** — each avatar text colour fitted to its own fill (5.0:1 target). |
+| V-07 | Console | Four console errors on load: platform telemetry (`designarena.ai`), an rrweb CDN script, and Google Fonts. | Low | **Accepted** — external requests blocked in this sandbox; the app itself makes no failing calls. Fonts fall back to system faces here. |
+
+Residual notes (not defects): large display headings (for example "Small steps.") meet the 3:1 large-text threshold at 4.4:1 or higher. The mobile Department health table scrolls horizontally inside its card by design.
+
