@@ -1,6 +1,10 @@
+import { workingDaysBetween } from './ksa';
 export type Role = 'Admin' | 'Manager' | 'Viewer' | 'Finance';
-export type Page = 'dashboard' | 'employees' | 'leave' | 'recruitment' | 'analytics' | 'performance' | 'payroll' | 'expenses' | 'invoicing' | 'settings' | 'help';
-export type Employee = { id: string; name: string; email: string; department: string; title: string; location: string; status: 'Active' | 'On leave' | 'Exited'; startDate: string; engagement: number; performance: number; leaveBalance: number; exitDate?: string; exitReason?: string };
+export type Page = 'dashboard' | 'employees' | 'leave' | 'recruitment' | 'analytics' | 'performance' | 'compliance' | 'lifecycle' | 'reports' | 'ai' | 'payroll' | 'expenses' | 'invoicing' | 'settings' | 'help';
+export type Employee = { id: string; name: string; email: string; department: string; title: string; location: string; status: 'Active' | 'On leave' | 'Exited'; startDate: string; engagement: number; performance: number; leaveBalance: number; nationality: 'Saudi' | 'Expat'; salary: number; exitDate?: string; exitReason?: string };
+export type EmployeeDocument = { id: string; employeeId: string; type: string; number: string; issueDate: string; expiryDate: string; qiwaAuthenticated: boolean };
+export type TransferRequest = { id: string; employeeId: string; fromDepartment: string; toDepartment: string; fromTitle: string; toTitle: string; effectiveDate: string; reason: string; status: 'Pending' | 'Approved' | 'Declined' };
+export type OnboardingProgress = Record<string, string[]>;
 export type LeaveRequest = { id: string; employeeId: string; type: string; start: string; end: string; days: number; status: 'Pending' | 'Approved' | 'Declined' };
 export type Candidate = { id: string; name: string; title: string; stage: 'Applied' | 'Screening' | 'Interview' | 'Offer' | 'Hired'; source: string };
 export type AuditEvent = { id: string; action: string; date: string; user: string };
@@ -14,14 +18,27 @@ export const seedEmployees: Employee[] = departments.flatMap((department,d) => A
  const i = counts.slice(0,d).reduce((a,b)=>a+b,0)+j;
  const name = `${first[i % first.length]} ${last[(Math.floor(i / first.length) * 3 + i) % last.length]}`;
  const isNew = (i*37)%248 < 38;
- return { id:`EMP-${1001+i}`, name, email:`${name.toLowerCase().replaceAll(' ','.')}@arcada.example`, department, title:titles[department][j%titles[department].length], location:['Berlin','Amsterdam','Remote','Munich'][i%4], status:i%21===0?'On leave':'Active', startDate:isNew?`2026-${String((i%10)+1).padStart(2,'0')}-${String((i%15)+1).padStart(2,'0')}`:`202${2+i%4}-03-15`, engagement: 7 + (i%23)/10, performance: 65+i%34, leaveBalance: 8+i%19 };
+ return { id:`EMP-${1001+i}`, name, email:`${name.toLowerCase().replaceAll(' ','.')}@arcada.example`, department, title:titles[department][j%titles[department].length], location:['Riyadh','Jeddah','Dammam','Remote'][i%4], status:i%21===0?'On leave':'Active', startDate:isNew?`2026-${String((i%10)+1).padStart(2,'0')}-${String((i%15)+1).padStart(2,'0')}`:`202${2+i%4}-03-15`, engagement: 7 + (i%23)/10, performance: 65+i%34, leaveBalance: 8+i%19, nationality:(i*7)%10<6?'Saudi':'Expat', salary:8000+(i*137)%14000 };
 }));
 export const exitReasons = ['Career growth','Work–life balance','Relocation','Role alignment','Other'];
-for(let i=0;i<13;i++) seedEmployees.push({ id:`EMP-${1300+i}`, name:`${first[(i+9)%30]} ${last[(i+4)%20]}`, email:`alumni${i}@arcada.example`, department:departments[i%7], title:'Team member', location:'Berlin', status:'Exited', startDate:'2023-04-01', engagement:6.5, performance:75, leaveBalance:0, exitDate:`2026-${String(i%9+1).padStart(2,'0')}-12`, exitReason:exitReasons[i<5?0:i<8?1:i<10?2:i<12?3:4] });
-export const seedLeave: LeaveRequest[] = Array.from({length:9},(_,i)=>({id:`LV-${201+i}`,employeeId:seedEmployees[[4,12,8,18,23,30,41,67,95][i]].id,type:i===2?'Personal leave':'Annual leave',start:`2026-10-${19+i}`,end:`2026-10-${21+i}`,days:3,status:i<5?'Pending':'Approved'}));
+for(let i=0;i<13;i++) seedEmployees.push({ id:`EMP-${1300+i}`, name:`${first[(i+9)%30]} ${last[(i+4)%20]}`, email:`alumni${i}@arcada.example`, department:departments[i%7], title:'Team member', location:['Riyadh','Jeddah','Dammam','Remote'][i%4], status:'Exited', startDate:'2023-04-01', engagement:6.5, performance:75, leaveBalance:0, nationality:(i*5)%10<6?'Saudi':'Expat', salary:8000+(i*211)%12000, exitDate:`2026-${String(i%9+1).padStart(2,'0')}-12`, exitReason:exitReasons[i<5?0:i<8?1:i<10?2:i<12?3:4] });
+export const seedLeave: LeaveRequest[] = Array.from({length:9},(_,i)=>{
+ const start=`2026-10-${19+i}`,end=`2026-10-${21+i}`;
+ return {id:`LV-${201+i}`,employeeId:seedEmployees[[4,12,8,18,23,30,41,67,95][i]].id,type:i===2?'Personal leave':'Annual leave',start,end,days:workingDaysBetween(start,end),status:i<5?'Pending':'Approved'};
+});
 export const seedCandidates: Candidate[] = ['Aisha Bello','Marco Rossi','Sam Carter','Elena Petrova','Julia Kim','Omar Haddad','Nora Ali','Tom Becker','Ivy Chen','Sara Novak','Ben Koch','Ana Ruiz'].map((name,i)=>({id:`CAND-${200+i}`,name,title:['Frontend Engineer','Product Designer','Account Executive','People Partner'][i%4],stage:(['Applied','Screening','Interview','Offer'] as const)[Math.floor(i/3)],source:['Referral','LinkedIn','Careers page'][i%3]}));
-export const pageLabels: Record<Page,string> = {dashboard:'Dashboard',employees:'Employees',leave:'Leave & attendance',recruitment:'Recruitment',analytics:'Analytics',performance:'Performance',payroll:'Payroll',expenses:'Expenses',invoicing:'Invoicing',settings:'Settings',help:'Help & resources'};
-export const permissions: Record<Role,Page[]> = { Admin:['dashboard','employees','leave','recruitment','analytics','performance','payroll','expenses','invoicing','settings','help'], Manager:['dashboard','employees','leave','recruitment','analytics','performance','help'], Viewer:['dashboard','employees','leave','analytics','help'], Finance:['payroll','expenses','invoicing','help'] };
+export const seedDocuments: EmployeeDocument[] = seedEmployees.filter(e=>e.status!=='Exited').flatMap((e,i)=>[
+ {id:`DOC-${300+i*2}`,employeeId:e.id,type:e.nationality==='Saudi'?'National ID (Huwalla)':'Iqama / residency',number:`${e.nationality==='Saudi'?'1':'2'}${String(100000000+i)}`,issueDate:'2024-05-01',expiryDate:`2026-${String((i%12)+1).padStart(2,'0')}-${String((i%27)+1).padStart(2,'0')}`,qiwaAuthenticated:i%5!==0},
+ {id:`DOC-${301+i*2}`,employeeId:e.id,type:'Work permit / GOSI certificate',number:`WP-${4000+i}`,issueDate:'2025-01-10',expiryDate:`2027-${String((i%12)+1).padStart(2,'0')}-${String((i%27)+1).padStart(2,'0')}`,qiwaAuthenticated:i%4!==0},
+]);
+export const seedTransfers: TransferRequest[] = [
+ {id:'TR-501',employeeId:seedEmployees[6].id,fromDepartment:seedEmployees[6].department,toDepartment:'Product',fromTitle:seedEmployees[6].title,toTitle:'Product Manager',effectiveDate:'2026-11-01',reason:'Succession plan and broader product ownership',status:'Pending'},
+ {id:'TR-502',employeeId:seedEmployees[21].id,fromDepartment:seedEmployees[21].department,toDepartment:'Sales',fromTitle:seedEmployees[21].title,toTitle:'Account Executive',effectiveDate:'2026-11-01',reason:'Regional coverage rebalance',status:'Pending'},
+ {id:'TR-503',employeeId:seedEmployees[44].id,fromDepartment:seedEmployees[44].department,toDepartment:'Operations',fromTitle:seedEmployees[44].title,toTitle:'Operations Manager',effectiveDate:'2026-12-01',reason:'Cross-functional exposure before promotion',status:'Approved'},
+];
+export const onboardingTasks = ['Employment contract documented on Qiwa','GOSI registration completed','Muqeem / Iqama issuance','Payroll and bank account setup','IT account, device and access','HR induction and policy acknowledgement','Buddy / mentor assigned','Probation review scheduled'];
+export const pageLabels: Record<Page,string> = {dashboard:'Dashboard',employees:'Employees',leave:'Leave & attendance',recruitment:'Recruitment',analytics:'Analytics',performance:'Performance',compliance:'Compliance',lifecycle:'Lifecycle',reports:'Reports & insights',ai:'AI connections',payroll:'Payroll',expenses:'Expenses',invoicing:'Invoicing',settings:'Settings',help:'Help & resources'};
+export const permissions: Record<Role,Page[]> = { Admin:['dashboard','employees','leave','recruitment','analytics','performance','compliance','lifecycle','reports','ai','payroll','expenses','invoicing','settings','help'], Manager:['dashboard','employees','leave','recruitment','analytics','performance','lifecycle','reports','help'], Viewer:['dashboard','employees','leave','analytics','help'], Finance:['payroll','expenses','invoicing','help'] };
 export const canAccess = (role:Role,page:Page) => permissions[role].includes(page);
 export const canEditPeople = (role:Role) => role==='Admin'||role==='Manager';
 export const initialAudit:AuditEvent[] = [{id:'initial',action:'Sample workspace initialized',date:'2026-10-17T09:00:00Z',user:'System'}];

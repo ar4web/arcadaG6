@@ -1,0 +1,141 @@
+import { useMemo, useState } from 'react';
+import { Download, ShieldCheck, Users, DoorOpen, FileWarning, Wallet, CalendarDays } from 'lucide-react';
+import { Badge, CardHeader } from '../components/UI';
+import { departments, exportCsv, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
+import { documentStatus, gosi, sar, saudization, wpsSummary } from '../lib/ksa';
+
+interface Props {
+  employees: Employee[];
+  documents: EmployeeDocument[];
+  transfers: TransferRequest[];
+  notify: (s: string) => void;
+  log: (s: string) => void;
+}
+
+const referenceDate = '2026-10-17';
+
+export default function Reports({ employees, documents, transfers, notify, log }: Props) {
+  const [exported, setExported] = useState('');
+
+  const active = employees.filter(e => e.status !== 'Exited');
+  const exited = employees.filter(e => e.status === 'Exited');
+  const authenticated = useMemo(() => new Set(documents.filter(d => d.qiwaAuthenticated).map(d => d.employeeId)), [documents]);
+  const nitaqat = useMemo(() => saudization(employees, authenticated), [employees, authenticated]);
+  const payroll = active.reduce((sum, e) => sum + (e.salary || 0), 0);
+  const gosiEmployer = active.reduce((sum, e) => sum + gosi(e.salary || 0, e.nationality).employer, 0);
+  const leaveLiability = active.reduce((sum, e) => sum + e.leaveBalance * (e.salary || 0) / 30, 0);
+  const avgTenure = active.length ? active.reduce((sum, e) => sum + (new Date(`${referenceDate}T12:00:00`).getTime() - new Date(`${e.startDate}T12:00:00`).getTime()) / 31557600000, 0) / active.length : 0;
+  const wps = wpsSummary(employees);
+  const expiring = documents.filter(d => documentStatus(d.expiryDate, referenceDate).status !== 'Valid');
+  const pendingTransfers = transfers.filter(t => t.status === 'Pending');
+
+  function download(name: string, rows: (string | number)[][]) {
+    exportCsv(`arcada-${name}.csv`, rows);
+    setExported(name);
+    log(`Exported report: ${name}`);
+    notify(`${name} report downloaded.`);
+  }
+
+  const departmentRows = departments.map(d => {
+    const members = active.filter(e => e.department === d);
+    const saudi = members.filter(e => e.nationality === 'Saudi').length;
+    return [d, members.length, saudi, members.length - saudi, members.length ? Math.round(members.reduce((a, e) => a + e.performance, 0) / members.length) : 0, Math.round(members.reduce((a, e) => a + (e.salary || 0), 0))];
+  });
+
+  const saudizationRows = departments.map(d => {
+    const members = active.filter(e => e.department === d);
+    const weighted = members.filter(e => e.nationality === 'Saudi').reduce((sum, e) => {
+      const wage = e.salary || 0;
+      const authenticatedEmployee = authenticated.has(e.id);
+      return sum + (!authenticatedEmployee ? 0 : wage >= 4000 ? 1 : wage >= 3000 ? 0.5 : 0);
+    }, 0);
+    return [d, members.length, Math.round(weighted * 10) / 10, members.length ? Math.round(weighted / members.length * 1000) / 10 : 0];
+  });
+
+  const leaveRows = active.slice().sort((a, b) => b.leaveBalance - a.leaveBalance).slice(0, 50).map(e => [e.id, e.name, e.department, e.leaveBalance, Math.round(e.leaveBalance * (e.salary || 0) / 30)]);
+
+  const exitRows = exited.map(e => [e.id, e.name, e.department, e.exitDate ?? '', e.exitReason ?? '', e.nationality, e.salary || 0]);
+
+  const documentRows = documents.map(d => { const status = documentStatus(d.expiryDate, referenceDate); const owner = employees.find(e => e.id === d.employeeId); return [d.id, owner?.name ?? 'Former employee', d.type, d.number, d.expiryDate, status.daysLeft, status.status, d.qiwaAuthenticated ? 'Authenticated' : 'Not authenticated']; });
+
+  return <>
+    <div className="page-intro">
+      <div>
+        <div className="eyebrow">COMPLETE INSIGHT, BUSINESS REPORTS</div>
+        <h1>Reports & insights<span className="heading-dot">.</span></h1>
+        <p>Permission-aware reporting across workforce, nationalization, documents, leave and payroll cost.</p>
+      </div>
+      <div className="page-actions">
+        <button className="button secondary" onClick={() => download('business-summary', [['Metric', 'Value'], ['Active employees', active.length], ['Saudization rate (%)', nitaqat.rate], ['Monthly basic payroll (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Leave liability (SAR)', Math.round(leaveLiability)], ['Documents expiring or expired', expiring.length], ['Pending transfer requests', pendingTransfers.length]])}><Download size={16}/>Export business summary</button>
+      </div>
+    </div>
+
+    <div className="mini-stats">
+      <div><Users size={20}/><span>Active headcount<strong>{active.length}</strong></span></div>
+      <div><ShieldCheck size={20}/><span>Saudization rate<strong>{nitaqat.rate}%</strong></span></div>
+      <div><Wallet size={20}/><span>Monthly basic payroll<strong>{sar(payroll)}</strong></span></div>
+      <div><CalendarDays size={20}/><span>Leave liability<strong>{sar(leaveLiability)}</strong></span></div>
+      <div><FileWarning size={20}/><span>Document actions<strong>{expiring.length}</strong></span></div>
+      <div><DoorOpen size={20}/><span>Exits in 2026<strong>{exited.length}</strong></span></div>
+    </div>
+
+    <div className="reports-grid">
+      <section className="card compliance-card">
+        <CardHeader title="Workforce by department" subtitle="Headcount and nationality mix across the company." action={<button className="button secondary compact" onClick={() => download('workforce-by-department', [['Department', 'People', 'Saudi', 'Expat', 'Avg performance', 'Monthly payroll (SAR)'], ...departmentRows])}><Download size={14}/>CSV</button>}/>
+        <div className="table-scroll"><table><thead><tr><th>Department</th><th>People</th><th>Saudi</th><th>Expat</th><th>Avg perf.</th></tr></thead><tbody>{departmentRows.map(r => <tr key={r[0] as string}><td><strong>{r[0]}</strong></td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td><td>{r[4]}%</td></tr>)}</tbody></table></div>
+      </section>
+
+      <section className="card compliance-card">
+        <CardHeader title="Saudization / Nitaqat" subtitle="Weighted Saudi count against total headcount, per the 2026 counting rule." tip="A Saudi employee counts only with a Qiwa-authenticated contract. SAR 4,000+ counts as one, SAR 3,000–3,999 as half."/>
+        <div className="result-panel">
+          <span className="result-label">Establishment Saudization rate</span>
+          <strong className="result-value">{nitaqat.rate}%</strong>
+          <div className="result-rows">
+            <div><span>Weighted Saudi count</span><strong>{nitaqat.weighted}</strong></div>
+            <div><span>Saudi employees</span><strong>{nitaqat.saudi}</strong></div>
+            <div><span>Expat employees</span><strong>{nitaqat.expat}</strong></div>
+            <div><span>Contracts not Qiwa-authenticated</span><strong>{nitaqat.unauthenticated}</strong></div>
+          </div>
+        </div>
+        <div className="table-scroll"><table><thead><tr><th>Department</th><th>People</th><th>Weighted</th><th>Rate</th></tr></thead><tbody>{saudizationRows.map(r => <tr key={r[0] as string}><td><strong>{r[0]}</strong></td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}%</td></tr>)}</tbody></table></div>
+        <div className="methodology"><ShieldCheck size={18}/><div><strong>Counting rule</strong><p>Prototype applies MHRSD Decision 61706: Qiwa-authenticated contract required; SAR 4,000+ = 1, SAR 3,000–3,999 = 0.5. Profession-level quotas are not modelled.</p></div></div>
+      </section>
+
+      <section className="card compliance-card">
+        <CardHeader title="Document control" subtitle="Residency, permits and certificates nearing or past expiry." action={<button className="button secondary compact" onClick={() => download('document-register', [['Document', 'Employee', 'Type', 'Number', 'Expiry', 'Days left', 'Status', 'Qiwa'], ...documentRows])}><Download size={14}/>CSV</button>}/>
+        <div className="mini-stats compact-stats">
+          <div><span>Expiring soon<strong>{documents.filter(d => documentStatus(d.expiryDate, referenceDate).status === 'Expiring soon').length}</strong></span></div>
+          <div><span>Expired<strong>{documents.filter(d => documentStatus(d.expiryDate, referenceDate).status === 'Expired').length}</strong></span></div>
+          <div><span>Unauthenticated<strong>{documents.filter(d => !d.qiwaAuthenticated).length}</strong></span></div>
+        </div>
+        <div className="table-scroll"><table><thead><tr><th>Employee</th><th>Document</th><th>Expiry</th><th>Status</th></tr></thead><tbody>{documents.filter(d => documentStatus(d.expiryDate, referenceDate).status !== 'Valid').slice(0, 12).map(d => { const s = documentStatus(d.expiryDate, referenceDate); const owner = employees.find(e => e.id === d.employeeId); return <tr key={d.id}><td><strong>{owner?.name ?? 'Former employee'}</strong></td><td>{d.type}</td><td>{d.expiryDate}</td><td><Badge tone={s.status === 'Expired' ? 'orange' : 'orange'}>{s.status} · {s.daysLeft}d</Badge></td></tr>; })}</tbody></table></div>
+      </section>
+
+      <section className="card compliance-card">
+        <CardHeader title="Payroll cost and WPS readiness" subtitle="Monthly basic payroll, employer GOSI and wage-protection file readiness." action={<button className="button secondary compact" onClick={() => download('payroll-cost', [['Metric', 'Value'], ['Monthly basic payroll (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Average tenure (years)', avgTenure.toFixed(1)], ['WPS records', wps.employees], ['Missing bank accounts', wps.missingBank]])}><Download size={14}/>CSV</button>}/>
+        <div className="result-panel">
+          <span className="result-label">Monthly basic payroll</span>
+          <strong className="result-value">{sar(payroll)}</strong>
+          <div className="result-rows">
+            <div><span>Employer GOSI estimate</span><strong>{sar(gosiEmployer)}</strong></div>
+            <div><span>Average tenure</span><strong>{avgTenure.toFixed(1)} years</strong></div>
+            <div><span>WPS records / missing bank</span><strong>{wps.employees} / {wps.missingBank}</strong></div>
+          </div>
+        </div>
+        <p className="form-note">Employer GOSI uses the prototype rates: 10% Saudi, 2% Expat. Mudad submission itself requires an approved banking channel.</p>
+      </section>
+
+      <section className="card compliance-card">
+        <CardHeader title="Leave liability" subtitle="Remaining annual leave valued at each employee's daily basic wage." action={<button className="button secondary compact" onClick={() => download('leave-liability', [['Employee ID', 'Name', 'Department', 'Remaining days', 'Estimated liability (SAR)'], ...leaveRows])}><Download size={14}/>CSV</button>}/>
+        <div className="table-scroll"><table><thead><tr><th>Employee</th><th>Department</th><th>Days</th><th>Liability</th></tr></thead><tbody>{leaveRows.slice(0, 10).map(r => <tr key={r[0] as string}><td><strong>{r[1]}</strong></td><td>{r[2]}</td><td>{r[3]}</td><td>{sar(Number(r[4]))}</td></tr>)}</tbody></table></div>
+      </section>
+
+      <section className="card compliance-card">
+        <CardHeader title="Exits and turnover reasons" subtitle="Everyone who left in the current cycle, with their reason." action={<button className="button secondary compact" onClick={() => download('exits-2026', [['Employee ID', 'Name', 'Department', 'Exit date', 'Reason', 'Nationality', 'Basic salary (SAR)'], ...exitRows])}><Download size={14}/>CSV</button>}/>
+        <div className="table-scroll"><table><thead><tr><th>Employee</th><th>Exit date</th><th>Reason</th><th>Nationality</th></tr></thead><tbody>{exited.map(e => <tr key={e.id}><td><strong>{e.name}</strong></td><td>{e.exitDate}</td><td>{e.exitReason}</td><td><Badge tone={e.nationality === 'Saudi' ? 'green' : 'gray'}>{e.nationality}</Badge></td></tr>)}</tbody></table></div>
+      </section>
+    </div>
+
+    {exported && <div className="export-note"><Download size={15}/>Last export: <strong>{exported}.csv</strong> — sample data only, no external transmission.</div>}
+  </>;
+}
