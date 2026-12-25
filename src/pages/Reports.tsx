@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Download, ShieldCheck, Users, DoorOpen, FileWarning, Wallet, CalendarDays } from 'lucide-react';
 import { Badge, CardHeader } from '../components/UI';
-import { departments, exportCsv, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
+import { departments, exportCsv, totalWage, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
 import { documentStatus, gosi, gosiTrackFor, nitaqatWeight, sar, saudization, workspaceToday, wpsSummary } from '../lib/ksa';
 
 interface Props {
@@ -16,15 +16,17 @@ export default function Reports({ employees, documents, transfers, notify, log }
   const [exported, setExported] = useState('');
   const referenceDate = workspaceToday();
 
-  const active = employees.filter(e => e.status !== 'Exited');
-  const exited = employees.filter(e => e.status === 'Exited');
+  // Statutory wage = basic plus allowances. Used for payroll, GOSI, leave liability, Nitaqat and WPS.
+  const paid = useMemo(() => employees.map(e => ({ ...e, salary: totalWage(e) })), [employees]);
+  const active = paid.filter(e => e.status !== 'Exited');
+  const exited = paid.filter(e => e.status === 'Exited');
   const authenticated = useMemo(() => new Set(documents.filter(d => d.qiwaAuthenticated).map(d => d.employeeId)), [documents]);
-  const nitaqat = useMemo(() => saudization(employees, authenticated), [employees, authenticated]);
+  const nitaqat = useMemo(() => saudization(paid, authenticated), [paid, authenticated]);
   const payroll = active.reduce((sum, e) => sum + (e.salary || 0), 0);
   const gosiEmployer = active.reduce((sum, e) => sum + gosi(e.salary || 0, e.nationality, gosiTrackFor(e.startDate)).employer, 0);
   const leaveLiability = active.reduce((sum, e) => sum + e.leaveBalance * (e.salary || 0) / 30, 0);
   const avgTenure = active.length ? active.reduce((sum, e) => sum + (new Date(`${referenceDate}T12:00:00`).getTime() - new Date(`${e.startDate}T12:00:00`).getTime()) / 31557600000, 0) / active.length : 0;
-  const wps = wpsSummary(employees);
+  const wps = wpsSummary(paid);
   const bankLabel = wps.bankCaptured ? `${wps.bankCaptured} of ${wps.employees}` : 'Not captured';
   const expiring = documents.filter(d => documentStatus(d.expiryDate, referenceDate).status !== 'Valid');
   const pendingTransfers = transfers.filter(t => t.status === 'Pending');
@@ -65,14 +67,14 @@ export default function Reports({ employees, documents, transfers, notify, log }
         <p>Permission-aware reporting across workforce, nationalization, documents, leave and payroll cost.</p>
       </div>
       <div className="page-actions">
-        <button className="button secondary" onClick={() => download('business-summary', [['Metric', 'Value'], ['Active employees', active.length], ['Saudization rate (%)', nitaqat.rate], ['Monthly basic payroll (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Leave liability (SAR)', Math.round(leaveLiability)], ['Documents expiring or expired', expiring.length], ['Pending transfer requests', pendingTransfers.length]])}><Download size={16}/>Export business summary</button>
+        <button className="button secondary" onClick={() => download('business-summary', [['Metric', 'Value'], ['Active employees', active.length], ['Saudization rate (%)', nitaqat.rate], ['Monthly payroll (basic + allowances) (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Leave liability (SAR)', Math.round(leaveLiability)], ['Documents expiring or expired', expiring.length], ['Pending transfer requests', pendingTransfers.length]])}><Download size={16}/>Export business summary</button>
       </div>
     </div>
 
     <div className="mini-stats">
       <div><Users size={20}/><span>Active headcount<strong>{active.length}</strong></span></div>
       <div><ShieldCheck size={20}/><span>Saudization rate<strong>{nitaqat.rate}%</strong></span></div>
-      <div><Wallet size={20}/><span>Monthly basic payroll<strong>{sar(payroll)}</strong></span></div>
+      <div><Wallet size={20}/><span>Monthly payroll (basic + allowances)<strong>{sar(payroll)}</strong></span></div>
       <div><CalendarDays size={20}/><span>Leave liability<strong>{sar(leaveLiability)}</strong></span></div>
       <div><FileWarning size={20}/><span>Document actions<strong>{expiring.length}</strong></span></div>
       <div><DoorOpen size={20}/><span>Exits in 2026<strong>{exited.length}</strong></span></div>
@@ -111,9 +113,9 @@ export default function Reports({ employees, documents, transfers, notify, log }
       </section>
 
       <section className="card compliance-card">
-        <CardHeader title="Payroll cost and WPS readiness" subtitle="Monthly basic payroll, employer GOSI and wage-protection file readiness." action={<button className="button secondary compact" onClick={() => download('payroll-cost', [['Metric', 'Value'], ['Monthly basic payroll (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Average tenure (years)', avgTenure.toFixed(1)], ['WPS salary records', wps.employees], ['Bank details captured', wps.bankCaptured]])}><Download size={14}/>CSV</button>}/>
+        <CardHeader title="Payroll cost and WPS readiness" subtitle="Monthly payroll (basic + allowances), employer GOSI and wage-protection file readiness." action={<button className="button secondary compact" onClick={() => download('payroll-cost', [['Metric', 'Value'], ['Monthly payroll (basic + allowances) (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Average tenure (years)', avgTenure.toFixed(1)], ['WPS salary records', wps.employees], ['Bank details captured', wps.bankCaptured]])}><Download size={14}/>CSV</button>}/>
         <div className="result-panel">
-          <span className="result-label">Monthly basic payroll</span>
+          <span className="result-label">Monthly payroll (basic + allowances)</span>
           <strong className="result-value">{sar(payroll)}</strong>
           <div className="result-rows">
             <div><span>Employer GOSI estimate</span><strong>{sar(gosiEmployer)}</strong></div>
@@ -122,7 +124,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
             <div><span>Bank details captured</span><strong>{bankLabel}</strong></div>
           </div>
         </div>
-        <p className="form-note">Employer GOSI uses the published rates: 11.75% for Saudis who contributed before 3 July 2024, 12.75% for newer entrants (1 Jul 2026 step), 2% for expats; contributory wage capped at SAR 45,000. The estimate uses basic salary only, so it understates the contributory wage where housing is paid. The workspace does not hold bank accounts yet, so WPS readiness cannot be confirmed. Mudad submission itself requires an approved banking channel.</p>
+        <p className="form-note">Basic plus allowances is the wage used here. Employer GOSI uses the published rates: 11.75% for Saudis who contributed before 3 July 2024, 12.75% for newer entrants (1 Jul 2026 step), 2% for expats; contributory wage capped at SAR 45,000. The estimate uses basic salary only, so it understates the contributory wage where housing is paid. The workspace does not hold bank accounts yet, so WPS readiness cannot be confirmed. Mudad submission itself requires an approved banking channel.</p>
       </section>
 
       <section className="card compliance-card">

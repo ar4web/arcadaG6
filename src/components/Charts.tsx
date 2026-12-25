@@ -1,21 +1,24 @@
 import { useState } from 'react';
 import { departmentColors, type Employee } from '../lib/data';
 import { workspaceToday } from '../lib/ksa';
-const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'];
+const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 export function Sparkline({color='#df885b',variant=0}:{color?:string;variant?:number}) {const paths=['M0 30L8 25L15 27L24 18L31 21L40 13L47 16L56 9L64 12L74 2','M0 31L10 28L17 19L25 22L35 14L44 18L53 9L62 13L74 4','M0 5L10 8L18 6L27 18L35 15L43 24L53 21L61 29L74 27','M0 28L9 21L18 24L28 14L38 19L47 12L57 14L65 5L74 8'];return <svg className="sparkline" viewBox="0 0 76 38" aria-hidden="true"><path d={paths[variant]} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round"/><path d={`${paths[variant]} L74 38L0 38Z`} fill={color} opacity=".07"/></svg>}
 export function GrowthChart({employees,period='year',movement=false}:{employees:Employee[];period?:string;movement?:boolean}) {
  const [hover,setHover]=useState<number|null>(null);
- const today=workspaceToday();
- const headcounts=months.map((_,i)=>{const monthStart=`2026-${String(i+1).padStart(2,'0')}-01`;const monthEnd=`2026-${String(i+1).padStart(2,'0')}-${new Date(2026,i+1,0).getDate()}`;const end=monthStart<=today&&monthEnd>=today?today:monthEnd;return employees.filter(e=>e.startDate<=end&&(!e.exitDate||e.exitDate>end)).length;});
- const hires=months.map((_,i)=>employees.filter(e=>e.startDate.startsWith(`2026-${String(i+1).padStart(2,'0')}`)).length);
- const exits=months.map((_,i)=>employees.filter(e=>e.exitDate?.startsWith(`2026-${String(i+1).padStart(2,'0')}`)).length);
- const indexes=period==='quarter'?[6,7,8]:period==='month'?[9]:months.map((_,i)=>i);
+ // Chart follows today's calendar year: year-to-date, the current quarter to date, or the current month.
+ const today=workspaceToday(); const year=today.slice(0,4); const currentMonth=Number(today.slice(5,7))-1;
+ const pad=(n:number)=>String(n+1).padStart(2,'0');
+ const headcounts=months.map((_,i)=>{const monthStart=`${year}-${pad(i)}-01`;const monthEnd=`${year}-${pad(i)}-${String(new Date(Number(year),i+1,0).getDate()).padStart(2,'0')}`;const end=monthStart<=today&&monthEnd>=today?today:monthEnd;return employees.filter(e=>e.startDate<=end&&(!e.exitDate||e.exitDate>end)).length;});
+ const hires=months.map((_,i)=>employees.filter(e=>e.startDate.startsWith(`${year}-${pad(i)}`)).length);
+ const exits=months.map((_,i)=>employees.filter(e=>e.exitDate?.startsWith(`${year}-${pad(i)}`)).length);
+ const quarterStart=Math.floor(currentMonth/3)*3;
+ const indexes=period==='quarter'?Array.from({length:currentMonth-quarterStart+1},(_,k)=>quarterStart+k):period==='month'?[currentMonth]:Array.from({length:currentMonth+1},(_,k)=>k);
  const data=indexes.map(i=>headcounts[i]);
  const movementMax=Math.max(4,Math.ceil(Math.max(...indexes.map(i=>Math.max(hires[i],exits[i])))/4)*4);
  const min=Math.max(0,Math.floor((Math.min(...data)-5)/5)*5),max=Math.ceil((Math.max(...data)+5)/5)*5,range=Math.max(1,max-min);
  const x=(i:number)=>data.length===1?335:50+i*(570/(data.length-1));const y=(v:number)=>193-(v-min)/range*155;
  const points=data.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
- return <div className="growth-chart"><svg viewBox="0 0 660 242" role="img" aria-label={movement?'Monthly hiring and employee exits in 2026':`Headcount trend in 2026, ending with ${data[data.length-1]} employees`}>
+ return <div className="growth-chart"><svg viewBox="0 0 660 242" role="img" aria-label={movement?`Monthly hiring and employee exits in ${year}`:`Headcount trend in ${year}, ending with ${data[data.length-1]} employees`}>
  <defs><linearGradient id="growthFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#efaa7a" stopOpacity=".26"/><stop offset="100%" stopColor="#efaa7a" stopOpacity=".015"/></linearGradient></defs>
  {[0,1,2,3,4].map(i=><g key={i}><line x1="45" x2="632" y1={33+i*40} y2={33+i*40} stroke="#eeefec" strokeDasharray="3 4"/><text x="32" y={37+i*40} textAnchor="end" className="chart-label">{movement?movementMax-i*movementMax/4:Math.round(min+range*(1-i/4))}</text></g>)}
  {movement?indexes.map((idx,i)=><g key={idx}><rect x={x(i)-12} y={193-hires[idx]*160/movementMax} width="13" height={hires[idx]*160/movementMax} fill="#e99462" rx="3"/><rect x={x(i)+5} y={193-exits[idx]*160/movementMax} width="13" height={exits[idx]*160/movementMax} fill="#a8b6a2" rx="3"/><title>{months[idx]}: {hires[idx]} hires, {exits[idx]} exits</title></g>):<><path d={`M${x(0)},193 L${points.replaceAll(' ',' L')} L${x(data.length-1)},193Z`} fill="url(#growthFill)"/><polyline points={points} fill="none" stroke="#e98c55" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>{data.map((v,i)=><g key={i}><circle cx={x(i)} cy={y(v)} r={i===data.length-1?4:3} fill={i===data.length-1?'#e98c55':'white'} stroke="#e98c55" strokeWidth="2"/><circle tabIndex={0} aria-label={`${months[indexes[i]]}: ${v} employees`} cx={x(i)} cy={y(v)} r="12" fill="transparent" onMouseEnter={()=>setHover(i)} onMouseLeave={()=>setHover(null)} onFocus={()=>setHover(i)} onBlur={()=>setHover(null)}/></g>)}{hover!==null&&<g pointerEvents="none"><rect x={Math.min(x(hover)-42,555)} y={Math.max(y(data[hover])-38,0)} width="84" height="27" fill="#34392f" rx="5"/><text x={Math.min(x(hover),597)} y={Math.max(y(data[hover])-20,18)} textAnchor="middle" fill="white" fontSize="11">{data[hover]} people</text></g>}</>}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FileBadge, ArrowRightLeft, DoorOpen, Plus, Check, X, TriangleAlert, Clock3, ShieldCheck, MoonStar } from 'lucide-react';
 import { Avatar, Badge, CardHeader, EmptyState, Modal } from '../components/UI';
-import { departments, onboardingTasks, shortDate, newId, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
+import { departments, onboardingTasks, shortDate, newId, totalWage, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
 import { documentStatus, eosb, sar, workspaceToday } from '../lib/ksa';
 
 type Tab = 'Documents' | 'Onboarding' | 'Transfers' | 'Offboarding';
@@ -47,7 +47,7 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
   const offboardingEmployee = employees.find(e => e.id === offboardId) ?? exited[0];
   const settlement = eosb(
     offboardingEmployee ? (new Date(`${offboardingEmployee.exitDate ?? workspaceToday()}T12:00:00`).getTime() - new Date(`${offboardingEmployee.startDate}T12:00:00`).getTime()) / 31557600000 : 0,
-    offboardingEmployee?.salary ?? 0,
+    offboardingEmployee ? totalWage(offboardingEmployee) : 0,
     'article84',
   );
 
@@ -148,7 +148,7 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
     {tab === 'Offboarding' && <>
       <div className="mini-stats">
         <div><DoorOpen size={20}/><span>Exited employees<strong>{exited.length}</strong></span></div>
-        <div><ShieldCheck size={20}/><span>Estimated EOSB liability<strong>{sar(exited.reduce((sum, e) => sum + eosb((new Date(`${e.exitDate ?? workspaceToday()}T12:00:00`).getTime() - new Date(`${e.startDate}T12:00:00`).getTime()) / 31557600000, e.salary, 'article84').award, 0))}</strong></span></div>
+        <div><ShieldCheck size={20}/><span>Estimated EOSB liability<strong>{sar(exited.reduce((sum, e) => sum + eosb((new Date(`${e.exitDate ?? workspaceToday()}T12:00:00`).getTime() - new Date(`${e.startDate}T12:00:00`).getTime()) / 31557600000, totalWage(e), 'article84').award, 0))}</strong></span></div>
         <div><FileBadge size={20}/><span>Final settlements reviewed<strong>{Object.keys(offboarding).length}</strong></span></div>
       </div>
       <section className="card compliance-card">

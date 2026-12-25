@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import { eosb, overtimePay, gosi, gosiTrackFor, hourlyRate, vat, nitaqatWeight, documentStatus, tlvBase64, saudiVatNumber, workingDaysBetween } from '../src/lib/ksa.ts';
 import { templates, fields, fill as fillText, buildHtml, fieldsUsed } from '../src/lib/templates.ts';
+import { totalWage, migrateEmployees } from '../src/lib/data.ts';
+import { recordMigration } from '../src/lib/store.ts';
 
 const results = [];
 function check(label, fn) {
@@ -130,6 +132,28 @@ check('Templates: HTML export escapes entered values (no script injection)', () 
   const html = buildHtml(templates[0], { company: '<img src=x onerror=alert(1)>' });
   assert.ok(!html.includes('<img src=x'), 'raw tag leaked');
   assert.ok(html.includes('&lt;img'));
+});
+
+check('Wage: statutory wage is basic plus allowances', () => {
+  assert.equal(totalWage({ salary: 8000, allowances: 2000 }), 10000);
+  assert.equal(totalWage({ salary: 8000 }), 8000);
+});
+
+check('Employee migration: rows saved before allowances existed get 0, existing allowances are kept', () => {
+  const [a, b] = migrateEmployees([
+    { id: 'EMP-1001', name: 'Old Record', department: 'Engineering', salary: 9000, nationality: 'Saudi' },
+    { id: 'EMP-1002', name: 'New Record', department: 'Engineering', salary: 9000, nationality: 'Saudi', allowances: 1500 },
+  ]);
+  assert.equal(a.allowances, 0);
+  assert.equal(b.allowances, 1500);
+});
+
+check('Record migration: a row missing a newer field keeps the user record and fills the field from the seed', () => {
+  const migrate = recordMigration([{ id: 'DOC-1', name: 'Seed', status: 'Valid', qiwaAuthenticated: false }]);
+  const [row] = migrate([{ id: 'DOC-9', name: 'User entry', status: 'Expired' }]);
+  assert.equal(row.id, 'DOC-9');
+  assert.equal(row.name, 'User entry');
+  assert.equal(row.qiwaAuthenticated, false);
 });
 
 console.log(results.join('\n'));
