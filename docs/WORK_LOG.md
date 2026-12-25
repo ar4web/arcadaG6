@@ -145,3 +145,11 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Added `docs/SAUDI_SAAS_REPORT.md`: compliance coverage table, research notes with sources, known gaps and next steps.
 - Checks: build OK (two entries), lint OK, unit 36/36. Landing page at 1440 and 390 px: no overflow, no text below 11px, no contrast issues, no page errors. App still loads with 16 nav links.
 - Not done yet: pricing and sign-up, real contact address, the Saudi feature build beyond the existing modules, and an end-to-end report export.
+
+## Landing page: no pricing, no contact
+
+- Owner instruction: no pricing and no contact number.
+- `src/pages/Landing.tsx` (`#home`, the SaaS landing page): removed the Pricing section, its nav link and the plans data. No demo request or contact details.
+- Removed the duplicate standalone `landing.html` and `src/landing/`, and restored `vite.config.ts` to a single entry, so there is one landing page.
+- `docs/SAUDI_SAAS_REPORT.md` updated to match.
+- Checks: `#home` at 1440 and 390 px has no overflow, no pricing or contact text, and no errors other than the telemetry fetch. Lint OK, unit 36/36, smoke 50/50, risks 27/27.

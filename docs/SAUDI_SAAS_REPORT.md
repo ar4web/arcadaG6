@@ -36,11 +36,9 @@ Saudi private employers with mixed Saudi and expatriate staff who run monthly pa
 - Google Fonts are loaded from the web; the sandbox blocks them, and the page falls back to system fonts.
 
 ## 5. Landing page
-`landing.html` is a standalone portfolio-style page (`src/landing/`). It has no recording or telemetry scripts. Checks at 1440 and 390 px: no horizontal overflow, no text below 11px, no contrast issues, no page errors.
+The SaaS landing page is the in-app page at `#home` (`src/pages/Landing.tsx`). Per the owner's instruction it has no pricing section and no contact number or demo request. Its call to action opens the app. A second standalone landing page was added and then removed so there is one landing page.
 
 ## 6. Next steps
 1. Confirm the colour scheme and the placeholder format with the owner.
-2. Add a pricing and sign-up flow once the owner decides on plans.
-3. Replace the placeholder contact address in the landing page.
-4. Counsel review of templates and statute figures (L-01).
-5. Decide on the recording and telemetry scripts in `index.html` (V-07).
+2. Counsel review of templates and statute figures (L-01).
+3. Decide on the recording and telemetry scripts in `index.html` (V-07).

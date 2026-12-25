@@ -23,11 +23,5 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
     define: processEnvDefines,
     // Allow the platform preview host (and local hosts) to reach the dev server.
     server: { allowedHosts: true },
-    build: {
-      rollupOptions: {
-        // Two entries: the app (index.html) and the public landing page (landing.html).
-        input: { main: 'index.html', landing: 'landing.html' },
-      },
-    },
   };
 })

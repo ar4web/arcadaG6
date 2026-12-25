@@ -20,11 +20,6 @@ const compliance = [
   ['Salary transfer', 'Wage Protection System through Mudad and a bank', 'WPS'],
 ];
 
-const plans = [
-  { name: 'Starter', who: 'Small teams getting organised', points: ['Employee directory', 'Leave and attendance', 'Working-hours checks'] },
-  { name: 'Growth', who: 'Growing HR and payroll teams', points: ['Everything in Starter', 'GOSI, EOSB and probation', 'Bilingual document templates'] },
-  { name: 'Enterprise', who: 'Multi-entity groups', points: ['Everything in Growth', 'Nitaqat tracking across entities', 'Audit log and permissions matrix'] },
-];
 
 export default function Landing() {
   return (
@@ -34,7 +29,6 @@ export default function Landing() {
         <nav aria-label="Page sections">
           <a href="#features">Features</a>
           <a href="#saudi">Saudi compliance</a>
-          <a href="#pricing">Pricing</a>
           <a href="#security">Security</a>
         </nav>
         <a className="lp-btn lp-btn-primary" href="#dashboard">Open the app <ArrowRight size={15}/></a>
@@ -76,13 +70,6 @@ export default function Landing() {
           <li><Check size={15}/> Overtime, end-of-service and GOSI are calculated on basic salary plus wage-forming allowances.</li>
           <li><Check size={15}/> Nitaqat and Saudization figures count Qiwa-authenticated contracts, as the 2026 counting rule requires.</li>
         </ul>
-      </section>
-
-      <section id="pricing" className="lp-section">
-        <div className="lp-head"><span className="lp-eyebrow">Pricing</span><h2>Plans for teams at every stage.</h2><p>Placeholder tiers for the product layout. Prices are set before launch and are not shown here.</p></div>
-        <div className="lp-grid-3">
-          {plans.map(p => <article className="lp-card lp-plan" key={p.name}><h3>{p.name}</h3><p className="lp-muted">{p.who}</p><ul>{p.points.map(x => <li key={x}><Check size={14}/> {x}</li>)}</ul><a className="lp-btn lp-btn-ghost" href="#dashboard">Start with sample data</a></article>)}
-        </div>
       </section>
 
       <section id="security" className="lp-section lp-tint">
