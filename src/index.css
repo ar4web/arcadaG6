@@ -168,3 +168,24 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .signin-sub{margin:0;color:#4f5b5b;font-size:14px}
 .signin-error{margin:0;color:#9b1c14;font-size:14px}
 .signout-button{position:fixed;right:16px;bottom:16px;z-index:50}
+
+/* Interface language: Arabic (right-to-left) */
+.topbar-lang{height:32px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:#1d7a56;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.topbar-lang:hover{background:#e8f3ee}
+[dir=rtl] body{font-family:'Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;letter-spacing:0}
+[dir=rtl] .sidebar{inset:0 0 0 auto;border-right:0;border-left:1px solid var(--border)}
+[dir=rtl] .workspace-main{margin-left:0;margin-right:var(--sidebar-width)}
+[dir=rtl] .promo-art{right:auto;left:-4px;transform:rotate(12deg) scaleX(-1)}
+[dir=rtl] .signout-button{right:auto;left:16px}
+[dir=rtl] .nav-counter,[dir=rtl] .nav-new{margin-left:0}
+/* Email, password, IBAN and numbers stay left-to-right inside the Arabic interface */
+[dir=rtl] input[type=email],[dir=rtl] input[type=password],[dir=rtl] input[type=number],[dir=rtl] input[name=bankIban],[dir=rtl] input[name=email]{direction:ltr;text-align:start}
+
+
+/* Keep the language switch reachable on phones */
+@media (max-width:560px){.topbar-lang{height:30px;padding:0 9px;font-size:12px}.global-search{width:96px}}
+
+/* Arabic on phones: the closed drawer is removed from layout so it cannot widen the page */
+@media (max-width:767px){[dir=rtl] .sidebar:not(.mobile-open){display:none}}
+
+@media (max-width:767px){[dir=rtl] .workspace-main{margin-right:0;margin-left:0}}

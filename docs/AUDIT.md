@@ -119,3 +119,11 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | B-05 | Abuse | No limit on sign-in attempts. | **Fixed.** 10 attempts per address per 15 minutes; JSON-only writes. |
 | B-06 | Known limits | No password reset or two-factor; last write wins; one workspace per server. | **Open.** Listed in docs/BACKEND.md. |
 
+## Phase 3c: Arabic interface (first slice)
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| A-01 | Language | No Arabic interface and no right-to-left layout. | **Partly fixed.** Language switch in the top bar (العربية / English), stored with the other settings and synced when signed in. Right-to-left layout: sidebar on the right, page margins mirrored, drawer on phones, email and IBAN fields kept left-to-right. Verified at 390, 767, 1024 and 1440 px with no overflow. |
+| A-02 | Language | Page bodies, forms, sign-in, and the landing page are still English (about 800 strings across 15 files). | **Open.** Shell, navigation, page titles, and the top bar are translated (`src/lib/i18n.ts`). Remaining pages to follow. Mixed English text in right-to-left blocks puts punctuation at the wrong end until those pages are translated. |
+| A-03 | Language | Server error messages are English. | **Open.** Shown as returned by the server; translate with the page strings. |
+

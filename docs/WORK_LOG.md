@@ -181,3 +181,12 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Added `data/` to `.gitignore`. Added `npm start`.
 - Next phases (not started): payroll run with payslips and bank file (phase 3b), Arabic interface with right-to-left layout (phase 3c).
 
+## Phase 3c: Arabic interface, first slice (A-01 to A-03)
+
+- `src/lib/i18n.ts`: `t()` returns the Arabic entry for an English source string, or English when none exists. `applyDocumentLanguage()` sets `lang` and `dir` on the page.
+- Language stored as `arcada-language-v1` through the normal store, so it syncs with the server.
+- `src/App.tsx`: navigation labels, group labels, page titles, top bar, search, drawer and help labels go through `t()`. Language switch added to the top bar.
+- `src/index.css`: right-to-left rules (sidebar, page margin, promo art, sign-out button, drawer on phones, LTR inputs for email, password, IBAN and numbers).
+- Checks: lint OK, unit 42/42, smoke 50/50 (English), risks 27/27. Arabic checked in the browser at 390, 767, 1024 and 1440 px: direction, navigation labels, no overflow.
+- Not done: page bodies, forms, sign-in, and landing (about 800 strings). Continue page by page; each page's strings go into the dictionary.
+
