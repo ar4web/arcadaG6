@@ -190,3 +190,11 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Checks: lint OK, unit 42/42, smoke 50/50 (English), risks 27/27. Arabic checked in the browser at 390, 767, 1024 and 1440 px: direction, navigation labels, no overflow.
 - Not done: page bodies, forms, sign-in, and landing (about 800 strings). Continue page by page; each page's strings go into the dictionary.
 
+## Phase 3c: Dashboard translation (A-02, in progress)
+
+- Added about 80 Dashboard strings to `src/lib/i18n.ts`: titles, tab labels, card titles, department names, filter and aria labels, and the period and insight descriptions.
+- `src/pages/Dashboard.tsx`: visible strings go through `tr()` (aliased, because the page already uses `t` as a loop variable). Tab names are compared in code, so they are translated only at display.
+- Dashboard in Arabic: heading, tabs, card titles and department names are Arabic. 74 English text runs remain: longer descriptions, tooltip text, and sample names and dates (sample data is left as is).
+- Checks: build OK, lint OK, unit 42/42, smoke 50/50 (English).
+- Not started: Employees, Leave, and the remaining 12 pages, sign-in, and the landing page.
+
