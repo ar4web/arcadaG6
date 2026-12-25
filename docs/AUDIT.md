@@ -81,3 +81,15 @@ Residual notes (not defects): large display headings (for example "Small steps."
 
 Notes: the search list still shows each template's English and Arabic names, because they are names, not labels. The inline inputs have accessibility labels with the field name only.
 
+## Visual and theme audit (V-series)
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| V-01 | Colour and contrast | 113 text elements below 4.5:1 at baseline. | **Fixed.** Re-checked 5,180 text elements over 16 pages at 1440 and 390 px: 0 below 4.5:1 (3:1 for large text). |
+| V-02 | Typography | Text below 11px, including an 8.8px element on the AI page. | **Fixed.** Minimum rendered font size is 11px on all checked pages. |
+| V-03 | Layout | Analytics had 21px horizontal overflow at 1440 px. | **Fixed.** No overflow at 1920, 1440, 1280, 1024 or 390 px on any of the 16 pages. |
+| V-04 | Sidebar promo | Title and body text ran under the leaf illustration. | **Fixed.** Title and body both have right padding that clears the art; checked at 1280, 1440 and 1920 px. |
+| V-05 | Theme variables | Two `--muted` declarations (#85898e and #61656c). The later one won. | **Fixed.** One declaration, `#61656c`. No visual change. |
+| V-06 | Templates | Card headings sat about 21px inside the table edge (double padding). | **Fixed** (see WORK_LOG, Templates: heading alignment). |
+| V-07 | Console errors | Four console errors on the dashboard. Three are blocked external requests (Google Fonts import, a session-recording script and a telemetry endpoint, all loaded by the sandbox or `index.html`). One is the matching uncaught telemetry fetch. | **Open for decision.** No app code fails. The recording script and telemetry in `index.html` are not part of the app; removing them needs your approval. |
+

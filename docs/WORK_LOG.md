@@ -119,3 +119,15 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Fix: `.compliance-card .card-heading{padding:0;margin-bottom:0}` in `src/index.css`. Titles, search, and table now share one left edge.
 - Measured at 1440, 1024 and 390 px: headings and table start at the same offset, no horizontal overflow, action buttons inside the card.
 - Build OK, unit 36/36.
+
+## Visual audit: dashboard, Analytics, contrast, smoke
+
+- Promo: body text in the sidebar promo now clears the leaf art (`.sidebar-promo p{padding-right:64px}`).
+- Analytics: no horizontal overflow at any width; the earlier 21px overflow no longer reproduces.
+- Contrast and font sizes: re-checked 16 pages at 1440 and 390 px (5,180 text elements). 0 below the required ratio; minimum font 11px.
+- Overflow: 16 pages at 1440, 1024 and 390 px. None.
+- `--muted`: one declaration (`#61656c`); the value in use is unchanged.
+- Temporary check scripts removed from the repo; the check was written in /tmp and not committed.
+- Verified: build OK, lint OK, unit 36/36, smoke 50/50, risks 27/27.
+- Open: console errors (V-07) need a decision on the `index.html` recording and telemetry scripts.
+
