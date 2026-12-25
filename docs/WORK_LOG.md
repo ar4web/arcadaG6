@@ -227,3 +227,16 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - No page overflows in Arabic. No new page errors.
 - Not started: sign-in and the landing page. Remaining work is the long tail on the pages above.
 
+
+## Phase 3c — Arabic long tail: Lifecycle, Reports, Analytics, AI connections
+
+- **Lifecycle** (`src/pages/Lifecycle.tsx`): tabs, document register, onboarding and offboarding checklists, transfers, EOSB card, add-document and transfer dialogs, status and toast messages translated. About 110 dictionary entries added.
+- **Reports** (`src/pages/Reports.tsx`): headings, mini-stats, Nitaqat panel, document control, payroll and WPS readiness, leave liability, exits, and the two long methodology and note paragraphs. CSV headers stay English (data). About 45 entries added.
+- **Analytics** (`src/components/AdvancedAnalytics.tsx`): funnel, cohort retention, and scenario planner translated; `tr` import added.
+- **AI connections** (`src/pages/AI.tsx`): setup dialog, provider table, capability list, data-sharing controls, status labels and notices translated. Provider and model names stay English (identifiers). `tr` import added.
+- **Phone top bar** (`src/index.css`): on widths up to 560 px the page title truncates with an ellipsis. The AI page title in Arabic had pushed the search and profile controls off screen (overflow 411 px at 390 px).
+- Checks: `tsc -b` OK, `eslint src` OK, build OK, unit 42/42, smoke 50/50, risks 27/27 (run with `LD_LIBRARY_PATH=/tmp/al2023/lib`).
+- Browser check (Arabic, then English) on Dashboard, Lifecycle, Reports and AI at 390, 1024 and 1440 px: no horizontal overflow, no page errors, direction correct (`rtl` / `ltr`).
+- Latin text runs left after this round (mostly sample data: names, dates, department and document names, Qiwa/GOSI product names): Lifecycle 180, Reports 81, AI connections 29, Dashboard 97 (not in this round).
+- Known visual issue, open: the sidebar promo card ("Good people. Great possibilities.") shows its English punctuation on the wrong side in Arabic. Fix in the next round by isolating the English promo text with `dir="ltr"` or a translated copy.
+- Screenshots: `artifacts/visual-audit/arabic-lifecycle-desktop.png`, `arabic-reports-desktop.png`, `arabic-ai-desktop.png` (1440 px).

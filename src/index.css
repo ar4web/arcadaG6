@@ -189,3 +189,11 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 @media (max-width:767px){[dir=rtl] .sidebar:not(.mobile-open){display:none}}
 
 @media (max-width:767px){[dir=rtl] .workspace-main{margin-right:0;margin-left:0}}
+
+/* Phone top bar: the page title truncates instead of pushing the search and profile controls off screen (Arabic titles are longer). */
+@media (max-width:560px){
+  .breadcrumb{min-width:0;flex:1 1 0;overflow:hidden}
+  .breadcrumb>strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .breadcrumb>span,.breadcrumb>svg{flex-shrink:0}
+  .topbar-right{flex-shrink:0}
+}

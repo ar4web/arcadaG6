@@ -3,6 +3,7 @@ import { BrainCircuit, Check, KeyRound, LockKeyhole, Plug, ShieldCheck, Triangle
 import { Badge, CardHeader, Modal, Toggle } from '../components/UI';
 import { useStoredState } from '../lib/store';
 import type { Role } from '../lib/data';
+import { t as tr } from '../lib/i18n';
 
 
 export type AiProvider = 'OpenAI' | 'Anthropic' | 'Google Gemini' | 'Azure OpenAI' | 'Amazon Bedrock' | 'Custom endpoint';
@@ -51,19 +52,19 @@ export default function Ai({ role, notify, log }: Props) {
       : { tone: 'orange' as const, label: 'Reference saved · sharing off' };
 
   function openSetup(provider: AiProvider) {
-    if (!canConfigure) { notify('Only workspace administrators can change AI connections.'); return; }
+    if (!canConfigure) { notify(tr('Only workspace administrators can change AI connections.')); return; }
     setDraft({ ...emptyConnection(provider), credentialRef: connection.credentialRef, credential: '', dataSharing: connection.dataSharing, reviewRequired: connection.reviewRequired });
     setSetup(provider);
   }
 
   function saveSetup() {
     if (!setup) return;
-    if (!draft.baseUrl.trim()) { notify('Add the provider base URL so the request can be routed.'); return; }
-    if (!draft.credentialRef.trim()) { notify('Add a credential reference. Store the secret in your vault, never in this workspace.'); return; }
+    if (!draft.baseUrl.trim()) { notify(tr('Add the provider base URL so the request can be routed.')); return; }
+    if (!draft.credentialRef.trim()) { notify(tr('Add a credential reference. Store the secret in your vault, never in this workspace.')); return; }
     const next: AiConnection = { ...draft, provider: setup, baseUrl: draft.baseUrl.trim(), credentialRef: draft.credentialRef.trim(), credential: '', enabled: draft.dataSharing !== 'None — disabled', keyStoredLocally: false };
     setConnection(next);
     log(`Saved ${setup} AI connection reference (secret not stored)`);
-    notify(`${setup} connection reference saved. No secret was stored and no external call was made.`);
+    notify(`${setup} ${tr('connection reference saved. No secret was stored and no external call was made.')}`);
     setSetup(null);
   }
 
@@ -71,7 +72,7 @@ export default function Ai({ role, notify, log }: Props) {
     const provider = connection.provider;
     setConnection({ ...emptyConnection(provider) });
     log(`Removed ${provider} AI connection reference`);
-    notify(`${provider} connection removed.`);
+    notify(`${provider} ${tr('connection removed.')}`);
   }
 
   const capabilities = [
@@ -86,73 +87,73 @@ export default function Ai({ role, notify, log }: Props) {
   return <>
     <div className="page-intro">
       <div>
-        <div className="eyebrow">BRING YOUR OWN AI</div>
-        <h1>AI connections<span className="heading-dot">.</span></h1>
-        <p>Connect your own provider. Secrets stay in your vault; Arcada keeps the reference and the guardrails.</p>
+        <div className="eyebrow">{tr('BRING YOUR OWN AI')}</div>
+        <h1>{tr('AI connections')}<span className="heading-dot">.</span></h1>
+        <p>{tr('Connect your own provider. Secrets stay in your vault; Arcada keeps the reference and the guardrails.')}</p>
       </div>
       <div className="page-actions">
-        <Badge tone={status.tone}>{status.label}</Badge>
+        <Badge tone={status.tone}>{tr(status.label)}</Badge>
       </div>
     </div>
 
     <div className="mini-stats">
-      <div><BrainCircuit size={20}/><span>Provider<strong>{connection.provider}</strong></span></div>
-      <div><LockKeyhole size={20}/><span>Credential handling<strong>{connection.keyStoredLocally ? 'Stored locally — not recommended' : 'Vault reference only'}</strong></span></div>
-      <div><ShieldCheck size={20}/><span>Data shared<strong>{connection.dataSharing}</strong></span></div>
-      <div><TriangleAlert size={20}/><span>Human review<strong>{connection.reviewRequired ? 'Required' : 'Optional'}</strong></span></div>
+      <div><BrainCircuit size={20}/><span>{tr('Provider')}<strong>{connection.provider}</strong></span></div>
+      <div><LockKeyhole size={20}/><span>{tr('Credential handling')}<strong>{connection.keyStoredLocally ? tr('Stored locally — not recommended') : tr('Vault reference only')}</strong></span></div>
+      <div><ShieldCheck size={20}/><span>{tr('Data shared')}<strong>{connection.dataSharing}</strong></span></div>
+      <div><TriangleAlert size={20}/><span>{tr('Human review')}<strong>{connection.reviewRequired ? tr('Required') : tr('Optional')}</strong></span></div>
     </div>
 
     <div className="reports-grid">
       <section className="card compliance-card">
-        <CardHeader title="Current connection" subtitle="The provider Arcada would call through your secure server proxy. No provider call is made from this page." tip="Requests must go through your backend with the stored vault reference."/>
+        <CardHeader title={tr('Current connection')} subtitle={tr('The provider Arcada would call through your secure server proxy. No provider call is made from this page.')} tip={tr('Requests must go through your backend with the stored vault reference.')}/>
         <div className="result-panel">
-          <span className="result-label">Connection</span>
+          <span className="result-label">{tr('Connection')}</span>
           <strong className="result-value">{connection.provider}</strong>
           <div className="result-rows">
-            <div><span>Base URL</span><strong>{connection.baseUrl || 'Not set'}</strong></div>
-            <div><span>Model</span><strong>{connection.model || 'Not set'}</strong></div>
-            <div><span>Credential reference</span><strong>{connection.credentialRef || 'Not set'}</strong></div>
-            <div><span>Secret stored here</span><strong>{connection.keyStoredLocally ? 'Yes' : 'No'}</strong></div>
+            <div><span>{tr('Base URL')}</span><strong>{connection.baseUrl || 'Not set'}</strong></div>
+            <div><span>{tr('Model')}</span><strong>{connection.model || 'Not set'}</strong></div>
+            <div><span>{tr('Credential reference')}</span><strong>{connection.credentialRef || tr('Not set')}</strong></div>
+            <div><span>{tr('Secret stored here')}</span><strong>{connection.keyStoredLocally ? tr('Yes') : tr('No')}</strong></div>
           </div>
         </div>
         <div className="modal-actions">
-          <button className="button secondary" disabled={!canConfigure} onClick={() => openSetup(connection.provider)}>Edit connection</button>
-          <button className="button danger" disabled={!canConfigure || (!connection.baseUrl && !connection.credentialRef)} onClick={disconnect}>Remove connection</button>
+          <button className="button secondary" disabled={!canConfigure} onClick={() => openSetup(connection.provider)}>{tr('Edit connection')}</button>
+          <button className="button danger" disabled={!canConfigure || (!connection.baseUrl && !connection.credentialRef)} onClick={disconnect}>{tr('Remove connection')}</button>
         </div>
-        {!canConfigure && <p className="form-note"><LockKeyhole size={13}/>Only administrators can change the AI connection.</p>}
+        {!canConfigure && <p className="form-note"><LockKeyhole size={13}/>{tr('Only administrators can change the AI connection.')}</p>}
       </section>
 
       <section className="card compliance-card">
-        <CardHeader title="What the AI may do here" subtitle="Scoped, reviewable, and never allowed to bypass a control."/>
-        <div className="checklist">{capabilities.map(c => <div className="checklist" key={c.title} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '11px 12px', border: '1px solid #dee9e9', borderRadius: 7, background: '#f8fcfc' }}><Badge tone={c.tone}>{c.tone === 'green' ? 'Allowed' : 'Restricted'}</Badge><span style={{ fontSize: 11, color: '#5d7171', flex: 1 }}><strong>{c.title}</strong><br/><small>{c.desc}</small></span></div>)}</div>
+        <CardHeader title={tr('What the AI may do here')} subtitle={tr('Scoped, reviewable, and never allowed to bypass a control.')}/>
+        <div className="checklist">{capabilities.map(c => <div className="checklist" key={c.title} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '11px 12px', border: '1px solid #dee9e9', borderRadius: 7, background: '#f8fcfc' }}><Badge tone={c.tone}>{c.tone === 'green' ? tr('Allowed') : tr('Restricted')}</Badge><span style={{ fontSize: 11, color: '#5d7171', flex: 1 }}><strong>{tr(c.title)}</strong><br/><small>{tr(c.desc)}</small></span></div>)}</div>
       </section>
 
       <section className="card compliance-card">
-        <CardHeader title="Choose a provider" subtitle="Each provider is a separate opt-in connection with its own scopes." action={<button className="button secondary compact" onClick={() => openSetup(connection.provider === 'OpenAI' ? 'Anthropic' : 'OpenAI')}>New connection<Plug size={14}/></button>}/>
-        <div className="table-scroll"><table><thead><tr><th>Provider</th><th>Model</th><th>Transport</th><th>Status</th></tr></thead><tbody>{providers.map(p => <tr key={p.name}><td><strong>{p.name}</strong><small>{p.desc}</small></td><td>{p.model}</td><td>{p.transport}</td><td>{connection.provider === p.name && configured ? <Badge tone="green">Selected</Badge> : <button className="text-link" onClick={() => openSetup(p.name)}>Connect<X size={13}/></button>}</td></tr>)}</tbody></table></div>
+        <CardHeader title={tr('Choose a provider')} subtitle={tr('Each provider is a separate opt-in connection with its own scopes.')} action={<button className="button secondary compact" onClick={() => openSetup(connection.provider === 'OpenAI' ? 'Anthropic' : 'OpenAI')}>{tr('New connection')}<Plug size={14}/></button>}/>
+        <div className="table-scroll"><table><thead><tr><th>{tr('Provider')}</th><th>{tr('Model')}</th><th>{tr('Transport')}</th><th>{tr('Status')}</th></tr></thead><tbody>{providers.map(p => <tr key={p.name}><td><strong>{p.name}</strong><small>{tr(p.desc)}</small></td><td>{tr(p.model)}</td><td>{tr(p.transport)}</td><td>{connection.provider === p.name && configured ? <Badge tone="green">{tr('Selected')}</Badge> : <button className="text-link" onClick={() => openSetup(p.name)}>{tr('Connect')}<X size={13}/></button>}</td></tr>)}</tbody></table></div>
       </section>
 
       <section className="card compliance-card">
-        <CardHeader title="Data-sharing controls" subtitle="Opt-in scope for anything sent to a model provider."/>
-        <label className="form-label">Shared data scope<select value={connection.dataSharing} disabled={!canConfigure} onChange={e => { setConnection({ ...connection, dataSharing: e.target.value as AiConnection['dataSharing'], enabled: e.target.value !== 'None — disabled' }); log('Updated AI data-sharing scope'); notify('Data-sharing scope saved.'); }}><option>None — disabled</option><option>Aggregated metrics only</option><option>Full records</option></select></label>
-        <Toggle label="Human review before any AI action" description="Every AI suggestion stays a draft until a person confirms it." checked={connection.reviewRequired} onChange={() => { setConnection({ ...connection, reviewRequired: !connection.reviewRequired }); log('Updated AI review requirement'); notify('Review requirement updated.'); }}/>
-        <Toggle label="Store the provider secret in this browser" description="Not recommended. Leave off and reference a server-side vault secret." checked={connection.keyStoredLocally} onChange={() => { setConnection({ ...connection, keyStoredLocally: !connection.keyStoredLocally }); log('Updated AI secret storage preference'); notify('Secret storage preference updated.'); }}/>
-        <p className="form-note"><ShieldCheck size={13}/>Scope changes apply to future requests only. Existing audit entries are retained.</p>
+        <CardHeader title={tr('Data-sharing controls')} subtitle={tr('Opt-in scope for anything sent to a model provider.')}/>
+        <label className="form-label">{tr('Shared data scope')}<select value={connection.dataSharing} disabled={!canConfigure} onChange={e => { setConnection({ ...connection, dataSharing: e.target.value as AiConnection['dataSharing'], enabled: e.target.value !== 'None — disabled' }); log('Updated AI data-sharing scope'); notify(tr('Data-sharing scope saved.')); }}><option>{tr('None — disabled')}</option><option>{tr('Aggregated metrics only')}</option><option>{tr('Full records')}</option></select></label>
+        <Toggle label={tr('Human review before any AI action')} description={tr('Every AI suggestion stays a draft until a person confirms it.')} checked={connection.reviewRequired} onChange={() => { setConnection({ ...connection, reviewRequired: !connection.reviewRequired }); log('Updated AI review requirement'); notify(tr('Review requirement updated.')); }}/>
+        <Toggle label={tr('Store the provider secret in this browser')} description={tr('Not recommended. Leave off and reference a server-side vault secret.')} checked={connection.keyStoredLocally} onChange={() => { setConnection({ ...connection, keyStoredLocally: !connection.keyStoredLocally }); log('Updated AI secret storage preference'); notify(tr('Secret storage preference updated.')); }}/>
+        <p className="form-note"><ShieldCheck size={13}/>{tr('Scope changes apply to future requests only. Existing audit entries are retained.')}</p>
       </section>
     </div>
 
-    <div className="methodology"><LockKeyhole size={20}/><div><strong>Credential boundary</strong><p>This prototype stores a reference, never the provider secret, and makes no external call. A production connection must terminate on your backend, use short-lived credentials, restrict egress, and log every prompt and response.</p></div></div>
+    <div className="methodology"><LockKeyhole size={20}/><div><strong>{tr('Credential boundary')}</strong><p>{tr('This prototype stores a reference, never the provider secret, and makes no external call. A production connection must terminate on your backend, use short-lived credentials, restrict egress, and log every prompt and response.')}</p></div></div>
 
-    {setup && <Modal title={`${setup} connection`} subtitle="Save a server-side connection reference. The secret stays in your vault." onClose={() => setSetup(null)}>
-      <div className="notice"><KeyRound size={18}/><p>Paste a reference to the secret in your vault (for example <code>vault:prod/ai/openai</code>). Do not paste the API key itself.</p></div>
-      <label className="form-label">Provider base URL<input value={draft.baseUrl} onChange={e => setDraft({ ...draft, baseUrl: e.target.value })} placeholder="https://api.provider.example/v1" required/></label>
+    {setup && <Modal title={`${setup} ${tr('connection')}`} subtitle={tr('Save a server-side connection reference. The secret stays in your vault.')} onClose={() => setSetup(null)}>
+      <div className="notice"><KeyRound size={18}/><p>{tr('Paste a reference to the secret in your vault (for example')} <code>vault:prod/ai/openai</code>{tr('). Do not paste the API key itself.')}</p></div>
+      <label className="form-label">{tr('Provider base URL')}<input value={draft.baseUrl} onChange={e => setDraft({ ...draft, baseUrl: e.target.value })} placeholder={tr('https://api.provider.example/v1')} required/></label>
       <div className="form-grid">
-        <label className="form-label">Model<input value={draft.model} onChange={e => setDraft({ ...draft, model: e.target.value })} required/></label>
-        <label className="form-label">Credential reference<input value={draft.credentialRef} onChange={e => setDraft({ ...draft, credentialRef: e.target.value })} placeholder="vault:prod/ai/provider" required/></label>
+        <label className="form-label">{tr('Model')}<input value={draft.model} onChange={e => setDraft({ ...draft, model: e.target.value })} required/></label>
+        <label className="form-label">{tr('Credential reference')}<input value={draft.credentialRef} onChange={e => setDraft({ ...draft, credentialRef: e.target.value })} placeholder={tr('vault:prod/ai/provider')} required/></label>
       </div>
-      <label className="form-label">Shared data scope<select value={draft.dataSharing} onChange={e => setDraft({ ...draft, dataSharing: e.target.value as AiConnection['dataSharing'] })}><option>None — disabled</option><option>Aggregated metrics only</option><option>Full records</option></select></label>
-      <label className="checklist"><input type="checkbox" checked={draft.reviewRequired} onChange={() => setDraft({ ...draft, reviewRequired: !draft.reviewRequired })}/><span>Human review required before any AI output is used</span></label>
-      <div className="modal-actions"><button className="button secondary" onClick={() => setSetup(null)}>Cancel</button><button className="button primary" onClick={saveSetup}>Save connection reference<Check size={15}/></button></div>
+      <label className="form-label">{tr('Shared data scope')}<select value={draft.dataSharing} onChange={e => setDraft({ ...draft, dataSharing: e.target.value as AiConnection['dataSharing'] })}><option>{tr('None — disabled')}</option><option>{tr('Aggregated metrics only')}</option><option>{tr('Full records')}</option></select></label>
+      <label className="checklist"><input type="checkbox" checked={draft.reviewRequired} onChange={() => setDraft({ ...draft, reviewRequired: !draft.reviewRequired })}/><span>{tr('Human review required before any AI output is used')}</span></label>
+      <div className="modal-actions"><button className="button secondary" onClick={() => setSetup(null)}>{tr('Cancel')}</button><button className="button primary" onClick={saveSetup}>{tr('Save connection reference')}<Check size={15}/></button></div>
     </Modal>}
   </>;
 }
