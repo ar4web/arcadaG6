@@ -4,16 +4,22 @@ import { Avatar, Badge, CardHeader, TextLink, Tip } from '../components/UI';
 import { Donut, GrowthChart, Sparkline, LeaveBars } from '../components/Charts';
 import { AdvancedAnalytics } from '../components/AdvancedAnalytics';
 import { departments, exitReasons, shortDate, type Employee, type LeaveRequest, type Candidate, type Page, type Role, canEditPeople, exportCsv } from '../lib/data';
+import { workspaceToday } from '../lib/ksa';
 export type DashboardProps = { employees:Employee[]; requests:LeaveRequest[]; candidates:Candidate[]; navigate:(page:Page)=>void; addEmployee:()=>void; role:Role; department:string; setDepartment:(d:string)=>void; period:string; setPeriod:(p:string)=>void; notify:(s:string)=>void; analytics?:boolean };
 export function Dashboard({employees,requests,candidates,navigate,addEmployee,role,department,setDepartment,period,setPeriod,notify,analytics=false}:DashboardProps) {
  const [tab,setTab]=useState('Overview'); const [movement,setMovement]=useState(false); const [savedActions,setSavedActions]=useState<string[]>([]);
  const scoped=employees.filter(e=>department==='All departments'||(department==='Other departments'?!departments.slice(0,4).includes(e.department):e.department===department));
  const active=scoped.filter(e=>e.status!=='Exited');
- const inPeriod=(date:string)=>period==='month'?date>='2026-10-01'&&date<='2026-10-17':period==='quarter'?date>='2026-07-01'&&date<='2026-09-30':date>='2026-01-01'&&date<='2026-10-17';
+ // Period windows are to-date from today: month-to-date, quarter-to-date, or year-to-date.
+ const today=workspaceToday(); const todayYear=today.slice(0,4); const todayMonth=Number(today.slice(5,7));
+ const quarterFirstMonth=Math.floor((todayMonth-1)/3)*3+1;
+ const pad=(n:number)=>String(n).padStart(2,'0');
+ const periodStart=period==='month'?`${todayYear}-${pad(todayMonth)}-01`:period==='quarter'?`${todayYear}-${pad(quarterFirstMonth)}-01`:`${todayYear}-01-01`;
+ const periodEnd=today;
+ const periodLabel=period==='month'?new Date(today+'T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):period==='quarter'?`Q${Math.ceil(todayMonth/3)} ${todayYear} to date`:`Jan – ${new Date(today+'T00:00:00').toLocaleDateString('en-GB',{month:'short'})} ${todayYear}`;
+ const inPeriod=(date:string)=>date>=periodStart&&date<=periodEnd;
  const newHires=scoped.filter(e=>inPeriod(e.startDate)).length;
  const exited=scoped.filter(e=>e.status==='Exited'&&inPeriod(e.exitDate||''));
- const periodStart=period==='month'?'2026-10-01':period==='quarter'?'2026-07-01':'2026-01-01';
- const periodEnd=period==='quarter'?'2026-09-30':'2026-10-17';
  const openingHeadcount=scoped.filter(e=>e.startDate<periodStart&&(!e.exitDate||e.exitDate>=periodStart)).length;
  const closingHeadcount=scoped.filter(e=>e.startDate<=periodEnd&&(!e.exitDate||e.exitDate>periodEnd)).length;
  const turnover=openingHeadcount+closingHeadcount?(exited.length/((openingHeadcount+closingHeadcount)/2)*100).toFixed(1):'0.0';
@@ -22,7 +28,7 @@ export function Dashboard({employees,requests,candidates,navigate,addEmployee,ro
  const distribution=departments.map(name=>({name,value:active.filter(e=>e.department===name).length})).filter(d=>d.value>0);
  const donutData=department==='All departments'?[...distribution.slice(0,4),{name:'Other departments',value:distribution.slice(4).reduce((a,d)=>a+d.value,0)}]:distribution;
  const reasonData=exitReasons.map(name=>({name,value:exited.filter(e=>e.exitReason===name).length}));
- const label=period==='year'?'Jan – Oct 2026':period==='quarter'?'Jul – Sep 2026':'October 2026';
+ const label=periodLabel;
  function exportReport(){exportCsv(`arcada-people-report-${period}.csv`,[['People report',label],['Department',department],['Metric','Value'],['Active employees',active.length],['New hires',newHires],['Turnover rate (%)',turnover],['On leave today',onLeave],[],['Department','Headcount','Engagement'],...distribution.map(d=>[d.name,d.value,(active.filter(e=>e.department===d.name).reduce((a,e)=>a+e.engagement,0)/d.value).toFixed(1)]),[],['Exit reason','Responses'],...reasonData.map(d=>[d.name,d.value])]);notify('People report exported. No financial data included.');}
  const departmentTable=<section className="card department-health"><CardHeader title="Department health" subtitle="Healthy teams. Stronger outcomes." action={<TextLink onClick={()=>navigate('employees')}>View employees</TextLink>}/><div className="table-scroll"><table><thead><tr><th>Department</th><th>People</th><th>Engagement <Tip text="Average self-reported engagement in the sample dataset, on a 10-point scale."/></th><th>Goal completion</th><th>Team health</th></tr></thead><tbody>{distribution.map((d,i)=>{const members=active.filter(e=>e.department===d.name);const engagement=members.reduce((a,e)=>a+e.engagement,0)/d.value;const completion=Math.round(members.reduce((a,e)=>a+e.performance,0)/d.value);return <tr key={d.name}><td><span className={`department-icon dep-${i%4}`}>{d.name.slice(0,1)}</span><strong>{d.name}</strong></td><td>{d.value}</td><td><span className="engagement-dot"/>{engagement.toFixed(1)} <span className="muted">/ 10</span></td><td><div className="table-progress"><span><i style={{width:`${completion}%`}}/></span>{completion}%</div></td><td><Badge tone={engagement>=8?'green':'orange'}>{engagement>=8?'Healthy':'Watch'}</Badge></td></tr>})}</tbody></table></div></section>;
  const growth=<section className="card growth-card"><CardHeader title={analytics?'Workforce movement':'Workforce growth'} subtitle="A growing team, built for what’s next." action={<div className="segmented"><button className={!movement?'selected':''} onClick={()=>setMovement(false)}>Headcount</button><button className={movement?'selected':''} onClick={()=>setMovement(true)}>Movement</button></div>}/><div className="chart-meta"><div><strong>{active.length}</strong><span> people</span><span className="inline-trend"><ArrowUpRight size={13}/>{newHires-exited.length>=0?'+':''}{newHires-exited.length} net growth</span></div><span className="chart-legend"><i/>{movement?'New hires':'Total employees'}{movement&&<><i className="sage"/>Exits</>}</span></div><GrowthChart key={`${department}-${period}`} employees={scoped} period={period} movement={movement}/><div className="chart-footer"><span><span className="tiny-dot"/> {label}</span><span>Growing together, month by month</span></div></section>;
@@ -44,6 +50,6 @@ export function Dashboard({employees,requests,candidates,navigate,addEmployee,ro
  {analytics&&<div className="methodology"><Flag size={18}/><div><strong>Behind the numbers</strong><p>Headcount includes active and on-leave employees. Turnover uses average headcount. Engagement and goal completion are team averages. All figures are sample data.</p></div></div>}
  </>}
  {analytics&&<AdvancedAnalytics employees={scoped} candidates={candidates} notify={notify}/>}
- <footer className="page-footer"><span><span className="status-dot"/>Your people, in perspective.</span><span>Sample workspace <span>·</span> October 17, 2026 <span>·</span> Changes saved on this device</span></footer>
+ <footer className="page-footer"><span><span className="status-dot"/>Your people, in perspective.</span><span>Sample workspace <span>·</span> {new Date(today+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})} <span>·</span> Changes saved on this device</span></footer>
  </>;
 }

@@ -67,3 +67,11 @@ export const initialAudit:AuditEvent[] = [{id:'initial',action:'Sample workspace
 export const initials = (name:string) => name.split(' ').map(n=>n[0]).slice(0,2).join('');
 export const shortDate = (value:string) => new Date(`${value.slice(0,10)}T12:00:00`).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 export function exportCsv(filename:string, rows:(string|number)[][]) { const safe = rows.map(row=>row.map(cell=>`"${String(cell).replace(/^[=+@-]/,"'").replaceAll('"','""')}"`).join(',')).join('\r\n'); const url=URL.createObjectURL(new Blob(['\uFEFF'+safe],{type:'text/csv;charset=utf-8;'})); const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
+
+/** Collision-resistant record ID: a prefix plus 8 random hex characters (D-03). */
+export function newId(prefix: string): string {
+  const hex = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+    : Math.floor(Math.random() * 0x100000000).toString(16).padStart(8, '0');
+  return `${prefix}-${hex.toUpperCase()}`;
+}

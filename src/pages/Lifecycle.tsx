@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FileBadge, ArrowRightLeft, DoorOpen, Plus, Check, X, TriangleAlert, Clock3, ShieldCheck, MoonStar } from 'lucide-react';
 import { Avatar, Badge, CardHeader, EmptyState, Modal } from '../components/UI';
-import { departments, onboardingTasks, shortDate, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
+import { departments, onboardingTasks, shortDate, newId, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
 import { documentStatus, eosb, sar, workspaceToday } from '../lib/ksa';
 
 type Tab = 'Documents' | 'Onboarding' | 'Transfers' | 'Offboarding';
@@ -170,7 +170,7 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
     </>}
 
     {showDoc && <Modal title="Add employee document" subtitle="Record a passport, residency, permit or certificate." onClose={() => setShowDoc(false)}>
-      <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const employeeId = String(f.get('employee')); const expiryDate = String(f.get('expiryDate')); if (!expiryDate) { notify('Please choose an expiry date.'); return; } const doc: EmployeeDocument = { id: `DOC-${Date.now().toString().slice(-7)}`, employeeId, type: String(f.get('type')), number: String(f.get('number')).trim(), issueDate: String(f.get('issueDate')), expiryDate, qiwaAuthenticated: f.get('qiwa') === 'on' }; setDocuments([...documents, doc]); log(`Added ${doc.type} document for ${employees.find(x => x.id === employeeId)?.name}`); notify('Document added to the register.'); setShowDoc(false); }}>
+      <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const employeeId = String(f.get('employee')); const expiryDate = String(f.get('expiryDate')); if (!expiryDate) { notify('Please choose an expiry date.'); return; } const doc: EmployeeDocument = { id: newId('DOC'), employeeId, type: String(f.get('type')), number: String(f.get('number')).trim(), issueDate: String(f.get('issueDate')), expiryDate, qiwaAuthenticated: f.get('qiwa') === 'on' }; setDocuments([...documents, doc]); log(`Added ${doc.type} document for ${employees.find(x => x.id === employeeId)?.name}`); notify('Document added to the register.'); setShowDoc(false); }}>
         <label className="form-label">Employee<select name="employee" required>{active.map(e => <option key={e.id} value={e.id}>{e.name} · {e.department}</option>)}</select></label>
         <div className="form-grid">
           <label className="form-label">Document type<select name="type">{documentTypes.map(t => <option key={t}>{t}</option>)}</select></label>
@@ -186,7 +186,7 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
     </Modal>}
 
     {showTransfer && <Modal title="New transfer request" subtitle="Route a move between departments for approval." onClose={() => setShowTransfer(false)}>
-      <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const employeeId = String(f.get('employee')); const employee = employees.find(x => x.id === employeeId); if (!employee) return; const transfer: TransferRequest = { id: `TR-${Date.now().toString().slice(-6)}`, employeeId, fromDepartment: employee.department, toDepartment: String(f.get('toDepartment')), fromTitle: employee.title, toTitle: String(f.get('toTitle')).trim(), effectiveDate: String(f.get('effectiveDate')), reason: String(f.get('reason')).trim(), status: 'Pending' }; setTransfers([transfer, ...transfers]); log(`Created transfer request for ${employee.name}`); notify('Transfer request created and awaiting approval.'); setShowTransfer(false); }}>
+      <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); const employeeId = String(f.get('employee')); const employee = employees.find(x => x.id === employeeId); if (!employee) return; const transfer: TransferRequest = { id: newId('TR'), employeeId, fromDepartment: employee.department, toDepartment: String(f.get('toDepartment')), fromTitle: employee.title, toTitle: String(f.get('toTitle')).trim(), effectiveDate: String(f.get('effectiveDate')), reason: String(f.get('reason')).trim(), status: 'Pending' }; setTransfers([transfer, ...transfers]); log(`Created transfer request for ${employee.name}`); notify('Transfer request created and awaiting approval.'); setShowTransfer(false); }}>
         <label className="form-label">Employee<select name="employee" required>{active.map(e => <option key={e.id} value={e.id}>{e.name} · {e.department}</option>)}</select></label>
         <div className="form-grid">
           <label className="form-label">New department<select name="toDepartment" required>{departments.map(d => <option key={d}>{d}</option>)}</select></label>

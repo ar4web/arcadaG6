@@ -35,31 +35,55 @@ export function hourlyRate(basicSalary: number, ramadanMode = false): number {
   return basicSalary / 30 / paidDailyHours(ramadanMode);
 }
 
-export type OvertimeDay = 'weekday' | 'friday';
+export type OvertimeDay = 'weekday' | 'rest-day';
 
 /**
- * Overtime pay.
- * Weekday: (basic ÷ 30 ÷ 8) × hours × 1.5
- * Friday / public holiday: 1.5× basic wage plus an additional 50% premium → 2.0× the hourly basic wage.
+ * Overtime pay under Article 107 of the Saudi Labor Law.
+ * Each overtime hour = the actual hourly wage (basic plus allowances that form part of the wage)
+ *                      + 50% of the basic hourly wage.
+ * Rest-day and public-holiday hours are overtime hours (Art. 107(3)) and use the same statutory
+ * rate. A higher rate (e.g. 200%) is a company policy or contract term, not a statutory rate.
+ * `allowances` is the monthly wage-forming allowance total (0 when the wage is basic only).
  */
-export function overtimePay(basicSalary: number, hours: number, day: OvertimeDay, ramadanMode = false) {
-  const rate = hourlyRate(basicSalary, ramadanMode);
-  const multiplier = day === 'friday' ? 2 : 1.5;
+export function overtimePay(basicSalary: number, hours: number, day: OvertimeDay, ramadanMode = false, allowances = 0) {
+  const basicHourly = hourlyRate(basicSalary, ramadanMode);
+  const actualHourly = hourlyRate(basicSalary + (Number.isFinite(allowances) && allowances > 0 ? allowances : 0), ramadanMode);
   const effectiveHours = Number.isFinite(hours) && hours > 0 ? hours : 0;
-  const pay = rate * effectiveHours * multiplier;
-  return { rate, multiplier, hours: effectiveHours, pay, premium: pay - rate * effectiveHours };
+  const perHour = actualHourly + 0.5 * basicHourly;
+  const pay = perHour * effectiveHours;
+  return { day, rate: actualHourly, basicRate: basicHourly, perHour, hours: effectiveHours, pay, premium: 0.5 * basicHourly * effectiveHours };
 }
 
 export type Nationality = 'Saudi' | 'Expat';
 
-/** GOSI: Saudi 10% employee / 10% employer; Expat 0% employee / exactly 2% employer (hazards only). */
-export function gosi(contributoryWage: number, nationality: Nationality) {
-  const base = Number.isFinite(contributoryWage) && contributoryWage > 0 ? contributoryWage : 0;
-  const employeeRate = nationality === 'Saudi' ? 0.1 : 0;
-  const employerRate = nationality === 'Saudi' ? 0.1 : 0.02;
+/** Maximum monthly contributory wage for GOSI. */
+export const GOSI_MAX_CONTRIBUTORY_WAGE = 45000;
+
+/**
+ * Saudi contributor track.
+ * - 'legacy': contributed before 3 July 2024 (old system). Pension 9% each side.
+ * - 'new-2026': new Social Insurance Law, step for 1 Jul 2026 – 30 Jun 2027. Pension 10% each side.
+ *   The pension rate rises 0.5 pt each 1 July until 11% in 2028; update this step when the period changes.
+ * SANED is 0.75% each side (Saudi nationals only). Occupational hazards are 2% employer-only, for all workers.
+ */
+export type GosiTrack = 'legacy' | 'new-2026';
+
+/** Which Saudi track applies, from the start date, under the rule that the new law covers entrants on or after 3 July 2024. */
+export const gosiTrackFor = (startDate: string): GosiTrack => (startDate >= '2024-07-03' ? 'new-2026' : 'legacy');
+
+/** GOSI contribution for one month. Expats: 0% employee, 2% employer (occupational hazards only). */
+export function gosi(contributoryWage: number, nationality: Nationality, track: GosiTrack = 'legacy') {
+  const raw = Number.isFinite(contributoryWage) && contributoryWage > 0 ? contributoryWage : 0;
+  const base = Math.min(raw, GOSI_MAX_CONTRIBUTORY_WAGE);
+  const isSaudi = nationality === 'Saudi';
+  const pension = isSaudi ? (track === 'legacy' ? 0.09 : 0.10) : 0;
+  const saned = isSaudi ? 0.0075 : 0;
+  const hazards = 0.02;
+  const employeeRate = pension + saned;
+  const employerRate = pension + saned + hazards;
   const employee = base * employeeRate;
   const employer = base * employerRate;
-  return { base, employeeRate, employerRate, employee, employer, total: employee + employer };
+  return { base, raw, capped: raw > GOSI_MAX_CONTRIBUTORY_WAGE, track, employeeRate, employerRate, employee, employer, total: employee + employer };
 }
 
 export type EosbPath = 'article84' | 'article85' | 'none';
@@ -77,9 +101,12 @@ export function eosb(yearsOfService: number, basicWage: number, path: EosbPath) 
   let modifier = 1;
   let label = 'Article 84 — employer termination: full statutory award';
   if (path === 'article85') {
-    if (years < 5) { modifier = 1 / 3; label = 'Article 85 — resignation, under 5 years: ⅓ of the award'; }
-    else if (years < 10) { modifier = 2 / 3; label = 'Article 85 — resignation, 5–10 years: ⅔ of the award'; }
-    else { modifier = 1; label = 'Article 85 — resignation, 10+ years: full award'; }
+    // Article 85: resignation. Under 2 years nothing; 2 to 5 years inclusive one third;
+    // over 5 and under 10 two thirds; 10 years or more the full award.
+    if (years < 2) { modifier = 0; label = 'Article 85 — resignation under 2 years: no award'; }
+    else if (years <= 5) { modifier = 1 / 3; label = 'Article 85 — resignation, 2 to 5 years: ⅓ of the award'; }
+    else if (years < 10) { modifier = 2 / 3; label = 'Article 85 — resignation, over 5 to under 10 years: ⅔ of the award'; }
+    else { modifier = 1; label = 'Article 85 — resignation, 10 years or more: full award'; }
   } else if (path === 'none') {
     modifier = 0;
     label = 'No statutory award — notice period not satisfied';
@@ -99,16 +126,16 @@ export const SAUDI_VAT_NUMBER_PATTERN = /^[0-9]{15}$/;
 export const saudiVatNumber = (value: string) => SAUDI_VAT_NUMBER_PATTERN.test(value.trim());
 
 /**
- * Build a ZATCA-style TLV hex payload (tag, length, UTF-8 value).
- * Only structured fields belong in the compliance QR payload — never raw invoice text.
+ * ZATCA Phase 2 QR payload: TLV (tag, length, UTF-8 value) for each segment, then Base64 of the bytes.
+ * Only structured fields belong here (seller, VAT number, timestamp, totals, VAT) — never invoice text.
  */
-export function tlvHex(segments: Array<[number, string | number]>): string {
-  return segments
-    .map(([tag, value]) => {
-      const bytes = Array.from(new TextEncoder().encode(String(value)));
-      return `${tag.toString(16).padStart(2, '0')}${bytes.length.toString(16).padStart(2, '0')}${bytes.map(b => b.toString(16).padStart(2, '0')).join('')}`;
-    })
-    .join('');
+export function tlvBase64(segments: Array<[number, string | number]>): string {
+  const bytes: number[] = [];
+  for (const [tag, value] of segments) {
+    const valueBytes = Array.from(new TextEncoder().encode(String(value)));
+    bytes.push(tag, valueBytes.length, ...valueBytes);
+  }
+  return btoa(String.fromCharCode(...bytes));
 }
 
 const sarFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'SAR', maximumFractionDigits: 2 });

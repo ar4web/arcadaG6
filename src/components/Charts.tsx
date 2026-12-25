@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { departmentColors, type Employee } from '../lib/data';
+import { workspaceToday } from '../lib/ksa';
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'];
 export function Sparkline({color='#df885b',variant=0}:{color?:string;variant?:number}) {const paths=['M0 30L8 25L15 27L24 18L31 21L40 13L47 16L56 9L64 12L74 2','M0 31L10 28L17 19L25 22L35 14L44 18L53 9L62 13L74 4','M0 5L10 8L18 6L27 18L35 15L43 24L53 21L61 29L74 27','M0 28L9 21L18 24L28 14L38 19L47 12L57 14L65 5L74 8'];return <svg className="sparkline" viewBox="0 0 76 38" aria-hidden="true"><path d={paths[variant]} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round"/><path d={`${paths[variant]} L74 38L0 38Z`} fill={color} opacity=".07"/></svg>}
 export function GrowthChart({employees,period='year',movement=false}:{employees:Employee[];period?:string;movement?:boolean}) {
  const [hover,setHover]=useState<number|null>(null);
- const headcounts=months.map((_,i)=>{const end=i===9?'2026-10-17':`2026-${String(i+1).padStart(2,'0')}-${new Date(2026,i+1,0).getDate()}`;return employees.filter(e=>e.startDate<=end&&(!e.exitDate||e.exitDate>end)).length;});
+ const today=workspaceToday();
+ const headcounts=months.map((_,i)=>{const monthStart=`2026-${String(i+1).padStart(2,'0')}-01`;const monthEnd=`2026-${String(i+1).padStart(2,'0')}-${new Date(2026,i+1,0).getDate()}`;const end=monthStart<=today&&monthEnd>=today?today:monthEnd;return employees.filter(e=>e.startDate<=end&&(!e.exitDate||e.exitDate>end)).length;});
  const hires=months.map((_,i)=>employees.filter(e=>e.startDate.startsWith(`2026-${String(i+1).padStart(2,'0')}`)).length);
  const exits=months.map((_,i)=>employees.filter(e=>e.exitDate?.startsWith(`2026-${String(i+1).padStart(2,'0')}`)).length);
  const indexes=period==='quarter'?[6,7,8]:period==='month'?[9]:months.map((_,i)=>i);

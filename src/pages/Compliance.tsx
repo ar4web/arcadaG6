@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ShieldCheck, MoonStar, Clock3, Landmark, QrCode, ClipboardCheck, BadgeCheck, TriangleAlert, Scale } from 'lucide-react';
 import { Badge, CardHeader, Toggle } from '../components/UI';
 import { useStoredState } from '../lib/store';
-import { overtimePay, gosi, eosb, vat, saudiVatNumber, tlvHex, sar, SAUDI_WEEKEND_LABEL, SAUDI_WORKING_DAY_LABEL, type OvertimeDay, type Nationality, type EosbPath } from '../lib/ksa';
+import { overtimePay, gosi, eosb, vat, saudiVatNumber, tlvBase64, sar, SAUDI_WEEKEND_LABEL, SAUDI_WORKING_DAY_LABEL, type OvertimeDay, type Nationality, type EosbPath, type GosiTrack } from '../lib/ksa';
 
 type Tab = 'Labor law' | 'GOSI & EOSB' | 'ZATCA readiness';
 const tabs: Tab[] = ['Labor law', 'GOSI & EOSB', 'ZATCA readiness'];
@@ -19,6 +19,9 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
   const [tab, setTab] = useState<Tab>('Labor law');
   const [ramadan, setRamadan] = useStoredState('arcada-ramadan-v1', false);
   const [basic, setBasic] = useState('12000');
+  const [allowances, setAllowances] = useState('0');
+  const [gosiTrack, setGosiTrack] = useStoredState<GosiTrack>('arcada-gosi-track-v1', 'legacy');
+  const [issuedAt] = useState(() => new Date().toISOString());
   const [otHours, setOtHours] = useState('6');
   const [otDay, setOtDay] = useState<OvertimeDay>('weekday');
   const [nationality, setNationality] = useStoredState<Nationality>('arcada-gosi-nationality-v1', 'Saudi');
@@ -34,12 +37,12 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
 
   const salary = Number(basic) || 0;
   const hours = Number(otHours) || 0;
-  const ot = overtimePay(salary, hours, otDay, ramadan);
-  const g = gosi(Number(wageBase) || 0, nationality);
+  const ot = overtimePay(salary, hours, otDay, ramadan, Number(allowances) || 0);
+  const g = gosi(Number(wageBase) || 0, nationality, gosiTrack);
   const e = eosb(Number(years) || 0, Number(eosbWage) || 0, eosbPath);
   const tax = vat(Number(net) || 0, Number(vatRate) || 0);
   const vatValid = saudiVatNumber(vatNumber);
-  const tlv = tlvHex([[1, seller], [2, vatNumber], [3, '2026-10-17T09:00:00Z'], [4, tax.gross.toFixed(2)], [5, tax.vat.toFixed(2)]]);
+  const tlv = tlvBase64([[1, seller], [2, vatNumber], [3, issuedAt], [4, tax.gross.toFixed(2)], [5, tax.vat.toFixed(2)]]);
 
   function toggleReadiness(item: string) {
     const next = readiness.includes(item) ? readiness.filter(x => x !== item) : [...readiness, item];
@@ -68,28 +71,30 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
     <div className="mini-stats">
       <div><Clock3 size={20}/><span>Weekend<strong>{SAUDI_WEEKEND_LABEL}</strong></span></div>
       <div><Scale size={20}/><span>VAT rate<strong>15%</strong></span></div>
-      <div><Landmark size={20}/><span>GOSI — Saudi<strong>10% / 10%</strong></span></div>
+      <div><Landmark size={20}/><span>GOSI — Saudi<strong>9.75% / 11.75%</strong></span></div>
       <div><ShieldCheck size={20}/><span>GOSI — Expat<strong>0% / 2%</strong></span></div>
     </div>
 
     {tab === 'Labor law' && <>
       <div className="compliance-grid">
         <section className="card compliance-card">
-          <CardHeader title="Overtime calculator" subtitle="Saudi Labour Law premium rules, applied to a sample basic salary." tip="Weekday overtime is 1.5× the hourly basic wage. Friday and public-holiday work adds a further 50% premium."/>
+          <CardHeader title="Overtime calculator" subtitle="Saudi Labour Law premium rules, applied to a sample basic salary." tip="Article 107: each overtime hour is the hourly wage (basic plus wage-forming allowances) plus 50% of the basic hourly wage. Rest-day and holiday hours are overtime at this same statutory rate; any higher rate is company policy."/>
           <label className="form-label">Basic salary (SAR per month)<input type="number" min="0" step="100" value={basic} onChange={ev => setBasic(ev.target.value)} aria-label="Basic salary in SAR"/></label>
           <div className="form-grid">
             <label className="form-label">Overtime hours<input type="number" min="0" step="0.5" value={otHours} onChange={ev => setOtHours(ev.target.value)} aria-label="Overtime hours"/></label>
-            <label className="form-label">Overtime day<select value={otDay} onChange={ev => setOtDay(ev.target.value as OvertimeDay)} aria-label="Overtime day type"><option value="weekday">Working day</option><option value="friday">Friday / public holiday</option></select></label>
+            <label className="form-label">Monthly allowances in the wage (SAR)<input type="number" min="0" step="100" value={allowances} onChange={ev => setAllowances(ev.target.value)} aria-label="Wage-forming allowances in SAR"/></label>
+          <label className="form-label">Overtime day<select value={otDay} onChange={ev => setOtDay(ev.target.value as OvertimeDay)} aria-label="Overtime day type"><option value="weekday">Working day</option><option value="rest-day">Rest day / public holiday (same statutory rate)</option></select></label>
           </div>
           <Toggle label="Ramadan working-hour mode" description="Reduces the paid working day from 8 to 6 hours for the calculation." checked={ramadan} onChange={() => { const next = !ramadan; setRamadan(next); log(`Ramadan working-hour mode ${next ? 'enabled' : 'disabled'}`); notify(next ? 'Ramadan mode enabled. Paid day is now 6 hours.' : 'Ramadan mode disabled. Paid day is now 8 hours.'); }}/>
           <div className="result-panel">
-            <span className="result-label">Hourly basic wage</span>
+            <span className="result-label">Hourly wage (basic plus allowances)</span>
             <strong className="result-value">{sar(ot.rate)}</strong>
             <div className="result-rows">
               <div><span>Overtime hours</span><strong>{ot.hours} h</strong></div>
-              <div><span>Premium multiplier</span><strong>×{ot.multiplier.toFixed(1)}</strong></div>
+              <div><span>Basic hourly (for the 50% element)</span><strong>{sar(ot.basicRate)}</strong></div>
+              <div><span>Rate per overtime hour</span><strong>{sar(ot.perHour)}</strong></div>
               <div><span>Overtime pay</span><strong>{sar(ot.pay)}</strong></div>
-              <div><span>Premium above basic</span><strong>{sar(ot.premium)}</strong></div>
+              <div><span>Of which 50% basic element</span><strong>{sar(ot.premium)}</strong></div>
             </div>
           </div>
         </section>
@@ -108,9 +113,10 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
     {tab === 'GOSI & EOSB' && <>
       <div className="compliance-grid">
         <section className="card compliance-card">
-          <CardHeader title="GOSI contributions" subtitle="Social insurance on the contributory wage base, by nationality." tip="Saudi employees contribute 10% and the employer 10%. Expat employees contribute 0% and the employer pays exactly 2% hazards-only."/>
+          <CardHeader title="GOSI contributions" subtitle="Social insurance on the contributory wage base, by nationality." tip="Saudi contributors before 3 July 2024: 9.75% employee and 11.75% employer (pension, SANED and hazards). New entrants from 1 July 2026: 10.75% and 12.75%. Expat: 0% employee and 2% employer (hazards only). Contributory wage is capped at SAR 45,000."/>
           <div className="form-grid">
             <label className="form-label">Nationality<select value={nationality} onChange={ev => { setNationality(ev.target.value as Nationality); log(`GOSI nationality set to ${ev.target.value}`); }} aria-label="Employee nationality"><option value="Saudi">Saudi</option><option value="Expat">Expat</option></select></label>
+            <label className="form-label">Saudi contributor track<select value={gosiTrack} disabled={nationality !== 'Saudi'} onChange={ev => { setGosiTrack(ev.target.value as GosiTrack); log(`GOSI track set to ${ev.target.value}`); }} aria-label="Saudi contributor track"><option value="legacy">Contributed before 3 July 2024</option><option value="new-2026">New entrant, 1 Jul 2026 – 30 Jun 2027</option></select></label>
             <label className="form-label">Contributory wage (SAR)<input type="number" min="0" step="100" value={wageBase} onChange={ev => setWageBase(ev.target.value)} aria-label="Contributory wage in SAR"/></label>
           </div>
           <div className="result-panel">
@@ -119,13 +125,13 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
             <div className="result-rows">
               <div><span>Employee — {(g.employeeRate * 100).toFixed(0)}%</span><strong>{sar(g.employee)}</strong></div>
               <div><span>Employer — {(g.employerRate * 100).toFixed(0)}%</span><strong>{sar(g.employer)}</strong></div>
-              <div><span>Wage base</span><strong>{sar(g.base)}</strong></div>
+              <div><span>Wage base{g.capped ? ' (capped at SAR 45,000)' : ''}</span><strong>{sar(g.base)}</strong></div>
             </div>
           </div>
         </section>
 
         <section className="card compliance-card">
-          <CardHeader title="End-of-service award (EOSB)" subtitle="Article 84/85 path with the statutory termination modifier." tip="Article 84: half a month per year for the first five years, then one month per year. Article 85 resignations receive a statutory fraction of that award."/>
+          <CardHeader title="End-of-service award (EOSB)" subtitle="Article 84/85 path with the statutory termination modifier." tip="Article 84: half a month per year for the first five years, then one month per year. Article 85 resignations: nothing under 2 years; one third for 2 to 5 years; two thirds for over 5 to under 10 years; the full award from 10 years."/>
           <label className="form-label">Years of service<input type="number" min="0" step="0.5" value={years} onChange={ev => setYears(ev.target.value)} aria-label="Years of service"/></label>
           <div className="form-grid">
             <label className="form-label">Basic wage (SAR)<input type="number" min="0" step="100" value={eosbWage} onChange={ev => setEosbWage(ev.target.value)} aria-label="Basic wage in SAR"/></label>
@@ -168,9 +174,9 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
           <CardHeader title="Compliance QR — TLV preview" subtitle="Structured TLV fields only; raw invoice text never enters the QR payload."/>
           <div className="form-grid">
             <label className="form-label">Seller name<input value={seller} onChange={ev => setSeller(ev.target.value)} aria-label="Seller name" maxLength={80}/></label>
-            <label className="form-label">Invoice date<input value="2026-10-17T09:00:00Z" readOnly aria-label="Invoice date"/></label>
+            <label className="form-label">Invoice date<input value={issuedAt} readOnly aria-label="Invoice date"/></label>
           </div>
-          <pre className="tlv-preview" aria-label="TLV hexadecimal payload preview">{tlv}</pre>
+          <pre className="tlv-preview" aria-label="ZATCA QR payload, Base64 of TLV">{tlv}</pre>
           <p className="form-note">Tag 1 seller · Tag 2 VAT number · Tag 3 timestamp · Tag 4 total · Tag 5 VAT. Production issuance requires a certified signing service and ZATCA certification.</p>
         </section>
       </div>

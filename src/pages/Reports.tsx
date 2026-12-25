@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Download, ShieldCheck, Users, DoorOpen, FileWarning, Wallet, CalendarDays } from 'lucide-react';
 import { Badge, CardHeader } from '../components/UI';
 import { departments, exportCsv, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
-import { documentStatus, gosi, nitaqatWeight, sar, saudization, workspaceToday, wpsSummary } from '../lib/ksa';
+import { documentStatus, gosi, gosiTrackFor, nitaqatWeight, sar, saudization, workspaceToday, wpsSummary } from '../lib/ksa';
 
 interface Props {
   employees: Employee[];
@@ -21,7 +21,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
   const authenticated = useMemo(() => new Set(documents.filter(d => d.qiwaAuthenticated).map(d => d.employeeId)), [documents]);
   const nitaqat = useMemo(() => saudization(employees, authenticated), [employees, authenticated]);
   const payroll = active.reduce((sum, e) => sum + (e.salary || 0), 0);
-  const gosiEmployer = active.reduce((sum, e) => sum + gosi(e.salary || 0, e.nationality).employer, 0);
+  const gosiEmployer = active.reduce((sum, e) => sum + gosi(e.salary || 0, e.nationality, gosiTrackFor(e.startDate)).employer, 0);
   const leaveLiability = active.reduce((sum, e) => sum + e.leaveBalance * (e.salary || 0) / 30, 0);
   const avgTenure = active.length ? active.reduce((sum, e) => sum + (new Date(`${referenceDate}T12:00:00`).getTime() - new Date(`${e.startDate}T12:00:00`).getTime()) / 31557600000, 0) / active.length : 0;
   const wps = wpsSummary(employees);
@@ -122,7 +122,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
             <div><span>Bank details captured</span><strong>{bankLabel}</strong></div>
           </div>
         </div>
-        <p className="form-note">Employer GOSI uses the prototype rates: 10% Saudi, 2% Expat. The workspace does not hold bank accounts yet, so WPS readiness cannot be confirmed. Mudad submission itself requires an approved banking channel.</p>
+        <p className="form-note">Employer GOSI uses the published rates: 11.75% for Saudis who contributed before 3 July 2024, 12.75% for newer entrants (1 Jul 2026 step), 2% for expats; contributory wage capped at SAR 45,000. The estimate uses basic salary only, so it understates the contributory wage where housing is paid. The workspace does not hold bank accounts yet, so WPS readiness cannot be confirmed. Mudad submission itself requires an approved banking channel.</p>
       </section>
 
       <section className="card compliance-card">

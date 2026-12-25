@@ -1,0 +1,136 @@
+// Unit checks for the calculation engine and the template exporter.
+// Run with: npm run test:unit   (Node 22+ loads the TypeScript sources directly.)
+// Expected values come from the published rules cited beside each group.
+import assert from 'node:assert/strict';
+import { eosb, overtimePay, gosi, gosiTrackFor, hourlyRate, vat, nitaqatWeight, documentStatus, tlvBase64, saudiVatNumber, workingDaysBetween } from '../src/lib/ksa.ts';
+import { templates, fields, fill as fillText, buildHtml, fieldsUsed } from '../src/lib/templates.ts';
+
+const results = [];
+function check(label, fn) {
+  try { fn(); results.push(`PASS ${label}`); }
+  catch (error) { results.push(`FAIL ${label}\n     ${error.message.split('\n').join('\n     ')}`); process.exitCode = 1; }
+}
+const close = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 0.005, `${label}: expected ${expected}, got ${actual}`);
+
+// --- End-of-service (Labor Law Art. 84 and 85) ---
+check('EOSB Art. 84: 6 years at SAR 12,000 = 3.5 months = SAR 42,000', () => {
+  close(eosb(6, 12000, 'article84').award, 42000, 'award');
+});
+check('EOSB Art. 85: under 2 years resigning gets nothing', () => {
+  assert.equal(eosb(1.5, 10000, 'article85').award, 0);
+});
+check('EOSB Art. 85: exactly 2 years and exactly 5 years get one third', () => {
+  close(eosb(2, 9000, 'article85').modifier, 1 / 3, 'modifier at 2');
+  close(eosb(5, 9000, 'article85').modifier, 1 / 3, 'modifier at 5');
+});
+check('EOSB Art. 85: over 5 and under 10 years gets two thirds', () => {
+  close(eosb(5.5, 9000, 'article85').modifier, 2 / 3, 'modifier at 5.5');
+  close(eosb(9.9, 9000, 'article85').modifier, 2 / 3, 'modifier at 9.9');
+});
+check('EOSB Art. 85: 10 years or more gets the full award', () => {
+  assert.equal(eosb(10, 9000, 'article85').modifier, 1);
+});
+check('EOSB Art. 85 worked example: 7 years at SAR 10,000 resigning = SAR 30,000 (employer termination = SAR 45,000)', () => {
+  close(eosb(7, 10000, 'article85').award, 30000, 'resignation');
+  close(eosb(7, 10000, 'article84').award, 45000, 'termination');
+});
+
+// --- Overtime (Labor Law Art. 107) ---
+check('Overtime Art. 107: basic-only wage, 6 h weekday = SAR 75/h x 6 = SAR 450', () => {
+  const r = overtimePay(12000, 6, 'weekday');
+  close(r.rate, 50, 'hourly'); close(r.perHour, 75, 'per hour'); close(r.pay, 450, 'pay');
+});
+check('Overtime Art. 107 worked example: basic 4,500 + allowances 1,500 = SAR 34.375/h', () => {
+  close(overtimePay(4500, 1, 'weekday', false, 1500).perHour, 34.375, 'per hour');
+});
+check('Overtime: rest-day and public-holiday hours use the same statutory rate as weekdays', () => {
+  assert.equal(overtimePay(12000, 6, 'rest-day').pay, overtimePay(12000, 6, 'weekday').pay);
+});
+check('Overtime Ramadan: 6-hour day, basic 12,000, 6 h = SAR 600', () => {
+  close(overtimePay(12000, 6, 'weekday', true).pay, 600, 'Ramadan pay');
+});
+check('Hourly rate: zero or invalid salary returns 0', () => {
+  assert.equal(hourlyRate(0), 0);
+  assert.equal(hourlyRate(Number.NaN), 0);
+});
+
+// --- GOSI (2026 published rates) ---
+check('GOSI Saudi, pre-July-2024 track: employee 9.75%, employer 11.75% on SAR 12,000', () => {
+  const g = gosi(12000, 'Saudi', 'legacy');
+  close(g.employee, 1170, 'employee'); close(g.employer, 1410, 'employer'); close(g.total, 2580, 'total');
+});
+check('GOSI Saudi, new-law track (1 Jul 2026 step): employee 10.75%, employer 12.75%', () => {
+  const g = gosi(12000, 'Saudi', 'new-2026');
+  close(g.employee, 1290, 'employee'); close(g.employer, 1530, 'employer');
+});
+check('GOSI Expat: 0% employee, exactly 2% employer hazards', () => {
+  const g = gosi(12000, 'Expat');
+  assert.equal(g.employee, 0); close(g.employer, 240, 'employer');
+});
+check('GOSI contributory wage is capped at SAR 45,000', () => {
+  const g = gosi(60000, 'Saudi', 'legacy');
+  assert.equal(g.base, 45000); assert.equal(g.capped, true);
+  close(g.employee, 45000 * 0.0975, 'capped employee');
+});
+check('GOSI track: entrants before 3 July 2024 are legacy; on or after are new-law', () => {
+  assert.equal(gosiTrackFor('2024-07-02'), 'legacy');
+  assert.equal(gosiTrackFor('2024-07-03'), 'new-2026');
+});
+
+// --- VAT, Nitaqat and documents ---
+check('VAT 15%: SAR 1,000 net = SAR 150 VAT, SAR 1,150 gross', () => {
+  const v = vat(1000); close(v.vat, 150, 'vat'); close(v.gross, 1150, 'gross');
+});
+check('Saudi VAT number must be 15 digits', () => {
+  assert.ok(saudiVatNumber('310000000000003'));
+  assert.ok(!saudiVatNumber('12345'));
+});
+check('Nitaqat weight: SAR 4,000+ counts as 1, SAR 3,000–3,999 as 0.5, needs Qiwa authentication', () => {
+  assert.equal(nitaqatWeight(4000, true), 'full');
+  assert.equal(nitaqatWeight(3999, true), 'half');
+  assert.equal(nitaqatWeight(4000, false), 'none');
+});
+check('Document status: past expiry is Expired; within 60 days is Expiring soon', () => {
+  assert.equal(documentStatus('2026-12-01', '2026-12-24').status, 'Expired');
+  assert.equal(documentStatus('2027-01-15', '2026-12-24').status, 'Expiring soon');
+  assert.equal(documentStatus('2027-06-01', '2026-12-24').status, 'Valid');
+});
+check('Working days: Friday and Saturday are excluded', () => {
+  // 24 Dec (Thu), 27 Dec (Sun), 28 Dec (Mon) count; 25 Dec (Fri) and 26 Dec (Sat) do not.
+  assert.equal(workingDaysBetween('2026-12-24', '2026-12-28'), 3);
+});
+
+// --- ZATCA QR payload (Phase 2): TLV then Base64 ---
+check('ZATCA QR: Base64 TLV round-trips through a decoder', () => {
+  const segments = [[1, 'Qimma Group'], [2, '310000000000003'], [3, '2026-12-24T10:00:00Z'], [4, '1150.00'], [5, '150.00']];
+  const bytes = Buffer.from(tlvBase64(segments), 'base64');
+  const decoded = [];
+  let i = 0;
+  while (i < bytes.length) {
+    const tag = bytes[i], len = bytes[i + 1];
+    decoded.push([tag, bytes.subarray(i + 2, i + 2 + len).toString('utf8')]);
+    i += 2 + len;
+  }
+  assert.deepEqual(decoded, segments.map(([t, v]) => [t, String(v)]));
+});
+
+// --- Templates ---
+check('Templates: 24 documents, each with a sign-off block', () => {
+  assert.equal(templates.length, 24);
+  for (const t of templates) assert.ok(t.signatories.length > 0, t.id);
+});
+check('Templates: every placeholder used is defined in the field list', () => {
+  for (const t of templates) for (const k of fieldsUsed(t)) assert.ok(fields[k], `${t.id} uses undefined {${k}}`);
+});
+check('Templates: unfilled placeholders show the bracketed standard field', () => {
+  assert.equal(fillText('Date: {date}', {}, 'en'), 'Date: [Date]');
+  assert.equal(fillText('التاريخ: {date}', {}, 'ar'), 'التاريخ: [التاريخ]');
+});
+check('Templates: HTML export escapes entered values (no script injection)', () => {
+  const html = buildHtml(templates[0], { company: '<img src=x onerror=alert(1)>' });
+  assert.ok(!html.includes('<img src=x'), 'raw tag leaked');
+  assert.ok(html.includes('&lt;img'));
+});
+
+console.log(results.join('\n'));
+console.log(`\n${results.filter(r => r.startsWith('PASS')).length} of ${results.length} unit checks passed.`);
