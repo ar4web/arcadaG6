@@ -2,23 +2,40 @@ import { useEffect, useState } from 'react'
 import App from './App.tsx'
 import Landing from './pages/Landing.tsx'
 import SignIn from './pages/SignIn.tsx'
-import { checkSession, flushPending, loadWorkspace, signOut, type SessionState, type SessionUser } from './lib/session.ts'
+import { t, setLanguage, applyDocumentLanguage, type Lang } from './lib/i18n.ts'
+import { checkSession, flushPending, getConflicts, keepMyChanges, loadWorkspace, signOut, takeLatestVersion, type SessionState, type SessionUser } from './lib/session.ts'
 
 const isHome = () => window.location.hash.replace(/^#\/?/, '').split('?')[0] === 'home'
+
+// The sign-in screen renders before the app, so it needs the saved language first.
+function savedLanguage(): Lang {
+  try { return JSON.parse(localStorage.getItem('arcada-language-v1') ?? '"en"') === 'ar' ? 'ar' : 'en' } catch { return 'en' }
+}
+setLanguage(savedLanguage())
+applyDocumentLanguage(savedLanguage())
 
 /** Marketing landing at #home (public). Otherwise: sign-in when the server asks for it, then the app. */
 export default function Root() {
   const [home, setHome] = useState(isHome)
   const [session, setSession] = useState<SessionState | null>(null)
   const [loadError, setLoadError] = useState('')
+  const [conflict, setConflict] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     const update = () => setHome(isHome())
     window.addEventListener('hashchange', update)
     // A save was refused because the session ended: ask for sign-in. Unsent changes stay queued.
     const expired = () => setSession(prev => (prev?.mode === 'signed-in' ? { mode: 'signed-out' } : prev))
+    // Someone else saved a newer version of something this browser also changed.
+    const onConflict = () => setConflict(true)
     window.addEventListener('arcada:session-expired', expired)
-    return () => { window.removeEventListener('hashchange', update); window.removeEventListener('arcada:session-expired', expired) }
+    window.addEventListener('arcada:conflict', onConflict)
+    return () => {
+      window.removeEventListener('hashchange', update)
+      window.removeEventListener('arcada:session-expired', expired)
+      window.removeEventListener('arcada:conflict', onConflict)
+    }
   }, [])
 
   useEffect(() => {
@@ -26,15 +43,28 @@ export default function Root() {
     checkSession().then(async state => {
       if (cancelled) return
       if (state.mode === 'signed-in') {
-        try { await loadWorkspace() } catch { if (!cancelled) setLoadError('Could not load your workspace. Refresh to try again.') }
+        try { await loadWorkspace() } catch { if (!cancelled) setLoadError(t('Could not load your workspace. Refresh to try again.')) }
       }
       if (!cancelled) setSession(state)
     })
     return () => { cancelled = true }
   }, [])
 
+  const banner = conflict ? (
+    <div className="conflict-banner" role="alert">
+      <div>
+        <strong>{t('Someone else changed this while you were editing.')}</strong>
+        <span>{t('Choose which version to keep. Nothing is overwritten until you choose.')}</span>
+      </div>
+      <button className="button secondary compact" disabled={busy} onClick={async () => {
+        setBusy(true); await keepMyChanges(); setBusy(false); setConflict(getConflicts().size > 0)
+      }}>{t('Keep my changes')}</button>
+      <button className="button secondary compact" disabled={busy} onClick={() => { takeLatestVersion(); window.location.reload() }}>{t('Use the latest version')}</button>
+    </div>
+  ) : null
+
   if (home) return <Landing />
-  if (!session) return <div className="loading-state">Opening Arcada…</div>
+  if (!session) return <div className="loading-state">{t('Opening Arcada…')}</div>
   if (loadError) return <div className="loading-state" role="alert">{loadError}</div>
   if (session.mode === 'signed-out') {
     return <SignIn onSignedIn={async (user: SessionUser) => {
@@ -45,7 +75,8 @@ export default function Root() {
     }}/>
   }
   return <>
+    {banner}
     <App />
-    {session.mode === 'signed-in' && <button className="button secondary signout-button" onClick={async () => { await signOut(); setSession({ mode: 'signed-out' }) }}>Sign out</button>}
+    {session.mode === 'signed-in' && <button className="button secondary signout-button" onClick={async () => { await signOut(); setSession({ mode: 'signed-out' }) }}>{t('Sign out')}</button>}
   </>
 }

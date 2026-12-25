@@ -1,5 +1,5 @@
-// Password hashing, sessions and user storage for the Arcada server. Node built-ins only.
-import { randomBytes, scryptSync, timingSafeEqual, randomUUID } from 'node:crypto';
+// Password hashing, two-step sign-in, sessions and user storage for the Arcada server. Node built-ins only.
+import { randomBytes, scryptSync, timingSafeEqual, randomUUID, createHmac } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -28,6 +28,60 @@ export function validPassword(value) {
   return typeof value === 'string' && value.length >= 12 && value.length <= 256;
 }
 
+// ---- Two-step sign-in: time-based one-time codes (RFC 6238, authenticator apps) ----
+
+const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+export function base32Encode(buffer) {
+  let bits = 0; let value = 0; let out = '';
+  for (const byte of buffer) {
+    value = (value << 8) | byte; bits += 8;
+    while (bits >= 5) { out += BASE32[(value >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits > 0) out += BASE32[(value << (5 - bits)) & 31];
+  return out;
+}
+
+export function base32Decode(text) {
+  let bits = 0; let value = 0; const out = [];
+  for (const ch of String(text).toUpperCase().replace(/=+$/, '')) {
+    const idx = BASE32.indexOf(ch);
+    if (idx < 0) continue;
+    value = (value << 5) | idx; bits += 5;
+    if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return Buffer.from(out);
+}
+
+export function newTotpSecret() {
+  return base32Encode(randomBytes(20));
+}
+
+export function totpCode(secret, step) {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(step));
+  const digest = createHmac('sha1', base32Decode(secret)).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const binary = ((digest[offset] & 0x7f) << 24) | (digest[offset + 1] << 16) | (digest[offset + 2] << 8) | digest[offset + 3];
+  return String(binary % 1_000_000).padStart(6, '0');
+}
+
+/** Returns the matched time step, or null. Accepts one step either side (clock drift) and never reuses a step. */
+export function matchTotp(secret, code, lastStep = -1, now = Date.now()) {
+  if (!/^\d{6}$/.test(String(code))) return null;
+  const step = Math.floor(now / 30000);
+  for (const candidate of [step - 1, step, step + 1]) {
+    if (candidate <= lastStep) continue;
+    const expected = Buffer.from(totpCode(secret, candidate));
+    if (expected.length === 6 && timingSafeEqual(expected, Buffer.from(String(code)))) return candidate;
+  }
+  return null;
+}
+
+export function otpauthUri(email, secret) {
+  return `otpauth://totp/Arcada:${encodeURIComponent(email)}?secret=${secret}&issuer=Arcada&algorithm=SHA1&digits=6&period=30`;
+}
+
 /** User store kept in a JSON file. Passwords are stored only as scrypt hashes. */
 export function createUserStore(file) {
   const load = () => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : []);
@@ -35,8 +89,9 @@ export function createUserStore(file) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(users, null, 2), { mode: 0o600 });
   };
+  const publicView = ({ passwordHash, totpSecret, totpPending, totpLastStep, ...rest }) => ({ ...rest, twoFactor: Boolean(totpSecret) });
   return {
-    list: () => load().map(({ passwordHash, ...rest }) => rest),
+    list: () => load().map(publicView),
     find: email => load().find(u => u.email === email.toLowerCase()),
     count: () => load().length,
     add(user) {
@@ -44,6 +99,14 @@ export function createUserStore(file) {
       if (users.some(u => u.email === user.email.toLowerCase())) throw new Error('exists');
       users.push({ ...user, email: user.email.toLowerCase() });
       save(users);
+    },
+    update(email, patch) {
+      const users = load();
+      const user = users.find(u => u.email === email.toLowerCase());
+      if (!user) return false;
+      Object.assign(user, patch);
+      save(users);
+      return true;
     },
   };
 }
@@ -64,6 +127,10 @@ export function createSessions() {
       return s;
     },
     drop(token) { sessions.delete(token); },
+    /** End every session for an account (after a password change or reset). */
+    dropEmail(email) {
+      for (const [token, s] of sessions) if (s.email === email.toLowerCase()) sessions.delete(token);
+    },
   };
 }
 

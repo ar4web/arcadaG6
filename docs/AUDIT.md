@@ -44,7 +44,7 @@ Method: the production build was served and all 15 pages were captured at 1440 p
 | V-04 | Layout | Analytics page scrolled horizontally by 21–40 px on desktop. Cause: the section-icon rule (`.analytics-section-title>span`) also matched the "Advanced insights" badge, squeezing it to 36 px. | Medium | **Fixed** — selector limited to `:first-child`; section header wraps safely. Overflow now 0 on every page. |
 | V-05 | Theme | Range sliders in "Plan your next chapter" rendered in default dark grey, outside the warm palette. | Low | **Fixed** — `accent-color` set to the brand accent. |
 | V-06 | Theme | Avatar initials (`.avatar-0` to `.avatar-4`) fell below 4.5:1 on their tinted fills. | Medium | **Fixed** — each avatar text colour fitted to its own fill (5.0:1 target). |
-| V-07 | Console | Four console errors on load: platform telemetry (`designarena.ai`), an rrweb CDN script, and Google Fonts. | Low | **Accepted** — external requests blocked in this sandbox; the app itself makes no failing calls. Fonts fall back to system faces here. |
+| V-07 | Console | Four console errors on load: platform telemetry (`designarena.ai`), an rrweb CDN script, and Google Fonts. | Low | **Fixed** — the session recorder and page-view tracker were removed from `index.html`, fonts are self-hosted (`@fontsource-variable`), and the app makes no external requests. The only console message left is the sign-in check (`/api/session`) when the app runs without a server, which the app handles. |
 
 Residual notes (not defects): large display headings (for example "Small steps.") meet the 3:1 large-text threshold at 4.4:1 or higher. The mobile Department health table scrolls horizontally inside its card by design.
 
@@ -91,7 +91,7 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | V-04 | Sidebar promo | Title and body text ran under the leaf illustration. | **Fixed.** Title and body both have right padding that clears the art; checked at 1280, 1440 and 1920 px. |
 | V-05 | Theme variables | Two `--muted` declarations (#85898e and #61656c). The later one won. | **Fixed.** One declaration, `#61656c`. No visual change. |
 | V-06 | Templates | Card headings sat about 21px inside the table edge (double padding). | **Fixed** (see WORK_LOG, Templates: heading alignment). |
-| V-07 | Console errors | Four console errors on the dashboard. Three are blocked external requests (Google Fonts import, a session-recording script and a telemetry endpoint, all loaded by the sandbox or `index.html`). One is the matching uncaught telemetry fetch. | **Open for decision.** No app code fails. The recording script and telemetry in `index.html` are not part of the app; removing them needs your approval. |
+| V-07 | Console errors | Four console errors on the dashboard. Three are blocked external requests (Google Fonts import, a session-recording script and a telemetry endpoint). | **Fixed.** Recorder and telemetry removed, fonts self-hosted (see S-01). The element picker in `index.html` is kept: it is preview tooling and makes no network calls. |
 
 ## Phase 1 (remaining items): storage migration
 
@@ -117,7 +117,7 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | B-03 | Passwords | Not applicable before sign-in existed. | **Built correctly.** Salted scrypt hashes; no plain text stored (unit check). |
 | B-04 | Roles | Roles were display-only. | **Partly fixed.** The server enforces: Viewer cannot write; only Admin can list or add users. Per-page server rules are not built (see docs/BACKEND.md). |
 | B-05 | Abuse | No limit on sign-in attempts. | **Fixed.** 10 attempts per address per 15 minutes; JSON-only writes. |
-| B-06 | Known limits | No password reset or two-factor; last write wins; one workspace per server. | **Open.** Listed in docs/BACKEND.md. |
+| B-06 | Known limits | No password reset or two-factor; last write wins; one workspace per server. | **Partly fixed.** Added: users change their own password; admins reset passwords (no email, so no emailed reset); authenticator-app two-step sign-in with single-use codes; saves check the revision seen and show a keep-or-replace choice instead of overwriting. **Still open:** one workspace per server (needs a tenant model and a database; planned with the multi-company work). |
 
 ## Phase 3c: Arabic interface (first slice)
 
@@ -125,7 +125,7 @@ Notes: the search list still shows each template's English and Arabic names, bec
 |---|---|---|---|
 | A-01 | Language | No Arabic interface and no right-to-left layout. | **Partly fixed.** Language switch in the top bar (العربية / English), stored with the other settings and synced when signed in. Right-to-left layout: sidebar on the right, page margins mirrored, drawer on phones, email and IBAN fields kept left-to-right. Verified at 390, 767, 1024 and 1440 px with no overflow. |
 | A-02 | Language | Page bodies, forms, sign-in, and the landing page are still English (about 800 strings across 15 files). | **In progress.** Lifecycle, Reports, Analytics and AI connections now translated (see WORK_LOG Phase 3c long tail); Compliance, Payroll, Expenses, Invoicing, Settings, Help, Templates text and the sign-in and landing pages remain. Shell, navigation, page titles, and the top bar are translated (`src/lib/i18n.ts`). Remaining pages to follow. Mixed English text in right-to-left blocks puts punctuation at the wrong end until those pages are translated. |
-| A-03 | Language | Server error messages are English. | **Open.** Shown as returned by the server; translate with the page strings. |
+| A-03 | Language | Server error messages are English. | **Fixed.** Every server message has an Arabic entry and the client translates it (`src/lib/session.ts`, `src/components/AccountSecurity.tsx`). |
 | A-04 | Language | Dashboard in Arabic: heading, tabs, card titles and department names are translated. 74 English runs remain (descriptions, tooltips, sample names and dates). | **In progress.** |
 | A-05 | Language | Employees, Leave, Recruitment and Performance: about 90 strings translated (People.tsx). Bottom-sidebar Settings and Help translated. All-page check: 16 pages, no overflow, no page errors; English text remains on every page (table in WORK_LOG). | **In progress.** Lifecycle (333 runs) and Reports (172) are the largest remaining. |
 | A-06 | Language | Phone top bar: Arabic page titles (e.g. AI connections) pushed search and profile controls off screen at 390 px. | Medium | **Fixed** — title truncates with an ellipsis at ≤560 px (`src/index.css`). Re-checked at 390, 1024, 1440 px in both directions. |
@@ -133,3 +133,7 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | B-07 | Sync | Failed saves (network error or expired session) were dropped silently; changes could be lost without a warning. | High | **Fixed** — failed saves retry every 3 s and stay queued; an expired session returns to sign-in and queued changes are sent after sign-in (`src/lib/session.ts`, `src/Root.tsx`). Verified in a browser. |
 | B-08 | Sign-in | Sign-in for an unknown email skipped the password hash, so it returned faster than for a real account (account probing). | Low | **Fixed** — both paths run the same hash check (`server/index.mjs`). |
 | P-01 | Code hygiene | Styles for the removed sidebar promo card were still in `src/index.css`. | Low | **Fixed** — removed. |
+
+| S-01 | Privacy | The original upload included a session recorder (rrweb, loaded from a CDN, recording the screen including employee data) and a page-view tracker sending data to an outside service. For an HR product this is a privacy risk. | High | **Fixed** — both removed from `index.html`. Nothing from the screen is recorded or sent elsewhere. |
+| S-02 | Sign-in | The sign-in page did not follow the saved language, and the saved-language check ran after the page had rendered. | Low | **Fixed** — the language is applied before the app renders (`src/Root.tsx`). |
+| S-03 | Settings | In server mode, Settings "User management" added local demo records that could not sign in. | Medium | **Fixed** — with the server, the tab is "Accounts" and manages real sign-in accounts (password, two-step, admin reset). The local demo list is kept only for the static preview. |

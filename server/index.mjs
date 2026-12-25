@@ -4,7 +4,7 @@ import http from 'node:http';
 import { readFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync, renameSync } from 'node:fs';
 import { join, extname, normalize, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROLES, hashPassword, verifyPassword, validEmail, validPassword, createUserStore, createSessions, createLoginLimiter } from './auth.mjs';
+import { ROLES, hashPassword, verifyPassword, validEmail, validPassword, createUserStore, createSessions, createLoginLimiter, newTotpSecret, matchTotp, otpauthUri } from './auth.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -37,6 +37,7 @@ if (users.count() === 0) {
   console.log(`Created the first admin account for ${email}.`);
 }
 
+const REVISIONS = '__revisions';
 const readState = () => (existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {});
 const writeState = state => {
   const tmp = `${STATE_FILE}.tmp`;
@@ -70,26 +71,50 @@ function readJson(req, limit = MAX_BODY) {
 }
 
 const cookieFlags = () => `HttpOnly; SameSite=Strict; Path=/${secureCookies ? '; Secure' : ''}`;
+const publicUser = user => ({ email: user.email, name: user.name, role: user.role });
+
+/** Save a value only if the client saw the latest revision (or forces the save). Returns a result object. */
+function saveValue(key, value, base, force) {
+  const state = readState();
+  const revisions = state[REVISIONS] || {};
+  const current = revisions[key] || 0;
+  if (!force && base !== undefined && base !== current) {
+    return { conflict: true, rev: current, current: state[key] };
+  }
+  state[key] = value;
+  revisions[key] = current + 1;
+  state[REVISIONS] = revisions;
+  writeState(state);
+  return { conflict: false, rev: current + 1 };
+}
 
 async function api(req, res, url) {
   const path = url.pathname;
   const session = sessionFor(req);
 
   if (path === '/api/session' && req.method === 'GET') {
-    return session ? send(res, 200, { user: { email: session.email, name: session.name, role: session.role } }) : send(res, 200, { user: null });
+    return session ? send(res, 200, { user: publicUser(session) }) : send(res, 200, { user: null });
   }
 
   if (path === '/api/login' && req.method === 'POST') {
     const ip = req.socket.remoteAddress || 'unknown';
     if (!limiter.allow(ip)) return send(res, 429, { error: 'Too many attempts. Try again in 15 minutes.' });
     const body = await readJson(req, 8 * 1024);
-    const user = typeof body.email === 'string' ? users.find(body.email.trim()) : undefined;
+    const email = typeof body.email === 'string' ? body.email.trim() : '';
+    const user = email ? users.find(email) : undefined;
     const password = typeof body.password === 'string' ? body.password : '';
-    const ok = verifyPassword(password, user ? user.passwordHash : DUMMY_HASH) && Boolean(user) && password.length > 0;
-    if (!ok) return send(res, 401, { error: 'Email or password is not correct.' });
+    const passwordOk = verifyPassword(password, user ? user.passwordHash : DUMMY_HASH) && Boolean(user) && password.length > 0;
+    if (!passwordOk) return send(res, 401, { error: 'Email or password is not correct.' });
+    if (user.totpSecret) {
+      const code = typeof body.code === 'string' ? body.code.replace(/\s/g, '') : '';
+      if (!code) return send(res, 401, { error: 'Enter the 6-digit code from your authenticator app.', needsCode: true });
+      const step = matchTotp(user.totpSecret, code, user.totpLastStep ?? -1);
+      if (step === null) return send(res, 401, { error: 'The code is not correct. Check the time on your phone and try again.', needsCode: true });
+      users.update(user.email, { totpLastStep: step });
+    }
     limiter.reset(ip);
     const token = sessions.create(user);
-    return send(res, 200, { user: { email: user.email, name: user.name, role: user.role } }, { 'Set-Cookie': `arcada_session=${encodeURIComponent(token)}; ${cookieFlags()}; Max-Age=28800` });
+    return send(res, 200, { user: publicUser(user) }, { 'Set-Cookie': `arcada_session=${encodeURIComponent(token)}; ${cookieFlags()}; Max-Age=28800` });
   }
 
   if (path === '/api/logout' && req.method === 'POST') {
@@ -110,10 +135,48 @@ async function api(req, res, url) {
     if (session.role === 'Viewer') return send(res, 403, { error: 'Viewers can read but not change the workspace.' });
     const body = await readJson(req, MAX_VALUE);
     if (!('value' in body)) return send(res, 400, { error: 'Missing value.' });
-    const state = readState();
-    state[key] = body.value;
-    writeState(state);
-    return send(res, 200, { ok: true });
+    const base = Number.isInteger(body.base) ? body.base : undefined;
+    const result = saveValue(key, body.value, base, body.force === true);
+    if (result.conflict) return send(res, 409, { error: 'This was changed by someone else.', rev: result.rev, current: result.current });
+    return send(res, 200, { ok: true, rev: result.rev });
+  }
+
+  // Own account: change password, and two-step sign-in with an authenticator app.
+  if (path === '/api/account/password' && req.method === 'POST') {
+    const body = await readJson(req, 8 * 1024);
+    const user = users.find(session.email);
+    if (!user || typeof body.current !== 'string' || !verifyPassword(body.current, user.passwordHash)) {
+      return send(res, 400, { error: 'The current password is not correct.' });
+    }
+    if (!validPassword(body.new)) return send(res, 400, { error: 'The new password needs 12 to 256 characters.' });
+    users.update(user.email, { passwordHash: hashPassword(body.new) });
+    sessions.dropEmail(user.email);
+    return send(res, 200, { ok: true, signedOut: true }, { 'Set-Cookie': `arcada_session=; ${cookieFlags()}; Max-Age=0` });
+  }
+
+  if (path === '/api/account/2fa/setup' && req.method === 'POST') {
+    const secret = newTotpSecret();
+    users.update(session.email, { totpPending: secret });
+    return send(res, 200, { secret, uri: otpauthUri(session.email, secret) });
+  }
+
+  if (path === '/api/account/2fa/enable' && req.method === 'POST') {
+    const body = await readJson(req, 8 * 1024);
+    const user = users.find(session.email);
+    const step = user?.totpPending ? matchTotp(user.totpPending, String(body.code ?? '').replace(/\s/g, ''), -1) : null;
+    if (step === null) return send(res, 400, { error: 'The code is not correct. Set up again if the key was lost.' });
+    users.update(user.email, { totpSecret: user.totpPending, totpPending: undefined, totpLastStep: step });
+    return send(res, 200, { ok: true, twoFactor: true });
+  }
+
+  if (path === '/api/account/2fa/disable' && req.method === 'POST') {
+    const body = await readJson(req, 8 * 1024);
+    const user = users.find(session.email);
+    if (!user || typeof body.password !== 'string' || !verifyPassword(body.password, user.passwordHash)) {
+      return send(res, 400, { error: 'The password is not correct.' });
+    }
+    users.update(user.email, { totpSecret: undefined, totpPending: undefined, totpLastStep: undefined });
+    return send(res, 200, { ok: true, twoFactor: false });
   }
 
   if (path === '/api/users' && req.method === 'GET') {
@@ -135,6 +198,26 @@ async function api(req, res, url) {
     return send(res, 201, { ok: true });
   }
 
+  // Admin: set a new password for an account (there is no email, so an admin resets it) and end its sessions.
+  if (path === '/api/users/reset-password' && req.method === 'POST') {
+    if (session.role !== 'Admin') return send(res, 403, { error: 'Admins only.' });
+    const body = await readJson(req, 8 * 1024);
+    if (!validEmail(body.email) || !validPassword(body.password)) return send(res, 400, { error: 'Enter an email and a password of 12+ characters.' });
+    if (!users.update(body.email, { passwordHash: hashPassword(body.password) })) return send(res, 404, { error: 'No account with that email.' });
+    sessions.dropEmail(body.email);
+    return send(res, 200, { ok: true });
+  }
+
+  // Admin: turn off two-step sign-in for an account that lost its phone.
+  if (path === '/api/users/two-factor-off' && req.method === 'POST') {
+    if (session.role !== 'Admin') return send(res, 403, { error: 'Admins only.' });
+    const body = await readJson(req, 8 * 1024);
+    if (!validEmail(body.email) || !users.update(body.email, { totpSecret: undefined, totpPending: undefined, totpLastStep: undefined })) {
+      return send(res, 404, { error: 'No account with that email.' });
+    }
+    return send(res, 200, { ok: true });
+  }
+
   return send(res, 404, { error: 'Not found.' });
 }
 
@@ -146,7 +229,7 @@ function serveStatic(req, res, url) {
   let file = join(dist, safe);
   if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = join(dist, 'index.html');
   const type = MIME[extname(file)] || 'application/octet-stream';
-  const headers = { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; script-src 'self' 'unsafe-inline'" };
+  const headers = { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; script-src 'self' 'unsafe-inline'" };
   res.writeHead(200, headers);
   res.end(readFileSync(file));
 }

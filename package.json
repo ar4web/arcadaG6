@@ -9,9 +9,13 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:unit": "node scripts/unit.mjs",
+    "test:api": "node scripts/api.mjs",
     "start": "node server/index.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/noto-sans-arabic": "^6.0.0",
     "@tailwindcss/vite": "^4.2.1",
     "lucide-react": "^0.577.0",
     "react": "^19.2.0",

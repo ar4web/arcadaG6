@@ -256,3 +256,30 @@ Findings and fixes:
 - **P-01 Dead CSS.** Styles for the removed sidebar promo card were removed from `src/index.css`; only comments changed otherwise.
 
 Still open (unchanged): B-06 (no password reset or two-factor; one workspace per server; last write wins), A-03 (server error messages are English), V-07 (console errors from blocked external requests).
+
+## Open items closed: 2-step sign-in, password management, save conflicts, Arabic server messages, privacy cleanup
+
+Scope: the three items left open in the register (B-06, A-03, V-07), plus the findings from reviewing them.
+
+**Server (`server/auth.mjs`, `server/index.mjs`)**
+- Two-step sign-in with an authenticator app (RFC 6238, 6 digits, 30 s). Verified against the RFC test vectors (287082 and 081804). A code is accepted once, with one step of clock drift either side.
+- Users change their own password (all their sessions end). Admins set a new password for an account (no email is available, so there is no emailed reset link) and can turn off two-step sign-in for an account.
+- Save conflicts: each key has a revision. A save based on an older revision returns 409 with the latest value. Forced saves are allowed after the user chooses.
+- The unknown-email path now runs the same hash check as the known one (B-08 follow-up).
+
+**Browser (`src/lib/session.ts`, `src/Root.tsx`, `src/pages/SignIn.tsx`, `src/components/AccountSecurity.tsx`, `src/pages/Settings.tsx`)**
+- Sign-in asks for the code when the server requires it.
+- A conflict shows a banner: "Keep my changes" overwrites the server copy; "Use the latest version" reloads the server copy. Nothing is overwritten until the user chooses.
+- Settings "Accounts" tab (server mode): own password, two-step set-up and turn-off, and for admins the account list with reset and add.
+- The sign-in screen follows the saved language. Server messages are translated (about 76 new Arabic entries).
+
+**Privacy and performance (`index.html`, `src/index.css`, `server/index.mjs`)**
+- Removed the session recorder (rrweb from a CDN, recording everything on screen) and the page-view tracker (sending to an outside service). Both came with the original upload. The element picker is kept: it is the preview's editing tool and makes no network calls.
+- Fonts are self-hosted (`@fontsource-variable/inter`, `manrope`, `noto-sans-arabic`). The content security policy no longer lists Google.
+
+**Tests**
+- New `scripts/api.mjs` (`npm run test:api`): starts the real server on a temporary folder and runs 30 checks (sign-in, codes, replay refusal, password change and reset, session end, conflicts, admin actions).
+- Browser check (temporary script, removed): code step on sign-in, conflict banner and "Keep my changes", Accounts tab. All passed; no page errors.
+- Full set: type check, lint, build, unit 42/42, API 30/30, smoke 50/50, risks 27/27.
+
+**Still open:** one workspace per server (B-06, architecture). Script-level inline code remains for the element picker (see BACKEND.md).

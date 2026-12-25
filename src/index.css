@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700;750;800&family=Manrope:wght@500;600;650;700;750;800&display=swap');
+/* Fonts are self-hosted (npm packages), so the app makes no requests to Google. */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/noto-sans-arabic';
 @import "tailwindcss";
 
 :root{font-family:'Inter',sans-serif;color:#323438;background:#f6f8f8;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-size:13px;font-weight:400;--accent:#1d7a56;--border:#e5e9e9;--muted:#61656c;--green:#6e8e8e;--sidebar-width:230px}
@@ -192,3 +195,8 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
   .breadcrumb>span,.breadcrumb>svg{flex-shrink:0}
   .topbar-right{flex-shrink:0}
 }
+
+/* Conflict banner: shown when someone else saved a newer version of something this browser changed. */
+.conflict-banner{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;background:#fff7ed;border-bottom:1px solid #f5c79a;color:#7a3e10}
+.conflict-banner>div{flex:1 1 280px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.conflict-banner span{font-size:12px;color:#8a5a2e}

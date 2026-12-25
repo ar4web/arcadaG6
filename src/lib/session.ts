@@ -1,6 +1,7 @@
 // Sign-in and workspace sync. When the Arcada server is present, the workspace is loaded from it
 // before the app renders, and every change is saved back. With no server (for example the static
 // preview), the app runs in local mode, exactly as before.
+import { t } from './i18n.ts';
 
 export type SessionUser = { email: string; name: string; role: 'Admin' | 'Manager' | 'Viewer' | 'Finance' };
 export type SessionState =
@@ -8,13 +9,29 @@ export type SessionState =
   | { mode: 'signed-out' }
   | { mode: 'signed-in'; user: SessionUser };
 
+/** A sign-in problem. `needsCode` means the password was right and a 6-digit code is required. */
+export class AuthError extends Error {
+  needsCode: boolean;
+  constructor(message: string, needsCode = false) {
+    super(message);
+    this.needsCode = needsCode;
+  }
+}
+
+type Conflict = { value: unknown; serverValue: unknown; serverRev: number };
+
 const KEY_PATTERN = /^arcada-[a-z0-9-]+-v1$/;
 let online = false;
 const pending = new Map<string, unknown>();
+const revisions: Record<string, number> = {};
+const conflicts = new Map<string, Conflict>();
 let timer: number | undefined;
 
 /** True when changes should be sent to the server. */
 export const syncEnabled = () => online;
+
+/** Changes that the server refused because someone else saved a newer version. */
+export const getConflicts = () => conflicts;
 
 export async function checkSession(): Promise<SessionState> {
   try {
@@ -29,15 +46,15 @@ export async function checkSession(): Promise<SessionState> {
   }
 }
 
-export async function signIn(email: string, password: string): Promise<SessionUser> {
+export async function signIn(email: string, password: string, code = ''): Promise<SessionUser> {
   const res = await fetch('/api/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, ...(code ? { code } : {}) }),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || 'Sign-in failed.');
+  if (!res.ok) throw new AuthError(body.error ? t(body.error) : t('Sign-in failed.'), Boolean(body.needsCode));
   return body.user as SessionUser;
 }
 
@@ -52,8 +69,11 @@ export async function signOut(): Promise<void> {
 /** Replace local workspace data with the server copy, so the server is the single source. */
 export async function loadWorkspace(): Promise<void> {
   const res = await fetch('/api/state', { credentials: 'same-origin' });
-  if (!res.ok) throw new Error('Could not load the workspace.');
+  if (!res.ok) throw new Error(t('Could not load the workspace.'));
   const remote = (await res.json()) as Record<string, unknown>;
+  const revs = (remote.__revisions ?? {}) as Record<string, number>;
+  for (const key of Object.keys(revisions)) delete revisions[key];
+  Object.assign(revisions, revs);
   for (const key of Object.keys(localStorage)) if (KEY_PATTERN.test(key)) localStorage.removeItem(key);
   for (const [key, value] of Object.entries(remote)) {
     if (KEY_PATTERN.test(key)) localStorage.setItem(key, JSON.stringify(value));
@@ -68,26 +88,36 @@ export function queueSave(key: string, value: unknown) {
   timer = window.setTimeout(flush, 400);
 }
 
-type SendResult = 'ok' | 'expired' | 'retry';
+type SendResult =
+  | { status: 'ok'; rev: number }
+  | { status: 'expired' }
+  | { status: 'retry' }
+  | { status: 'conflict'; rev: number; current: unknown };
 
-async function send(key: string, value: unknown): Promise<SendResult> {
+async function send(key: string, value: unknown, force = false): Promise<SendResult> {
   try {
     const res = await fetch(`/api/state/${encodeURIComponent(key)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ value }),
+      body: JSON.stringify({ value, base: revisions[key] ?? 0, force }),
     });
-    if (res.ok) return 'ok';
-    return res.status === 401 ? 'expired' : 'retry';
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) return { status: 'ok', rev: Number(body.rev) || 0 };
+    if (res.status === 401) return { status: 'expired' };
+    if (res.status === 409) return { status: 'conflict', rev: Number(body.rev) || 0, current: body.current };
+    return { status: 'retry' };
   } catch {
-    return 'retry';
+    return { status: 'retry' };
   }
 }
+
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * Send queued changes. A failed save is kept and retried every 3 seconds, so nothing is dropped
  * silently. If the session has expired, the changes stay queued and the app asks for sign-in again.
+ * If someone else saved a newer version, the change is held back and the user chooses what to keep.
  * Returns true when everything has been sent.
  */
 async function flush(): Promise<boolean> {
@@ -97,18 +127,27 @@ async function flush(): Promise<boolean> {
   const results = await Promise.all(entries.map(async ([key, value]) => ({ key, value, result: await send(key, value) })));
   let expired = false;
   let retry = false;
+  let newConflict = false;
   for (const { key, value, result } of results) {
-    if (result === 'ok') continue;
+    if (result.status === 'ok') { revisions[key] = result.rev; continue; }
+    if (result.status === 'conflict') {
+      // The server already has this value (an earlier attempt got through): nothing to resolve.
+      if (sameValue(result.current, value)) { revisions[key] = result.rev; continue; }
+      if (!conflicts.has(key)) newConflict = true;
+      conflicts.set(key, { value, serverValue: result.current, serverRev: result.rev });
+      continue;
+    }
     // A newer value queued during the request wins over the failed one.
     if (!pending.has(key)) pending.set(key, value);
-    if (result === 'expired') expired = true; else retry = true;
+    if (result.status === 'expired') expired = true; else retry = true;
   }
+  if (newConflict) window.dispatchEvent(new Event('arcada:conflict'));
   if (expired) {
     window.dispatchEvent(new Event('arcada:session-expired'));
     return false;
   }
   if (retry) timer = window.setTimeout(flush, 3000);
-  return pending.size === 0;
+  return pending.size === 0 && conflicts.size === 0;
 }
 
 /** Send anything still queued now (used after signing in again). */
@@ -117,8 +156,26 @@ export async function flushPending(): Promise<boolean> {
   return flush();
 }
 
+/** Keep this browser's version of every conflicting change and overwrite the server copy. */
+export async function keepMyChanges(): Promise<void> {
+  for (const [key, conflict] of [...conflicts.entries()]) {
+    const result = await send(key, conflict.value, true);
+    if (result.status === 'ok') { revisions[key] = result.rev; conflicts.delete(key); }
+  }
+}
+
+/** Take the server's version of every conflicting change. The caller should reload the page. */
+export function takeLatestVersion(): void {
+  for (const [key, conflict] of conflicts.entries()) {
+    revisions[key] = conflict.serverRev;
+    localStorage.setItem(key, JSON.stringify(conflict.serverValue));
+  }
+  conflicts.clear();
+}
+
 /** Drop queued changes that have not been sent (used on sign-out). */
 function discardPending() {
   window.clearTimeout(timer);
   pending.clear();
+  conflicts.clear();
 }
