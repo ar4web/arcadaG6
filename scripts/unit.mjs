@@ -6,6 +6,7 @@ import { eosb, overtimePay, gosi, gosiTrackFor, hourlyRate, vat, nitaqatWeight, 
 import { templates, fields, fill as fillText, buildHtml, fieldsUsed } from '../src/lib/templates.ts';
 import { totalWage, migrateEmployees } from '../src/lib/data.ts';
 import { recordMigration } from '../src/lib/store.ts';
+import { financeMigration, usersMigration, seedUsers } from '../src/lib/migrations.ts';
 import { annualLeaveEntitlement, unusedLeavePayout, sickLeave, probation, workingHours, validSaudiIban } from '../src/lib/labour.ts';
 
 const results = [];
@@ -203,6 +204,32 @@ check('WPS bank: Saudi IBAN is 24 characters with a valid mod-97 check', () => {
   assert.equal(validSaudiIban('sa03 8000 0000 6080 1016 7519'), true);
   assert.equal(validSaudiIban('SA0380000000608010167518'), false);
   assert.equal(validSaudiIban('GB82WEST12345698765432'), false);
+});
+
+check('Storage migration: finance keeps saved rows and fills fields added since', () => {
+  const seed = { payroll: [{ id: 'PAY-1', name: 'Seed', date: '2026-01-31', amount: 1, status: 'Draft' }], expenses: [{ id: 'EXP-1', name: 'Seed', date: '2026-01-01', amount: 2, status: 'Draft' }] };
+  const migrate = financeMigration(seed);
+  const saved = { payroll: [{ id: 'PAY-9', name: 'Kept', date: '2026-02-28', amount: 500, status: 'Completed' }], expenses: [] };
+  const out = migrate(saved);
+  assert.equal(out.payroll.length, 1);
+  assert.equal(out.payroll[0].name, 'Kept');
+  assert.equal(out.payroll[0].amount, 500);
+  assert.equal(out.expenses.length, 0, 'user-emptied section stays empty');
+  // A section missing from saved data falls back to its seed rows.
+  const partial = migrate({ payroll: saved.payroll });
+  assert.equal(partial.expenses[0].id, 'EXP-1');
+  // A non-object stored value is not repaired.
+  assert.equal(migrate('oops'), undefined);
+  assert.equal(migrate([1, 2]), undefined);
+});
+
+check('Storage migration: users keep saved rows and gain new fields', () => {
+  const out = usersMigration([{ name: 'Dana', email: 'dana@example.com', role: 'Manager' }]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].name, 'Dana');
+  assert.equal(out[0].status, 'Active', 'missing field is filled from the seed example, not dropped');
+  assert.equal(usersMigration('nope'), undefined);
+  assert.equal(seedUsers.length, 3);
 });
 
 console.log(results.join('\n'));

@@ -153,3 +153,11 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Removed the duplicate standalone `landing.html` and `src/landing/`, and restored `vite.config.ts` to a single entry, so there is one landing page.
 - `docs/SAUDI_SAAS_REPORT.md` updated to match.
 - Checks: `#home` at 1440 and 390 px has no overflow, no pricing or contact text, and no errors other than the telemetry fetch. Lint OK, unit 36/36, smoke 50/50, risks 27/27.
+
+## Phase 1: storage migration (M-01)
+
+- Added `src/lib/migrations.ts` with `financeMigration`, `usersMigration` and the users seed. Finance and Settings now pass them to `useStoredState`.
+- Finance: a section that is present keeps its rows; a section that is missing falls back to the seed rows; a non-object value is not repaired.
+- Unit checks 36 to 38 (two new migration checks). Build OK, lint OK, smoke 50/50.
+- Phase 1 remaining (phases 2 and later): integrations (need credentials), report exports beyond the CSV downloads, counsel review, and the owner decisions on colour and the telemetry scripts.
+

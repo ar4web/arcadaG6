@@ -93,3 +93,9 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | V-06 | Templates | Card headings sat about 21px inside the table edge (double padding). | **Fixed** (see WORK_LOG, Templates: heading alignment). |
 | V-07 | Console errors | Four console errors on the dashboard. Three are blocked external requests (Google Fonts import, a session-recording script and a telemetry endpoint, all loaded by the sandbox or `index.html`). One is the matching uncaught telemetry fetch. | **Open for decision.** No app code fails. The recording script and telemetry in `index.html` are not part of the app; removing them needs your approval. |
 
+## Phase 1 (remaining items): storage migration
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| M-01 | Storage | Finance store (`arcada-finance-v1`) and the workspace users list (`arcada-users-v1`) had no migration path, so an older saved shape would reset to the seed and drop the user's records. | **Fixed.** `src/lib/migrations.ts`: `financeMigration` keeps saved rows per section and fills fields added since; `usersMigration` does the same for users. Unit checks 37 and 38. |
+
