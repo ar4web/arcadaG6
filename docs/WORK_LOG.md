@@ -138,3 +138,10 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Covers annual leave and unused-leave payout (Arts. 109, 111), sick leave (Art. 117), probation with the 180-day cap (Art. 53), working hours (Arts. 98, 101, 104, 107, including Ramadan), and the Saudi IBAN check for WPS.
 - Browser check at 1440 and 390 px: tab selects, all sections render, no horizontal overflow. The only page error is the telemetry "Failed to fetch".
 - Unit tests for the module: 7 checks within the 36/36 suite.
+
+## Saudi SaaS: first build (landing page and report)
+
+- Added `landing.html` and `src/landing/` (Landing.tsx, landing.css, main.tsx) as a second Vite entry, configured in `vite.config.ts`. The app entry is unchanged.
+- Added `docs/SAUDI_SAAS_REPORT.md`: compliance coverage table, research notes with sources, known gaps and next steps.
+- Checks: build OK (two entries), lint OK, unit 36/36. Landing page at 1440 and 390 px: no overflow, no text below 11px, no contrast issues, no page errors. App still loads with 16 nav links.
+- Not done yet: pricing and sign-up, real contact address, the Saudi feature build beyond the existing modules, and an end-to-end report export.
