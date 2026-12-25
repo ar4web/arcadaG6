@@ -78,18 +78,18 @@ export default function Templates({ notify, log }: Props) {
 
       <div className="tpl-main">
         <section className="card compliance-card">
-          <CardHeader title="Fill in the document" subtitle={`${filledCount} of ${keys.length} fields filled. Click any highlighted field in the document and type; values appear in both languages.`}/>
-          <div className="modal-actions">
-            <button className="button secondary" onClick={() => setValues({})} disabled={filledCount === 0}>Clear fields</button>
-            <button className="button primary" onClick={download}><Download size={15}/>Download HTML</button>
-          </div>
-        </section>
-
-        <section className="card compliance-card">
-          <CardHeader title={selected.name.en} subtitle={selected.name.ar}/>
+          <CardHeader
+            title={selected.name.en}
+            subtitle={selected.name.ar}
+            action={<div className="tpl-actions">
+              <span className="tpl-count">{filledCount} of {keys.length} filled</span>
+              <button className="button secondary" onClick={() => setValues({})} disabled={filledCount === 0}>Clear fields</button>
+              <button className="button primary" onClick={download}><Download size={15}/>Download HTML</button>
+            </div>}
+          />
           <div className="table-scroll">
             <table className="tpl-table">
-                            <tbody>
+              <tbody>
                 {rows.map((r: SegmentRow, i) => r.kind === 'heading'
                   ? <tr key={i} className="tpl-heading"><td dir="ltr">{renderSegments(r.en, 'en')}</td><td dir="rtl">{renderSegments(r.ar, 'ar')}</td></tr>
                   : r.kind === 'box'

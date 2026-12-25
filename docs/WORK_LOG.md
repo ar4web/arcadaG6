@@ -105,3 +105,10 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Browser check: 20 inline fields rendered; placeholders show when empty; typing in one "Date" updates the other "Date" in the same document; no form section; no table header row.
 - The only page error during the check was the platform telemetry beacon ("Failed to fetch"), which the smoke suite already ignores.
 
+
+## Templates layout: fill card removed
+
+- Removed the "Fill in the document" card. Its Clear fields and Download HTML buttons, and the "N of M filled" count, now sit in the document card header.
+- Removed the unused `.tpl-fields` CSS and the stray indentation in the table markup.
+- Checked at 1440, 1024 and 390 px: no horizontal overflow, the header sits on one row, and the action buttons stay inside the card.
+- Build OK, lint OK.
