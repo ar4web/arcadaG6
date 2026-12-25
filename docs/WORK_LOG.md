@@ -131,3 +131,10 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Verified: build OK, lint OK, unit 36/36, smoke 50/50, risks 27/27.
 - Open: console errors (V-07) need a decision on the `index.html` recording and telemetry scripts.
 
+
+## Labour rules tab (Compliance > Leave & hours)
+
+- `src/pages/LabourRules.tsx` is wired into Compliance as the "Leave & hours" tab (already in `src/pages/Compliance.tsx`).
+- Covers annual leave and unused-leave payout (Arts. 109, 111), sick leave (Art. 117), probation with the 180-day cap (Art. 53), working hours (Arts. 98, 101, 104, 107, including Ramadan), and the Saudi IBAN check for WPS.
+- Browser check at 1440 and 390 px: tab selects, all sections render, no horizontal overflow. The only page error is the telemetry "Failed to fetch".
+- Unit tests for the module: 7 checks within the 36/36 suite.
