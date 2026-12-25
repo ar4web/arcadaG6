@@ -22,6 +22,8 @@ mkdirSync(dataDir, { recursive: true });
 const users = createUserStore(join(dataDir, 'users.json'));
 const sessions = createSessions();
 const limiter = createLoginLimiter();
+// Used when the email is unknown, so both failure paths take the same time (no account probing).
+const DUMMY_HASH = hashPassword('not-a-real-account-placeholder');
 
 // First admin: created from environment variables once, never from a default password.
 if (users.count() === 0) {
@@ -82,7 +84,8 @@ async function api(req, res, url) {
     if (!limiter.allow(ip)) return send(res, 429, { error: 'Too many attempts. Try again in 15 minutes.' });
     const body = await readJson(req, 8 * 1024);
     const user = typeof body.email === 'string' ? users.find(body.email.trim()) : undefined;
-    const ok = user && typeof body.password === 'string' && verifyPassword(body.password, user.passwordHash);
+    const password = typeof body.password === 'string' ? body.password : '';
+    const ok = verifyPassword(password, user ? user.passwordHash : DUMMY_HASH) && Boolean(user) && password.length > 0;
     if (!ok) return send(res, 401, { error: 'Email or password is not correct.' });
     limiter.reset(ip);
     const token = sessions.create(user);

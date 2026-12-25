@@ -245,3 +245,14 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 
 - Removed the "Good people. Great possibilities." promo card and its "Explore your workspace" button from the sidebar (`src/App.tsx`). The Arabic punctuation issue (A-07) no longer applies.
 - Checks: type check, lint, build, smoke 50/50, risks 27/27, unit 42/42.
+
+## Audit and fixes (sync, sign-in, dead CSS)
+
+Scope: repository audit. Checks run: lint (whole repo), type check, dependency audit (0 vulnerabilities, production), unit 42/42, smoke 50/50, risks 27/27, browser test of save recovery and session expiry.
+
+Findings and fixes:
+- **B-07 Saves lost silently.** A failed save (network error, or the 8-hour session ended) was only logged to the console, so changes could disappear without warning. Fixed in `src/lib/session.ts`: failed saves stay queued and retry every 3 s; on an expired session the app returns to sign-in, and changes still queued are sent after the next sign-in, before the server copy is reloaded. Sign-out discards the queue. Verified in a browser: a blocked save reached the server once the block lifted; an expired session showed the sign-in screen.
+- **B-08 Account probing by timing.** Sign-in for an unknown email skipped the password hash, so it returned faster than for a real account. Fixed in `server/index.mjs`: an unknown email is checked against a placeholder hash, so both paths do the same work (about 45–60 ms each on the test server).
+- **P-01 Dead CSS.** Styles for the removed sidebar promo card were removed from `src/index.css`; only comments changed otherwise.
+
+Still open (unchanged): B-06 (no password reset or two-factor; one workspace per server; last write wins), A-03 (server error messages are English), V-07 (console errors from blocked external requests).

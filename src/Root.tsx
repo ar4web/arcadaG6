@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import App from './App.tsx'
 import Landing from './pages/Landing.tsx'
 import SignIn from './pages/SignIn.tsx'
-import { checkSession, loadWorkspace, signOut, type SessionState, type SessionUser } from './lib/session.ts'
+import { checkSession, flushPending, loadWorkspace, signOut, type SessionState, type SessionUser } from './lib/session.ts'
 
 const isHome = () => window.location.hash.replace(/^#\/?/, '').split('?')[0] === 'home'
 
@@ -15,7 +15,10 @@ export default function Root() {
   useEffect(() => {
     const update = () => setHome(isHome())
     window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
+    // A save was refused because the session ended: ask for sign-in. Unsent changes stay queued.
+    const expired = () => setSession(prev => (prev?.mode === 'signed-in' ? { mode: 'signed-out' } : prev))
+    window.addEventListener('arcada:session-expired', expired)
+    return () => { window.removeEventListener('hashchange', update); window.removeEventListener('arcada:session-expired', expired) }
   }, [])
 
   useEffect(() => {
@@ -35,7 +38,9 @@ export default function Root() {
   if (loadError) return <div className="loading-state" role="alert">{loadError}</div>
   if (session.mode === 'signed-out') {
     return <SignIn onSignedIn={async (user: SessionUser) => {
-      try { await loadWorkspace() } catch { /* the workspace starts empty if the server copy is unavailable */ }
+      // Send changes queued before the session ended first, so they are not overwritten by the server copy.
+      const sent = await flushPending().catch(() => false)
+      if (sent) { try { await loadWorkspace() } catch { /* the workspace starts empty if the server copy is unavailable */ } }
       setSession({ mode: 'signed-in', user })
     }}/>
   }

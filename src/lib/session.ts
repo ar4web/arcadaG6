@@ -44,6 +44,7 @@ export async function signIn(email: string, password: string): Promise<SessionUs
 export async function signOut(): Promise<void> {
   await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' }).catch(() => undefined);
   online = false;
+  discardPending();
   // Remove the workspace copy from this browser so the next person does not see it.
   for (const key of Object.keys(localStorage)) if (KEY_PATTERN.test(key)) localStorage.removeItem(key);
 }
@@ -67,15 +68,57 @@ export function queueSave(key: string, value: unknown) {
   timer = window.setTimeout(flush, 400);
 }
 
-async function flush() {
-  const entries = [...pending.entries()];
-  pending.clear();
-  await Promise.all(entries.map(([key, value]) =>
-    fetch(`/api/state/${encodeURIComponent(key)}`, {
+type SendResult = 'ok' | 'expired' | 'retry';
+
+async function send(key: string, value: unknown): Promise<SendResult> {
+  try {
+    const res = await fetch(`/api/state/${encodeURIComponent(key)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       body: JSON.stringify({ value }),
-    }).then(res => { if (!res.ok) console.warn(`Save failed for ${key}`); }).catch(() => console.warn(`Save failed for ${key}`)),
-  ));
+    });
+    if (res.ok) return 'ok';
+    return res.status === 401 ? 'expired' : 'retry';
+  } catch {
+    return 'retry';
+  }
+}
+
+/**
+ * Send queued changes. A failed save is kept and retried every 3 seconds, so nothing is dropped
+ * silently. If the session has expired, the changes stay queued and the app asks for sign-in again.
+ * Returns true when everything has been sent.
+ */
+async function flush(): Promise<boolean> {
+  window.clearTimeout(timer);
+  const entries = [...pending.entries()];
+  pending.clear();
+  const results = await Promise.all(entries.map(async ([key, value]) => ({ key, value, result: await send(key, value) })));
+  let expired = false;
+  let retry = false;
+  for (const { key, value, result } of results) {
+    if (result === 'ok') continue;
+    // A newer value queued during the request wins over the failed one.
+    if (!pending.has(key)) pending.set(key, value);
+    if (result === 'expired') expired = true; else retry = true;
+  }
+  if (expired) {
+    window.dispatchEvent(new Event('arcada:session-expired'));
+    return false;
+  }
+  if (retry) timer = window.setTimeout(flush, 3000);
+  return pending.size === 0;
+}
+
+/** Send anything still queued now (used after signing in again). */
+export async function flushPending(): Promise<boolean> {
+  if (pending.size === 0) return true;
+  return flush();
+}
+
+/** Drop queued changes that have not been sent (used on sign-out). */
+function discardPending() {
+  window.clearTimeout(timer);
+  pending.clear();
 }
