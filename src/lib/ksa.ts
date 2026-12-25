@@ -118,8 +118,11 @@ export const sar = (value: number) => sarFormatter.format(Number.isFinite(value)
 
 export type DocumentStatus = 'Valid' | 'Expiring soon' | 'Expired';
 
-/** Document status against a reference date (prototype uses the workspace date). */
-export function documentStatus(expiryDate: string, today = '2026-10-17'): { status: DocumentStatus; daysLeft: number } {
+/** Today's date (YYYY-MM-DD) in the user's local timezone. Used as the reference for all expiry and effective-date checks. */
+export const workspaceToday = (): string => new Date().toLocaleDateString('en-CA');
+
+/** Document status against a reference date (defaults to today). */
+export function documentStatus(expiryDate: string, today = workspaceToday()): { status: DocumentStatus; daysLeft: number } {
   const days = Math.ceil((new Date(`${expiryDate}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
   const status: DocumentStatus = days < 0 ? 'Expired' : days <= 60 ? 'Expiring soon' : 'Valid';
   return { status, daysLeft: days };
@@ -133,6 +136,8 @@ export type NitaqatWeight = 'full' | 'half' | 'none';
  * Nitaqat counting weight for a Saudi employee (MHRSD Decision 61706, 2026):
  * a documented/authenticated Qiwa contract is a precondition; the GOSI-registered
  * monthly wage then sets the weight — SAR 4,000+ counts as one, SAR 3,000–3,999 as half.
+ * The prototype passes basic salary as the wage. The GOSI-registered wage may include
+ * allowances, so the result can under-count and must be confirmed against GOSI records.
  */
 export function nitaqatWeight(monthlyWage: number, qiwaAuthenticated: boolean): NitaqatWeight {
   if (!qiwaAuthenticated) return 'none';
@@ -166,16 +171,18 @@ export function saudization(employees: NitaqatInput[], qiwaAuthenticatedIds: Set
 
 // ---------------------------------------------------------------- WPS / Mudad
 
-export interface WpsEmployee { id: string; name: string; nationality?: string; salary?: number; bankAccount?: string }
+export interface WpsEmployee { id: string; name: string; nationality?: string; salary?: number; bankAccount?: string; status?: string }
 
 /**
  * Wage Protection System upload summary (Mudad SIF). Reports what a payroll file would contain;
- * it never submits anything. Flags missing bank accounts and GOSI/Qiwa wage mismatch risk.
+ * it never submits anything. Bank details are only counted when the record holds them: the
+ * workspace does not capture bank accounts yet, so `bankCaptured` is reported separately from
+ * "missing" and the UI must not present it as a count of missing bank accounts.
  */
 export function wpsSummary(employees: WpsEmployee[], qiwaWages: Map<string, number> = new Map()) {
-  const active = employees.filter(e => (e as { status?: string }).status !== 'Exited');
-  const missingBank = active.filter(e => !e.bankAccount).length;
+  const active = employees.filter(e => e.status !== 'Exited');
+  const bankCaptured = active.filter(e => Boolean(e.bankAccount)).length;
   const mismatched = active.filter(e => qiwaWages.has(e.id) && Math.abs((qiwaWages.get(e.id) ?? 0) - (e.salary ?? 0)) > 0.001).length;
   const total = active.reduce((sum, e) => sum + (Number.isFinite(e.salary) ? e.salary ?? 0 : 0), 0);
-  return { employees: active.length, total, missingBank, mismatched };
+  return { employees: active.length, total, bankCaptured, mismatched };
 }

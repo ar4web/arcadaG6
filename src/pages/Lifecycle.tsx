@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FileBadge, ArrowRightLeft, DoorOpen, Plus, Check, X, TriangleAlert, Clock3, ShieldCheck, MoonStar } from 'lucide-react';
 import { Avatar, Badge, CardHeader, EmptyState, Modal } from '../components/UI';
 import { departments, onboardingTasks, shortDate, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
-import { documentStatus, eosb, sar } from '../lib/ksa';
+import { documentStatus, eosb, sar, workspaceToday } from '../lib/ksa';
 
 type Tab = 'Documents' | 'Onboarding' | 'Transfers' | 'Offboarding';
 const tabs: Tab[] = ['Documents', 'Onboarding', 'Transfers', 'Offboarding'];
@@ -21,10 +21,9 @@ interface Props {
   setOffboarding: (next: Record<string, string[]>) => void;
   notify: (s: string) => void;
   log: (s: string) => void;
-  onTransferApproved: (employeeId: string, department: string, title: string) => void;
 }
 
-export default function Lifecycle({ employees, documents, setDocuments, transfers, setTransfers, onboarding, setOnboarding, offboarding, setOffboarding, notify, log, onTransferApproved }: Props) {
+export default function Lifecycle({ employees, documents, setDocuments, transfers, setTransfers, onboarding, setOnboarding, offboarding, setOffboarding, notify, log }: Props) {
   const [tab, setTab] = useState<Tab>('Documents');
   const [docFilter, setDocFilter] = useState('All documents');
   const [showDoc, setShowDoc] = useState(false);
@@ -47,7 +46,7 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
   const onboardingEmployee = employees.find(e => e.id === onboardId) ?? active[0];
   const offboardingEmployee = employees.find(e => e.id === offboardId) ?? exited[0];
   const settlement = eosb(
-    offboardingEmployee ? (new Date(`${offboardingEmployee.exitDate ?? '2026-10-17'}T12:00:00`).getTime() - new Date(`${offboardingEmployee.startDate}T12:00:00`).getTime()) / 31557600000 : 0,
+    offboardingEmployee ? (new Date(`${offboardingEmployee.exitDate ?? workspaceToday()}T12:00:00`).getTime() - new Date(`${offboardingEmployee.startDate}T12:00:00`).getTime()) / 31557600000 : 0,
     offboardingEmployee?.salary ?? 0,
     'article84',
   );
@@ -70,10 +69,11 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
 
   function decideTransfer(id: string, status: 'Approved' | 'Declined') {
     const transfer = transfers.find(t => t.id === id);
+    if (!transfer) return;
     setTransfers(transfers.map(t => t.id === id ? { ...t, status } : t));
-    if (status === 'Approved' && transfer) onTransferApproved(transfer.employeeId, transfer.toDepartment, transfer.toTitle);
     log(`Transfer ${id} ${status.toLowerCase()}`);
-    notify(`Transfer request ${status.toLowerCase()}.`);
+    if (status === 'Declined') { notify('Transfer request declined.'); return; }
+    notify(transfer.effectiveDate <= workspaceToday() ? 'Transfer approved and applied.' : `Transfer approved. It applies on ${shortDate(transfer.effectiveDate)}.`);
   }
 
   return <>
@@ -137,7 +137,7 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
             <td><div className="person-cell"><Avatar name={e?.name ?? 'Former employee'} index={0}/><span><strong>{e?.name ?? 'Former employee'}</strong><small>{e?.title}</small></span></div></td>
             <td><strong>{t.fromDepartment}</strong><small> → {t.toDepartment} · {t.toTitle}</small></td>
             <td>{shortDate(t.effectiveDate)}</td><td>{t.reason}</td>
-            <td><Badge tone={t.status === 'Approved' ? 'green' : t.status === 'Pending' ? 'orange' : 'gray'}>{t.status}</Badge></td>
+            <td><Badge tone={t.status === 'Approved' ? 'green' : t.status === 'Pending' ? 'orange' : 'gray'}>{t.status === 'Approved' && !t.applied ? `Scheduled · ${shortDate(t.effectiveDate)}` : t.status}</Badge></td>
             <td>{t.status === 'Pending' ? <div className="table-actions"><button className="approve-button" title="Approve transfer" aria-label={`Approve transfer for ${e?.name}`} onClick={() => decideTransfer(t.id, 'Approved')}><Check size={16}/></button><button className="icon-button danger-hover" title="Decline transfer" aria-label={`Decline transfer for ${e?.name}`} onClick={() => decideTransfer(t.id, 'Declined')}><X size={16}/></button></div> : <span className="muted">Reviewed</span>}</td>
           </tr>; })}
         </tbody></table></div>
@@ -148,7 +148,7 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
     {tab === 'Offboarding' && <>
       <div className="mini-stats">
         <div><DoorOpen size={20}/><span>Exited employees<strong>{exited.length}</strong></span></div>
-        <div><ShieldCheck size={20}/><span>Estimated EOSB liability<strong>{sar(exited.reduce((sum, e) => sum + eosb((new Date(`${e.exitDate ?? '2026-10-17'}T12:00:00`).getTime() - new Date(`${e.startDate}T12:00:00`).getTime()) / 31557600000, e.salary, 'article84').award, 0))}</strong></span></div>
+        <div><ShieldCheck size={20}/><span>Estimated EOSB liability<strong>{sar(exited.reduce((sum, e) => sum + eosb((new Date(`${e.exitDate ?? workspaceToday()}T12:00:00`).getTime() - new Date(`${e.startDate}T12:00:00`).getTime()) / 31557600000, e.salary, 'article84').award, 0))}</strong></span></div>
         <div><FileBadge size={20}/><span>Final settlements reviewed<strong>{Object.keys(offboarding).length}</strong></span></div>
       </div>
       <section className="card compliance-card">

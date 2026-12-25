@@ -9,12 +9,13 @@ import Lifecycle from './pages/Lifecycle';
 import Reports from './pages/Reports';
 import Ai from './pages/AI';
 import { useStoredState } from './lib/store';
-import { seedEmployees, seedLeave, seedCandidates, seedDocuments, seedTransfers, initialAudit, departments, exitReasons, permissions, canAccess, canEditPeople, pageLabels, type Employee, type LeaveRequest, type Candidate, type Role, type Page, type AuditEvent, type EmployeeDocument, type TransferRequest } from './lib/data';
+import { workspaceToday } from './lib/ksa';
+import { migrateEmployees, seedEmployees, seedLeave, seedCandidates, seedDocuments, seedTransfers, initialAudit, departments, exitReasons, permissions, canAccess, canEditPeople, pageLabels, type Employee, type LeaveRequest, type Candidate, type Role, type Page, type AuditEvent, type EmployeeDocument, type TransferRequest } from './lib/data';
 const Finance=lazy(()=>import('./pages/Finance'));
 const navItems=[{page:'dashboard',icon:LayoutDashboard},{page:'employees',icon:Users},{page:'leave',icon:CalendarDays},{page:'recruitment',icon:BriefcaseBusiness},{page:'analytics',icon:ChartNoAxesCombined},{page:'performance',icon:Goal},{page:'lifecycle',icon:ArrowUpRight},{page:'reports',icon:FileText},{page:'ai',icon:BrainCircuit},{page:'compliance',icon:ShieldCheck},{page:'payroll',icon:Wallet},{page:'expenses',icon:ReceiptText},{page:'invoicing',icon:FileText}] as const;
 function getPage():Page|'not-found' {const hash=window.location.hash.replace(/^#\/?/,'').split('?')[0];return hash?(Object.hasOwn(pageLabels,hash)?hash as Page:'not-found'):'dashboard';}
 function App() {
- const [employees,setEmployees]=useStoredState<Employee[]>('arcada-people-v1',seedEmployees);
+ const [employees,setEmployees]=useStoredState<Employee[]>('arcada-people-v1',seedEmployees,migrateEmployees);
  const [requests,setRequests]=useStoredState<LeaveRequest[]>('arcada-leave-v1',seedLeave);
  const [candidates,setCandidates]=useStoredState<Candidate[]>('arcada-candidates-v1',seedCandidates);
  const [documents,setDocuments]=useStoredState<EmployeeDocument[]>('arcada-documents-v1',seedDocuments);
@@ -25,6 +26,15 @@ function App() {
  const [role,setRole]=useStoredState<Role>('arcada-role-v1','Admin');
  const [workspace,setWorkspace]=useStoredState('arcada-workspace-v1','Qimma Group');
  const [page,setPage]=useState<Page|'not-found'>(getPage);
+ // Approved transfers take effect on their effective date, not at approval. Runs whenever transfers change.
+ useEffect(()=>{
+  const today=workspaceToday();
+  const due=transfers.filter(t=>t.status==='Approved'&&!t.applied&&t.effectiveDate<=today);
+  if(due.length===0)return;
+  setEmployees(prev=>prev.map(e=>{const d=due.filter(t=>t.employeeId===e.id).pop();return d?{...e,department:d.toDepartment,title:d.toTitle}:e;}));
+  setTransfers(transfers.map(t=>due.some(d=>d.id===t.id)?{...t,applied:true}:t));
+  setAudit(prev=>[...due.map(t=>({id:crypto.randomUUID(),action:`Applied transfer ${t.id} effective ${t.effectiveDate}`,date:new Date().toISOString(),user:'System'})),...prev].slice(0,200));
+ },[transfers,setTransfers,setEmployees,setAudit]);
  const [mobileNav,setMobileNav]=useState(false);const [panel,setPanel]=useState<string|null>(null);
  const [search,setSearch]=useState('');const searchRef=useRef<HTMLInputElement>(null);
  const [department,setDepartment]=useState('All departments');const [period,setPeriod]=useState('year');
@@ -62,7 +72,7 @@ function App() {
  {page==='leave'&&<LeavePage employees={employees} requests={requests} setRequests={handleLeaveUpdate} role={validRole} notify={notify} audit={log}/>}
  {page==='recruitment'&&<Recruitment candidates={candidates} setCandidates={next=>{if(canEditPeople(validRole))setCandidates(next);}} role={validRole} notify={notify} audit={log}/>}
  {page==='performance'&&<Performance employees={employees} notify={notify}/>}
- {page==='lifecycle'&&<Lifecycle employees={employees} documents={documents} setDocuments={setDocuments} transfers={transfers} setTransfers={setTransfers} onboarding={onboarding} setOnboarding={setOnboarding} offboarding={offboarding} setOffboarding={setOffboarding} notify={notify} log={log} onTransferApproved={(employeeId,toDepartment,toTitle)=>setEmployees(prev=>prev.map(e=>e.id===employeeId?{...e,department:toDepartment,title:toTitle}:e))}/>}
+ {page==='lifecycle'&&<Lifecycle employees={employees} documents={documents} setDocuments={setDocuments} transfers={transfers} setTransfers={setTransfers} onboarding={onboarding} setOnboarding={setOnboarding} offboarding={offboarding} setOffboarding={setOffboarding} notify={notify} log={log}/>}
  {page==='ai'&&validRole==='Admin'&&<Ai role={validRole} notify={notify} log={log}/>}
  {page==='reports'&&<Reports employees={employees} documents={documents} transfers={transfers} notify={notify} log={log}/>}
  {page==='compliance'&&validRole==='Admin'&&<Compliance notify={notify} log={log}/>}

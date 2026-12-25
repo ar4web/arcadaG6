@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Download, ShieldCheck, Users, DoorOpen, FileWarning, Wallet, CalendarDays } from 'lucide-react';
 import { Badge, CardHeader } from '../components/UI';
 import { departments, exportCsv, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
-import { documentStatus, gosi, sar, saudization, wpsSummary } from '../lib/ksa';
+import { documentStatus, gosi, nitaqatWeight, sar, saudization, workspaceToday, wpsSummary } from '../lib/ksa';
 
 interface Props {
   employees: Employee[];
@@ -12,10 +12,9 @@ interface Props {
   log: (s: string) => void;
 }
 
-const referenceDate = '2026-10-17';
-
 export default function Reports({ employees, documents, transfers, notify, log }: Props) {
   const [exported, setExported] = useState('');
+  const referenceDate = workspaceToday();
 
   const active = employees.filter(e => e.status !== 'Exited');
   const exited = employees.filter(e => e.status === 'Exited');
@@ -26,6 +25,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
   const leaveLiability = active.reduce((sum, e) => sum + e.leaveBalance * (e.salary || 0) / 30, 0);
   const avgTenure = active.length ? active.reduce((sum, e) => sum + (new Date(`${referenceDate}T12:00:00`).getTime() - new Date(`${e.startDate}T12:00:00`).getTime()) / 31557600000, 0) / active.length : 0;
   const wps = wpsSummary(employees);
+  const bankLabel = wps.bankCaptured ? `${wps.bankCaptured} of ${wps.employees}` : 'Not captured';
   const expiring = documents.filter(d => documentStatus(d.expiryDate, referenceDate).status !== 'Valid');
   const pendingTransfers = transfers.filter(t => t.status === 'Pending');
 
@@ -45,9 +45,8 @@ export default function Reports({ employees, documents, transfers, notify, log }
   const saudizationRows = departments.map(d => {
     const members = active.filter(e => e.department === d);
     const weighted = members.filter(e => e.nationality === 'Saudi').reduce((sum, e) => {
-      const wage = e.salary || 0;
-      const authenticatedEmployee = authenticated.has(e.id);
-      return sum + (!authenticatedEmployee ? 0 : wage >= 4000 ? 1 : wage >= 3000 ? 0.5 : 0);
+      const weight = nitaqatWeight(e.salary || 0, authenticated.has(e.id));
+      return sum + (weight === 'full' ? 1 : weight === 'half' ? 0.5 : 0);
     }, 0);
     return [d, members.length, Math.round(weighted * 10) / 10, members.length ? Math.round(weighted / members.length * 1000) / 10 : 0];
   });
@@ -98,7 +97,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
           </div>
         </div>
         <div className="table-scroll"><table><thead><tr><th>Department</th><th>People</th><th>Weighted</th><th>Rate</th></tr></thead><tbody>{saudizationRows.map(r => <tr key={r[0] as string}><td><strong>{r[0]}</strong></td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}%</td></tr>)}</tbody></table></div>
-        <div className="methodology"><ShieldCheck size={18}/><div><strong>Counting rule</strong><p>Prototype applies MHRSD Decision 61706: Qiwa-authenticated contract required; SAR 4,000+ = 1, SAR 3,000–3,999 = 0.5. Profession-level quotas are not modelled.</p></div></div>
+        <div className="methodology"><ShieldCheck size={18}/><div><strong>Counting rule</strong><p>Prototype applies MHRSD Decision 61706: Qiwa-authenticated contract required; SAR 4,000+ = 1, SAR 3,000–3,999 = 0.5. Profession-level quotas are not modelled. The prototype uses basic salary as the wage; the rule uses the GOSI-registered wage, which can include allowances. Confirm against GOSI records before relying on the rate.</p></div></div>
       </section>
 
       <section className="card compliance-card">
@@ -112,17 +111,18 @@ export default function Reports({ employees, documents, transfers, notify, log }
       </section>
 
       <section className="card compliance-card">
-        <CardHeader title="Payroll cost and WPS readiness" subtitle="Monthly basic payroll, employer GOSI and wage-protection file readiness." action={<button className="button secondary compact" onClick={() => download('payroll-cost', [['Metric', 'Value'], ['Monthly basic payroll (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Average tenure (years)', avgTenure.toFixed(1)], ['WPS records', wps.employees], ['Missing bank accounts', wps.missingBank]])}><Download size={14}/>CSV</button>}/>
+        <CardHeader title="Payroll cost and WPS readiness" subtitle="Monthly basic payroll, employer GOSI and wage-protection file readiness." action={<button className="button secondary compact" onClick={() => download('payroll-cost', [['Metric', 'Value'], ['Monthly basic payroll (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Average tenure (years)', avgTenure.toFixed(1)], ['WPS salary records', wps.employees], ['Bank details captured', wps.bankCaptured]])}><Download size={14}/>CSV</button>}/>
         <div className="result-panel">
           <span className="result-label">Monthly basic payroll</span>
           <strong className="result-value">{sar(payroll)}</strong>
           <div className="result-rows">
             <div><span>Employer GOSI estimate</span><strong>{sar(gosiEmployer)}</strong></div>
             <div><span>Average tenure</span><strong>{avgTenure.toFixed(1)} years</strong></div>
-            <div><span>WPS records / missing bank</span><strong>{wps.employees} / {wps.missingBank}</strong></div>
+            <div><span>WPS salary records</span><strong>{wps.employees}</strong></div>
+            <div><span>Bank details captured</span><strong>{bankLabel}</strong></div>
           </div>
         </div>
-        <p className="form-note">Employer GOSI uses the prototype rates: 10% Saudi, 2% Expat. Mudad submission itself requires an approved banking channel.</p>
+        <p className="form-note">Employer GOSI uses the prototype rates: 10% Saudi, 2% Expat. The workspace does not hold bank accounts yet, so WPS readiness cannot be confirmed. Mudad submission itself requires an approved banking channel.</p>
       </section>
 
       <section className="card compliance-card">

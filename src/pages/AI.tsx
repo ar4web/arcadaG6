@@ -41,7 +41,14 @@ export default function Ai({ role, notify, log }: Props) {
   const [draft, setDraft] = useState<AiConnection>(connection);
 
   const canConfigure = role === 'Admin';
-  const planned = connection.enabled && !connection.credential;
+  // "Configured" means a base URL and a vault reference exist. Data sharing is a separate switch.
+  const configured = Boolean(connection.baseUrl && connection.credentialRef);
+  const sharing = connection.dataSharing !== 'None — disabled';
+  const status = !configured
+    ? { tone: 'gray' as const, label: 'No connection' }
+    : sharing
+      ? { tone: 'green' as const, label: 'Reference saved · sharing enabled' }
+      : { tone: 'orange' as const, label: 'Reference saved · sharing off' };
 
   function openSetup(provider: AiProvider) {
     if (!canConfigure) { notify('Only workspace administrators can change AI connections.'); return; }
@@ -84,7 +91,7 @@ export default function Ai({ role, notify, log }: Props) {
         <p>Connect your own provider. Secrets stay in your vault; Arcada keeps the reference and the guardrails.</p>
       </div>
       <div className="page-actions">
-        <Badge tone={connection.enabled && !planned ? 'green' : planned ? 'orange' : 'gray'}>{connection.enabled && !planned ? 'Connection reference saved' : planned ? 'Incomplete reference' : 'No connection'}</Badge>
+        <Badge tone={status.tone}>{status.label}</Badge>
       </div>
     </div>
 
@@ -110,7 +117,7 @@ export default function Ai({ role, notify, log }: Props) {
         </div>
         <div className="modal-actions">
           <button className="button secondary" disabled={!canConfigure} onClick={() => openSetup(connection.provider)}>Edit connection</button>
-          <button className="button danger" disabled={!canConfigure || (!connection.enabled && !connection.credentialRef)} onClick={disconnect}>Remove connection</button>
+          <button className="button danger" disabled={!canConfigure || (!connection.baseUrl && !connection.credentialRef)} onClick={disconnect}>Remove connection</button>
         </div>
         {!canConfigure && <p className="form-note"><LockKeyhole size={13}/>Only administrators can change the AI connection.</p>}
       </section>
@@ -122,7 +129,7 @@ export default function Ai({ role, notify, log }: Props) {
 
       <section className="card compliance-card">
         <CardHeader title="Choose a provider" subtitle="Each provider is a separate opt-in connection with its own scopes." action={<button className="button secondary compact" onClick={() => openSetup(connection.provider === 'OpenAI' ? 'Anthropic' : 'OpenAI')}>New connection<Plug size={14}/></button>}/>
-        <div className="table-scroll"><table><thead><tr><th>Provider</th><th>Model</th><th>Transport</th><th>Status</th></tr></thead><tbody>{providers.map(p => <tr key={p.name}><td><strong>{p.name}</strong><small>{p.desc}</small></td><td>{p.model}</td><td>{p.transport}</td><td>{connection.provider === p.name && connection.enabled ? <Badge tone="green">Selected</Badge> : <button className="text-link" onClick={() => openSetup(p.name)}>Connect<X size={13}/></button>}</td></tr>)}</tbody></table></div>
+        <div className="table-scroll"><table><thead><tr><th>Provider</th><th>Model</th><th>Transport</th><th>Status</th></tr></thead><tbody>{providers.map(p => <tr key={p.name}><td><strong>{p.name}</strong><small>{p.desc}</small></td><td>{p.model}</td><td>{p.transport}</td><td>{connection.provider === p.name && configured ? <Badge tone="green">Selected</Badge> : <button className="text-link" onClick={() => openSetup(p.name)}>Connect<X size={13}/></button>}</td></tr>)}</tbody></table></div>
       </section>
 
       <section className="card compliance-card">
