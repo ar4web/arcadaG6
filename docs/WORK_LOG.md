@@ -112,3 +112,10 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Removed the unused `.tpl-fields` CSS and the stray indentation in the table markup.
 - Checked at 1440, 1024 and 390 px: no horizontal overflow, the header sits on one row, and the action buttons stay inside the card.
 - Build OK, lint OK.
+
+## Templates: heading alignment (proper fix)
+
+- Cause: `.card-heading` adds 21px side padding inside `.compliance-card`, which already pads 20px. Card titles sat about 21px in from the table and the search box.
+- Fix: `.compliance-card .card-heading{padding:0;margin-bottom:0}` in `src/index.css`. Titles, search, and table now share one left edge.
+- Measured at 1440, 1024 and 390 px: headings and table start at the same offset, no horizontal overflow, action buttons inside the card.
+- Build OK, unit 36/36.

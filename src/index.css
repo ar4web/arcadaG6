@@ -148,3 +148,7 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .tpl-inline::placeholder{color:#5b6b72;opacity:1}
 .tpl-inline:hover{background:#eef6f2}
 .tpl-inline:focus{outline:2px solid #1d7a56;outline-offset:1px;background:#f0f8f4;border-bottom-style:solid}
+
+/* Templates: card headings align with card content (compliance-card already pads 20px) */
+.compliance-card .card-heading{padding:0;margin-bottom:0}
+.tpl-actions .button{white-space:nowrap}
