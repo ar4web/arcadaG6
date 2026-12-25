@@ -1,7 +1,7 @@
 import { workingDaysBetween } from './ksa.ts';
 export type Role = 'Admin' | 'Manager' | 'Viewer' | 'Finance';
 export type Page = 'dashboard' | 'employees' | 'leave' | 'recruitment' | 'analytics' | 'performance' | 'compliance' | 'lifecycle' | 'reports' | 'templates' | 'ai' | 'payroll' | 'expenses' | 'invoicing' | 'settings' | 'help';
-export type Employee = { id: string; name: string; email: string; department: string; title: string; location: string; status: 'Active' | 'On leave' | 'Exited'; startDate: string; engagement: number; performance: number; leaveBalance: number; nationality: 'Saudi' | 'Expat'; salary: number; allowances: number; exitDate?: string; exitReason?: string };
+export type Employee = { id: string; name: string; email: string; department: string; title: string; location: string; status: 'Active' | 'On leave' | 'Exited'; startDate: string; engagement: number; performance: number; leaveBalance: number; nationality: 'Saudi' | 'Expat'; salary: number; allowances: number; exitDate?: string; exitReason?: string; bankIban?: string };
 export type EmployeeDocument = { id: string; employeeId: string; type: string; number: string; issueDate: string; expiryDate: string; qiwaAuthenticated: boolean };
 export type TransferRequest = { id: string; employeeId: string; fromDepartment: string; toDepartment: string; fromTitle: string; toTitle: string; effectiveDate: string; reason: string; status: 'Pending' | 'Approved' | 'Declined'; applied?: boolean };
 export type OnboardingProgress = Record<string, string[]>;

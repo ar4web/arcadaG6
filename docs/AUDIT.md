@@ -99,3 +99,12 @@ Notes: the search list still shows each template's English and Arabic names, bec
 |---|---|---|---|
 | M-01 | Storage | Finance store (`arcada-finance-v1`) and the workspace users list (`arcada-users-v1`) had no migration path, so an older saved shape would reset to the seed and drop the user's records. | **Fixed.** `src/lib/migrations.ts`: `financeMigration` keeps saved rows per section and fills fields added since; `usersMigration` does the same for users. Unit checks 37 and 38. |
 
+## Phase 2: reports, bank data and integration layer
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| P2-01 | Reports | No single compliance report for a monthly run. | **Fixed.** `src/lib/compliancePack.ts` builds an 8-section pack (summary, payroll and GOSI, EOSB, leave, Nitaqat, WPS bank readiness, document expiries, pending transfers). Reports > Compliance pack (HTML) downloads it, printable to PDF. Unit checks cover totals and HTML escaping. |
+| P2-02 | WPS | WPS readiness showed "Not captured" for every employee: the employee record had no bank field. | **Fixed.** Optional `bankIban` on the employee record, entered in the employee form and checked with the Saudi IBAN check (24 characters, mod-97). Reports reads it. |
+| P2-03 | Integrations | No connection layer; the Settings tab only planned connections locally. | **Built, not connected.** `src/lib/integrations.ts`: five connectors, credential names only, state from the server, and dry-run GOSI and WPS previews. `docs/INTEGRATIONS.md` explains how to connect. Live calls need credentials and API specs. |
+| P2-04 | Layout | The new Reports header button pushed the page 43px wider on phones (smoke caught it). | **Fixed.** Header actions wrap. No overflow at 390, 1024 or 1440 px. |
+

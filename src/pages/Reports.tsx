@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Download, ShieldCheck, Users, DoorOpen, FileWarning, Wallet, CalendarDays } from 'lucide-react';
 import { Badge, CardHeader } from '../components/UI';
+import { buildCompliancePack, packToHtml } from '../lib/compliancePack';
 import { departments, exportCsv, totalWage, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
 import { documentStatus, gosi, gosiTrackFor, nitaqatWeight, sar, saudization, workspaceToday, wpsSummary } from '../lib/ksa';
 
@@ -26,10 +27,22 @@ export default function Reports({ employees, documents, transfers, notify, log }
   const gosiEmployer = active.reduce((sum, e) => sum + gosi(e.salary || 0, e.nationality, gosiTrackFor(e.startDate)).employer, 0);
   const leaveLiability = active.reduce((sum, e) => sum + e.leaveBalance * (e.salary || 0) / 30, 0);
   const avgTenure = active.length ? active.reduce((sum, e) => sum + (new Date(`${referenceDate}T12:00:00`).getTime() - new Date(`${e.startDate}T12:00:00`).getTime()) / 31557600000, 0) / active.length : 0;
-  const wps = wpsSummary(paid);
+  const wps = wpsSummary(paid.map(e => ({ ...e, bankAccount: e.bankIban })));
   const bankLabel = wps.bankCaptured ? `${wps.bankCaptured} of ${wps.employees}` : 'Not captured';
   const expiring = documents.filter(d => documentStatus(d.expiryDate, referenceDate).status !== 'Valid');
   const pendingTransfers = transfers.filter(t => t.status === 'Pending');
+
+  function downloadPack() {
+    const pack = buildCompliancePack('Arcada workspace', employees, documents, transfers, referenceDate);
+    const url = URL.createObjectURL(new Blob([packToHtml(pack)], { type: 'text/html;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `arcada-compliance-pack-${referenceDate}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    log(`Downloaded compliance pack for ${referenceDate}`);
+    notify('Compliance pack downloaded. Open it in a browser and print to PDF.');
+  }
 
   function download(name: string, rows: (string | number)[][]) {
     exportCsv(`arcada-${name}.csv`, rows);
@@ -67,6 +80,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
         <p>Permission-aware reporting across workforce, nationalization, documents, leave and payroll cost.</p>
       </div>
       <div className="page-actions">
+        <button className="button primary" onClick={downloadPack}><Download size={15}/>Compliance pack (HTML)</button>
         <button className="button secondary" onClick={() => download('business-summary', [['Metric', 'Value'], ['Active employees', active.length], ['Saudization rate (%)', nitaqat.rate], ['Monthly payroll (basic + allowances) (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Leave liability (SAR)', Math.round(leaveLiability)], ['Documents expiring or expired', expiring.length], ['Pending transfer requests', pendingTransfers.length]])}><Download size={16}/>Export business summary</button>
       </div>
     </div>

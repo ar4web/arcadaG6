@@ -6,6 +6,8 @@ import { eosb, overtimePay, gosi, gosiTrackFor, hourlyRate, vat, nitaqatWeight, 
 import { templates, fields, fill as fillText, buildHtml, fieldsUsed } from '../src/lib/templates.ts';
 import { totalWage, migrateEmployees } from '../src/lib/data.ts';
 import { recordMigration } from '../src/lib/store.ts';
+import { buildCompliancePack, packToHtml } from '../src/lib/compliancePack.ts';
+import { gosiPreview, wpsPreview, connectors, connectorState } from '../src/lib/integrations.ts';
 import { financeMigration, usersMigration, seedUsers } from '../src/lib/migrations.ts';
 import { annualLeaveEntitlement, unusedLeavePayout, sickLeave, probation, workingHours, validSaudiIban } from '../src/lib/labour.ts';
 
@@ -230,6 +232,52 @@ check('Storage migration: users keep saved rows and gain new fields', () => {
   assert.equal(out[0].status, 'Active', 'missing field is filled from the seed example, not dropped');
   assert.equal(usersMigration('nope'), undefined);
   assert.equal(seedUsers.length, 3);
+});
+
+check('Compliance pack: totals match the calculation engine and HTML is escaped', () => {
+  const emps = [
+    { id: 'E1', name: 'Saudi <b>One</b>', nationality: 'Saudi', status: 'Active', startDate: '2020-01-01', salary: 12000, allowances: 0, leaveBalance: 30, bankIban: 'SA0380000000608010167519' },
+    { id: 'E2', name: 'Expat Two', nationality: 'Expat', status: 'Active', startDate: '2026-01-01', salary: 6000, allowances: 1000, leaveBalance: 10 },
+    { id: 'E3', name: 'Left Three', nationality: 'Saudi', status: 'Exited', startDate: '2018-01-01', salary: 9000, allowances: 0, leaveBalance: 0 },
+  ];
+  const docs = [{ id: 'D1', employeeId: 'E2', type: 'Iqama', number: '1', issueDate: '2025-01-01', expiryDate: '2026-12-01', qiwaAuthenticated: false }];
+  const pack = buildCompliancePack('Qimma <Test>', emps, docs, [], '2026-12-24');
+  assert.equal(pack.totals.headcount, 2, 'exited employee excluded');
+  assert.equal(pack.totals.payroll, 12000 + 7000);
+  assert.equal(pack.totals.wpsBankCaptured, 1);
+  assert.equal(pack.totals.leaveLiability, Math.round(0) + (30 * 12000) / 30 + (10 * 7000) / 30);
+  const expiries = pack.sections.find(x => x.title === 'Document expiries').rows;
+  assert.equal(expiries.length, 1, 'iqama expired before the reference date is listed');
+  const html = packToHtml(pack);
+  assert.ok(html.includes('Saudi &lt;b&gt;One&lt;/b&gt;'), 'employee name is escaped');
+  assert.ok(!html.includes('<b>One</b>'));
+  assert.ok(html.includes('Qimma &lt;Test&gt;'));
+});
+
+check('Dry-run previews: nothing is submitted; missing or invalid IBANs block the WPS run', () => {
+  const emps = [
+    { id: 'E1', name: 'Good', nationality: 'Saudi', status: 'Active', startDate: '2020-01-01', salary: 8000, allowances: 0, bankIban: 'SA0380000000608010167519' },
+    { id: 'E2', name: 'No bank', nationality: 'Expat', status: 'Active', startDate: '2021-01-01', salary: 5000, allowances: 0 },
+    { id: 'E3', name: 'Bad bank', nationality: 'Expat', status: 'Active', startDate: '2021-01-01', salary: 5000, allowances: 0, bankIban: 'SA0380000000608010167518' },
+  ];
+  const wps = wpsPreview(emps, '2026-12');
+  assert.equal(wps.submitted, false);
+  assert.equal(wps.rows.length, 3);
+  assert.equal(wps.blocking, 2);
+  assert.match(wps.rows[1].issues[0], /missing/);
+  assert.match(wps.rows[2].issues[0], /not a valid Saudi IBAN/);
+  const gosi = gosiPreview(emps, '2026-12');
+  assert.equal(gosi.submitted, false);
+  assert.equal(gosi.blocking, 0);
+});
+
+check('Connectors: five named connectors; only environment variable names, never values', () => {
+  assert.deepEqual(connectors.map(c => c.id), ['qiwa', 'gosi', 'mudad', 'muqeem', 'zatca']);
+  for (const c of connectors) {
+    for (const name of c.credentialEnv) assert.match(name, /^[A-Z][A-Z0-9_]*$/, `${c.id}: ${name} is a variable name`);
+  }
+  assert.equal(connectorState('qiwa'), 'not-configured');
+  assert.equal(connectorState('gosi', { gosi: 'live' }), 'live');
 });
 
 console.log(results.join('\n'));

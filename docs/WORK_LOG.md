@@ -161,3 +161,13 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Unit checks 36 to 38 (two new migration checks). Build OK, lint OK, smoke 50/50.
 - Phase 1 remaining (phases 2 and later): integrations (need credentials), report exports beyond the CSV downloads, counsel review, and the owner decisions on colour and the telemetry scripts.
 
+## Phase 2: reports, bank data, integration layer (P2-01 to P2-04)
+
+- Compliance pack: `src/lib/compliancePack.ts` (pure builder and printable HTML). Reports button downloads it. Browser check: 8 sections, no NaN or undefined.
+- Employee IBAN: optional `bankIban` on the record, validated on save. Reports WPS readiness now uses it.
+- Integration layer: `src/lib/integrations.ts` (five connectors, dry-run GOSI and WPS previews, `submitted: false`). Guide in `docs/INTEGRATIONS.md`.
+- Layout regression fixed: Reports header wraps on narrow screens (smoke caught it).
+- Verified: lint OK, unit 41/41, smoke 50/50, risks 27/27.
+- Not browser-tested: the IBAN field in the employee form (validation covered by unit checks on the same validator). Check it once in the browser.
+- Not built: the server proxy and live connector calls (need your credentials and API specs).
+

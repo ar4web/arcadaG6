@@ -155,3 +155,7 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 
 /* Sidebar promo: body text clears the leaf illustration (title already does) */
 .sidebar-promo p{padding-right:64px}
+
+/* Page header actions wrap on narrow screens instead of pushing the page wider */
+.page-actions{flex-wrap:wrap;justify-content:flex-end}
+.page-actions .button{white-space:nowrap}
