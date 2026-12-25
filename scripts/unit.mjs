@@ -6,6 +6,7 @@ import { eosb, overtimePay, gosi, gosiTrackFor, hourlyRate, vat, nitaqatWeight, 
 import { templates, fields, fill as fillText, buildHtml, fieldsUsed } from '../src/lib/templates.ts';
 import { totalWage, migrateEmployees } from '../src/lib/data.ts';
 import { recordMigration } from '../src/lib/store.ts';
+import { hashPassword, verifyPassword, validPassword, validEmail, createSessions, createLoginLimiter } from '../server/auth.mjs';
 import { buildCompliancePack, packToHtml } from '../src/lib/compliancePack.ts';
 import { gosiPreview, wpsPreview, connectors, connectorState } from '../src/lib/integrations.ts';
 import { financeMigration, usersMigration, seedUsers } from '../src/lib/migrations.ts';
@@ -278,6 +279,29 @@ check('Connectors: five named connectors; only environment variable names, never
   }
   assert.equal(connectorState('qiwa'), 'not-configured');
   assert.equal(connectorState('gosi', { gosi: 'live' }), 'live');
+});
+
+check('Sign-in: passwords are hashed, verified, and sessions and limits behave', () => {
+  const hash = hashPassword('correct-horse-99');
+  assert.match(hash, /^scrypt\$/);
+  assert.ok(!hash.includes('correct-horse-99'), 'plaintext is not stored');
+  assert.equal(verifyPassword('correct-horse-99', hash), true);
+  assert.equal(verifyPassword('correct-horse-98', hash), false);
+  assert.notEqual(hashPassword('same-password-1'), hashPassword('same-password-1'), 'salted');
+  assert.equal(validPassword('short'), false);
+  assert.equal(validPassword('long-enough-pass'), true);
+  assert.equal(validEmail('a@b.example'), true);
+  assert.equal(validEmail('not-an-email'), false);
+  const sessions = createSessions();
+  const token = sessions.create({ email: 'a@b.example', role: 'Admin', name: 'A' });
+  assert.equal(sessions.get(token).role, 'Admin');
+  sessions.drop(token);
+  assert.equal(sessions.get(token), null);
+  const limiter = createLoginLimiter(2, 60000);
+  assert.equal(limiter.allow('1.2.3.4'), true);
+  assert.equal(limiter.allow('1.2.3.4'), true);
+  assert.equal(limiter.allow('1.2.3.4'), false, 'third attempt in the window is refused');
+  assert.equal(limiter.allow('5.6.7.8'), true, 'limits are per address');
 });
 
 console.log(results.join('\n'));

@@ -1,0 +1,164 @@
+// Arcada server: serves the built app and a small API for sign-in and workspace storage.
+// Run: npm run build && npm start. First run needs ARCADA_ADMIN_EMAIL and ARCADA_ADMIN_PASSWORD.
+import http from 'node:http';
+import { readFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync, renameSync } from 'node:fs';
+import { join, extname, normalize, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ROLES, hashPassword, verifyPassword, validEmail, validPassword, createUserStore, createSessions, createLoginLimiter } from './auth.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '..');
+const dist = join(root, 'dist');
+const dataDir = process.env.ARCADA_DATA_DIR || join(root, 'data');
+const port = Number(process.env.PORT || 3000);
+const host = process.env.HOST || '0.0.0.0';
+const secureCookies = process.env.ARCADA_SECURE_COOKIES === '1';
+const STATE_FILE = join(dataDir, 'state.json');
+const KEY_PATTERN = /^arcada-[a-z0-9-]+-v1$/;
+const MAX_BODY = 1024 * 1024;
+const MAX_VALUE = 2 * 1024 * 1024;
+
+mkdirSync(dataDir, { recursive: true });
+const users = createUserStore(join(dataDir, 'users.json'));
+const sessions = createSessions();
+const limiter = createLoginLimiter();
+
+// First admin: created from environment variables once, never from a default password.
+if (users.count() === 0) {
+  const email = process.env.ARCADA_ADMIN_EMAIL;
+  const password = process.env.ARCADA_ADMIN_PASSWORD;
+  if (!validEmail(email) || !validPassword(password)) {
+    console.error('No users yet. Set ARCADA_ADMIN_EMAIL and ARCADA_ADMIN_PASSWORD (12+ characters) and start again.');
+    process.exit(1);
+  }
+  users.add({ email, name: process.env.ARCADA_ADMIN_NAME || 'Administrator', role: 'Admin', passwordHash: hashPassword(password) });
+  console.log(`Created the first admin account for ${email}.`);
+}
+
+const readState = () => (existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {});
+const writeState = state => {
+  const tmp = `${STATE_FILE}.tmp`;
+  writeFileSync(tmp, JSON.stringify(state));
+  renameSync(tmp, STATE_FILE);
+};
+
+function send(res, status, body, headers = {}) {
+  const payload = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  res.writeHead(status, { 'Content-Type': typeof body === 'object' && !Buffer.isBuffer(body) ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', ...headers });
+  res.end(payload);
+}
+
+function cookieValue(req, name) {
+  const found = String(req.headers.cookie || '').split(';').map(c => c.trim()).find(c => c.startsWith(`${name}=`));
+  return found ? decodeURIComponent(found.slice(name.length + 1)) : '';
+}
+
+function sessionFor(req) {
+  return sessions.get(cookieValue(req, 'arcada_session'));
+}
+
+function readJson(req, limit = MAX_BODY) {
+  return new Promise((resolveBody, reject) => {
+    if (!String(req.headers['content-type'] || '').includes('application/json')) return reject(Object.assign(new Error('Send JSON'), { status: 415 }));
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > limit) { reject(Object.assign(new Error('Too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolveBody(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { reject(Object.assign(new Error('Bad JSON'), { status: 400 })); } });
+    req.on('error', reject);
+  });
+}
+
+const cookieFlags = () => `HttpOnly; SameSite=Strict; Path=/${secureCookies ? '; Secure' : ''}`;
+
+async function api(req, res, url) {
+  const path = url.pathname;
+  const session = sessionFor(req);
+
+  if (path === '/api/session' && req.method === 'GET') {
+    return session ? send(res, 200, { user: { email: session.email, name: session.name, role: session.role } }) : send(res, 200, { user: null });
+  }
+
+  if (path === '/api/login' && req.method === 'POST') {
+    const ip = req.socket.remoteAddress || 'unknown';
+    if (!limiter.allow(ip)) return send(res, 429, { error: 'Too many attempts. Try again in 15 minutes.' });
+    const body = await readJson(req, 8 * 1024);
+    const user = typeof body.email === 'string' ? users.find(body.email.trim()) : undefined;
+    const ok = user && typeof body.password === 'string' && verifyPassword(body.password, user.passwordHash);
+    if (!ok) return send(res, 401, { error: 'Email or password is not correct.' });
+    limiter.reset(ip);
+    const token = sessions.create(user);
+    return send(res, 200, { user: { email: user.email, name: user.name, role: user.role } }, { 'Set-Cookie': `arcada_session=${encodeURIComponent(token)}; ${cookieFlags()}; Max-Age=28800` });
+  }
+
+  if (path === '/api/logout' && req.method === 'POST') {
+    sessions.drop(cookieValue(req, 'arcada_session'));
+    return send(res, 200, { ok: true }, { 'Set-Cookie': `arcada_session=; ${cookieFlags()}; Max-Age=0` });
+  }
+
+  if (!session) return send(res, 401, { error: 'Sign in first.' });
+
+  if (path === '/api/state' && req.method === 'GET') {
+    return send(res, 200, readState());
+  }
+
+  const stateMatch = path.match(/^\/api\/state\/([^/]+)$/);
+  if (stateMatch && req.method === 'PUT') {
+    const key = decodeURIComponent(stateMatch[1]);
+    if (!KEY_PATTERN.test(key)) return send(res, 400, { error: 'Unknown storage key.' });
+    if (session.role === 'Viewer') return send(res, 403, { error: 'Viewers can read but not change the workspace.' });
+    const body = await readJson(req, MAX_VALUE);
+    if (!('value' in body)) return send(res, 400, { error: 'Missing value.' });
+    const state = readState();
+    state[key] = body.value;
+    writeState(state);
+    return send(res, 200, { ok: true });
+  }
+
+  if (path === '/api/users' && req.method === 'GET') {
+    if (session.role !== 'Admin') return send(res, 403, { error: 'Admins only.' });
+    return send(res, 200, { users: users.list() });
+  }
+
+  if (path === '/api/users' && req.method === 'POST') {
+    if (session.role !== 'Admin') return send(res, 403, { error: 'Admins only.' });
+    const body = await readJson(req, 8 * 1024);
+    if (!validEmail(body.email) || !validPassword(body.password) || !ROLES.includes(body.role) || typeof body.name !== 'string' || !body.name.trim()) {
+      return send(res, 400, { error: 'Enter a name, a valid email, a role, and a password of 12+ characters.' });
+    }
+    try {
+      users.add({ email: body.email.trim(), name: body.name.trim().slice(0, 100), role: body.role, passwordHash: hashPassword(body.password) });
+    } catch {
+      return send(res, 409, { error: 'That email already has an account.' });
+    }
+    return send(res, 201, { ok: true });
+  }
+
+  return send(res, 404, { error: 'Not found.' });
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
+
+function serveStatic(req, res, url) {
+  if (!existsSync(dist)) return send(res, 503, 'Build the app first: npm run build', { 'Content-Type': 'text/plain' });
+  const safe = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
+  let file = join(dist, safe);
+  if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = join(dist, 'index.html');
+  const type = MIME[extname(file)] || 'application/octet-stream';
+  const headers = { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; script-src 'self' 'unsafe-inline'" };
+  res.writeHead(200, headers);
+  res.end(readFileSync(file));
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  try {
+    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
+    return serveStatic(req, res, url);
+  } catch (error) {
+    const status = error.status || 500;
+    if (status === 500) console.error(error);
+    return send(res, status, { error: status === 500 ? 'Something went wrong.' : error.message });
+  }
+});
+
+server.listen(port, host, () => console.log(`Arcada server on http://${host}:${port}`));

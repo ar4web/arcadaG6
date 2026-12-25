@@ -108,3 +108,14 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | P2-03 | Integrations | No connection layer; the Settings tab only planned connections locally. | **Built, not connected.** `src/lib/integrations.ts`: five connectors, credential names only, state from the server, and dry-run GOSI and WPS previews. `docs/INTEGRATIONS.md` explains how to connect. Live calls need credentials and API specs. |
 | P2-04 | Layout | The new Reports header button pushed the page 43px wider on phones (smoke caught it). | **Fixed.** Header actions wrap. No overflow at 390, 1024 or 1440 px. |
 
+## Phase 3a: backend and sign-in
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| B-01 | Access | No sign-in; anyone with the link could open and change the workspace. | **Fixed.** Email and password sign-in on the server; the app asks for sign-in before showing data. Local mode still works when no server is present (static preview). |
+| B-02 | Storage | Data lived only in each browser. | **Fixed.** The server holds the workspace; every save goes to it; sign-out clears the browser copy. Verified in the browser: UI change saved to the server, survived reload, cleared at sign-out. |
+| B-03 | Passwords | Not applicable before sign-in existed. | **Built correctly.** Salted scrypt hashes; no plain text stored (unit check). |
+| B-04 | Roles | Roles were display-only. | **Partly fixed.** The server enforces: Viewer cannot write; only Admin can list or add users. Per-page server rules are not built (see docs/BACKEND.md). |
+| B-05 | Abuse | No limit on sign-in attempts. | **Fixed.** 10 attempts per address per 15 minutes; JSON-only writes. |
+| B-06 | Known limits | No password reset or two-factor; last write wins; one workspace per server. | **Open.** Listed in docs/BACKEND.md. |
+

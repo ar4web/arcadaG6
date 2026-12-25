@@ -171,3 +171,13 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Not browser-tested: the IBAN field in the employee form (validation covered by unit checks on the same validator). Check it once in the browser.
 - Not built: the server proxy and live connector calls (need your credentials and API specs).
 
+## Phase 3a: backend and sign-in (B-01 to B-06)
+
+- `server/index.mjs` (HTTP server, API, static files) and `server/auth.mjs` (scrypt passwords, sessions, user store, rate limit). Node built-ins only.
+- Client: `src/lib/session.ts` (session check, sign-in, workspace load, queued saves), `src/pages/SignIn.tsx`, `src/Root.tsx` (sign-in gate; landing stays public). `store.ts` sends each save to the server when signed in.
+- curl checks: sign-in ok and wrong password refused; form posts refused (415); state needs sign-in (401); Viewer write refused (403); non-Admin user list refused (403); duplicate user (409); rate limit after 10 attempts (429); path traversal serves the app shell, not files; no plain-text passwords in users.json.
+- Browser end-to-end on the server: sign-in, wrong-password message, a Settings change saved to the server, survived reload, sign-out cleared the browser copy, landing public at #home. No page errors except the telemetry fetch.
+- Regression: lint OK, build OK, unit 42/42, smoke 50/50 (static, local mode), risks 27/27.
+- Added `data/` to `.gitignore`. Added `npm start`.
+- Next phases (not started): payroll run with payslips and bank file (phase 3b), Arabic interface with right-to-left layout (phase 3c).
+
