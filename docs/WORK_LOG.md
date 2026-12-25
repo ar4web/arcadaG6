@@ -198,3 +198,32 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Checks: build OK, lint OK, unit 42/42, smoke 50/50 (English).
 - Not started: Employees, Leave, and the remaining 12 pages, sign-in, and the landing page.
 
+## Phase 3c: Employees, Leave, Recruitment, Performance; all-page check
+
+- `src/pages/People.tsx`: about 80 new dictionary entries; 90 visible strings wrapped with `tr()` (labels, descriptions, tooltips, search and filter labels, buttons).
+- Settings and Help in the bottom sidebar are now translated.
+- Checks: build OK, lint OK, smoke 50/50, unit 42/42 (English).
+- All-page check in Arabic (1440 px, latin text runs left, horizontal overflow, page errors):
+
+| Page | Latin runs left | Overflow | Notes |
+|---|---|---|---|
+| Dashboard | 74 | 0 | descriptions, tooltips, sample data |
+| Employees | 69 | 0 | some buttons and descriptions in App.tsx and People.tsx |
+| Leave & attendance | 51 | 0 | page title and some text still English |
+| Recruitment | 66 | 0 | sample data and descriptions |
+| Analytics | 108 | 0 | long descriptions and chart labels |
+| Performance | 15 | 0 | nearly complete |
+| Lifecycle | 333 | 0 | largest page: onboarding, transfers, offboarding |
+| Reports & insights | 172 | 0 | |
+| Document templates | 62 | 0 | template content stays English by design (bilingual documents) |
+| AI connections | 94 | 0 | |
+| Compliance | 45 | 0 | calculator labels and statute text |
+| Payroll | 24 | 0 | |
+| Expenses | 27 | 0 | |
+| Invoicing | 27 | 0 | |
+| Settings | 27 | 0 | |
+| Help & resources | 14 | 0 | |
+
+- No page overflows in Arabic. No new page errors.
+- Not started: sign-in and the landing page. Remaining work is the long tail on the pages above.
+

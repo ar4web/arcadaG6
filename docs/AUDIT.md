@@ -127,4 +127,5 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | A-02 | Language | Page bodies, forms, sign-in, and the landing page are still English (about 800 strings across 15 files). | **Open.** Shell, navigation, page titles, and the top bar are translated (`src/lib/i18n.ts`). Remaining pages to follow. Mixed English text in right-to-left blocks puts punctuation at the wrong end until those pages are translated. |
 | A-03 | Language | Server error messages are English. | **Open.** Shown as returned by the server; translate with the page strings. |
 | A-04 | Language | Dashboard in Arabic: heading, tabs, card titles and department names are translated. 74 English runs remain (descriptions, tooltips, sample names and dates). | **In progress.** |
+| A-05 | Language | Employees, Leave, Recruitment and Performance: about 90 strings translated (People.tsx). Bottom-sidebar Settings and Help translated. All-page check: 16 pages, no overflow, no page errors; English text remains on every page (table in WORK_LOG). | **In progress.** Lifecycle (333 runs) and Reports (172) are the largest remaining. |
 
