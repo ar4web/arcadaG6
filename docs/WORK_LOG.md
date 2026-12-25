@@ -240,3 +240,8 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 - Latin text runs left after this round (mostly sample data: names, dates, department and document names, Qiwa/GOSI product names): Lifecycle 180, Reports 81, AI connections 29, Dashboard 97 (not in this round).
 - Known visual issue, open: the sidebar promo card ("Good people. Great possibilities.") shows its English punctuation on the wrong side in Arabic. Fix in the next round by isolating the English promo text with `dir="ltr"` or a translated copy.
 - Screenshots: `artifacts/visual-audit/arabic-lifecycle-desktop.png`, `arabic-reports-desktop.png`, `arabic-ai-desktop.png` (1440 px).
+
+## Sidebar promo card removed
+
+- Removed the "Good people. Great possibilities." promo card and its "Explore your workspace" button from the sidebar (`src/App.tsx`). The Arabic punctuation issue (A-07) no longer applies.
+- Checks: type check, lint, build, smoke 50/50, risks 27/27, unit 42/42.
