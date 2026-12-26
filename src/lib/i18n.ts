@@ -19,6 +19,11 @@ export function applyDocumentLanguage(lang: Lang) {
 }
 
 const ar: Record<string, string> = {
+  "Career growth": "النمو الوظيفي",
+  "Work-life balance": "التوازن بين العمل والحياة",
+  "Relocation": "الانتقال إلى مدينة أخرى",
+  "Role alignment": "توافق المهام مع الدور",
+  "Other": "أخرى",
   // Pages (navigation and titles)
   'Dashboard': 'لوحة المعلومات',
   'Employees': 'الموظفون',

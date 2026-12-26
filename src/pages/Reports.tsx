@@ -117,7 +117,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
         <div className="methodology"><ShieldCheck size={18}/><div><strong>{tr('Counting rule')}</strong><p>{tr('Prototype applies MHRSD Decision 61706: Qiwa-authenticated contract required; 4,000+ riyals a month = 1, 3,000–3,999 riyals = 0.5. Profession-level quotas are not modelled. The prototype uses basic salary as the wage; the rule uses the GOSI-registered wage, which can include allowances. Confirm against GOSI records before relying on the rate.')}</p></div></div>
       </section>
 
-      <section className="card compliance-card">
+      <section className="card compliance-card doc-card">
         <CardHeader title={tr('Document control')} subtitle={tr('Residency, permits and certificates nearing or past expiry.')} action={<button className="button secondary compact" onClick={() => download('document-register', [['Document', 'Employee', 'Type', 'Number', 'Expiry', 'Days left', 'Status', 'Qiwa'], ...documentRows])}><Download size={14}/>{tr('CSV')}</button>}/>
         <div className="mini-stats compact-stats">
           <div><span>{tr('Expiring soon')}<strong>{documents.filter(d => documentStatus(d.expiryDate, referenceDate).status === 'Expiring soon').length}</strong></span></div>
@@ -149,7 +149,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
 
       <section className="card compliance-card">
         <CardHeader title={tr('Exits and turnover reasons')} subtitle={tr('Everyone who left in the current cycle, with their reason.')} action={<button className="button secondary compact" onClick={() => download('exits-2026', [['Employee ID', 'Name', 'Department', 'Exit date', 'Reason', 'Nationality', 'Basic salary (SAR)'], ...exitRows])}><Download size={14}/>{tr('CSV')}</button>}/>
-        <div className="table-scroll"><table><thead><tr><th>{tr('Employee')}</th><th>{tr('Exit date')}</th><th>{tr('Reason')}</th><th>{tr('Nationality')}</th></tr></thead><tbody>{exited.map(e => <tr key={e.id}><td><strong>{e.name}</strong></td><td>{e.exitDate}</td><td>{e.exitReason}</td><td><Badge tone={e.nationality === 'Saudi' ? 'green' : 'gray'}>{tr(e.nationality)}</Badge></td></tr>)}</tbody></table></div>
+        <div className="table-scroll"><table><thead><tr><th>{tr('Employee')}</th><th>{tr('Exit date')}</th><th>{tr('Reason')}</th><th>{tr('Nationality')}</th></tr></thead><tbody>{exited.map(e => <tr key={e.id}><td><strong>{e.name}</strong></td><td>{e.exitDate}</td><td>{tr(e.exitReason ?? '')}</td><td><Badge tone={e.nationality === 'Saudi' ? 'green' : 'gray'}>{tr(e.nationality)}</Badge></td></tr>)}</tbody></table></div>
       </section>
     </div>
 

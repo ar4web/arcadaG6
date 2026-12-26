@@ -1,0 +1,123 @@
+/* Arcada theme layer. Loaded after index.css. Scoped to the app shell (.workspace-main)
+   so the landing page, sign-in and document templates keep their own styling. */
+
+:root {
+  --t-ink: #17302e;
+  --t-ink-2: #34504c;
+  --t-muted: #5a6f6c;
+  --t-line: #dce6e4;
+  --t-line-2: #e9f0ee;
+  --t-page: #f3f7f6;
+  --t-accent: #1d7a56;
+  --t-accent-2: #2a8f68;
+  --t-shadow-1: 0 1px 1px rgb(20 48 44 / .04), 0 1px 2px rgb(20 48 44 / .06);
+  --t-shadow-2: 0 1px 2px rgb(20 48 44 / .05), 0 10px 24px -14px rgb(20 48 44 / .28);
+  --t-shadow-3: 0 2px 4px rgb(20 48 44 / .06), 0 24px 48px -24px rgb(20 48 44 / .38);
+}
+
+/* Page and shell */
+.workspace-main {
+  background: linear-gradient(180deg, #f5f9f8 0%, var(--t-page) 360px);
+}
+.workspace-main .page-intro h1 { color: var(--t-ink); letter-spacing: -.02em; }
+.workspace-main .page-intro p { color: var(--t-muted); }
+.workspace-main .topbar {
+  box-shadow: 0 1px 0 var(--t-line), 0 6px 18px -14px rgb(20 48 44 / .3);
+}
+.workspace-main .sidebar, .sidebar {
+  box-shadow: inset -1px 0 0 var(--t-line);
+}
+
+/* Cards: layered depth, a crisp border, and a divider under the heading */
+.workspace-main .card {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfefd 100%);
+  border: 1px solid var(--t-line);
+  border-radius: 12px;
+  box-shadow: var(--t-shadow-2);
+}
+.workspace-main .card-heading {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--t-line-2);
+}
+.workspace-main .card-heading h3 { color: var(--t-ink); font-weight: 650; }
+.workspace-main .card-heading p { color: var(--t-muted); }
+
+/* Stat tiles and KPI cards get the same depth as cards */
+.workspace-main .mini-stats > div,
+.workspace-main .kpi {
+  background: linear-gradient(180deg, #ffffff 0%, #f9fcfb 100%);
+  border: 1px solid var(--t-line);
+  box-shadow: var(--t-shadow-2);
+  border-radius: 12px;
+}
+.workspace-main .mini-stats strong,
+.workspace-main .kpi-value { color: var(--t-ink); }
+
+/* Tables: tinted header, row rhythm, hover, and numbers that line up */
+.workspace-main table { border-collapse: separate; border-spacing: 0; }
+.workspace-main thead th {
+  background: linear-gradient(180deg, #f4f8f7 0%, #eaf2f0 100%);
+  color: #3a5a56;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  border-bottom: 1px solid #cfdeda;
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+.workspace-main tbody td {
+  border-bottom: 1px solid var(--t-line-2);
+  color: var(--t-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.workspace-main tbody tr:last-child td { border-bottom: 0; }
+.workspace-main tbody tr:nth-child(even) td { background: #fbfdfc; }
+.workspace-main tbody tr:hover td { background: #eff7f4; transition: background .15s; }
+.workspace-main .table-scroll {
+  border: 1px solid var(--t-line);
+  border-radius: 10px;
+  box-shadow: var(--t-shadow-1);
+  overflow: auto;
+  background: #fff;
+}
+
+/* Badges: pill shape, a hairline ring, and amber for pending */
+.workspace-main .badge {
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-weight: 550;
+  box-shadow: inset 0 0 0 1px rgb(20 48 44 / .08);
+}
+.workspace-main .badge.green { background: #e6f3ef; color: #1f6650; }
+.workspace-main .badge.orange { background: #fff3dc; color: #8a5a14; }
+.workspace-main .badge.gray { background: #eef2f1; color: #55625f; }
+.workspace-main .badge.red { background: #fdeceb; color: #9b2c2c; }
+
+/* Buttons: a lit primary and a raised secondary */
+.workspace-main .button.primary {
+  background: linear-gradient(180deg, var(--t-accent-2) 0%, var(--t-accent) 100%);
+  border-color: #17663f;
+  box-shadow: 0 1px 2px rgb(20 48 44 / .22), inset 0 1px 0 rgb(255 255 255 / .18);
+}
+.workspace-main .button.primary:hover { filter: brightness(1.05); }
+.workspace-main .button.secondary {
+  background: linear-gradient(180deg, #ffffff 0%, #f6faf9 100%);
+  box-shadow: var(--t-shadow-1);
+}
+.workspace-main .button:focus-visible,
+.workspace-main input:focus-visible,
+.workspace-main select:focus-visible,
+.workspace-main textarea:focus-visible {
+  outline: 2px solid #8fcdb3;
+  outline-offset: 1px;
+}
+
+/* Overlays */
+.modal, .popover { box-shadow: var(--t-shadow-3); }
+
+/* Reports: the document register needs the full width to show its status column */
+.reports-page .reports-grid > .doc-card { grid-column: 1 / -1; }
+.reports-page .doc-card .table-scroll td,
+.reports-page .doc-card .table-scroll th { white-space: nowrap; }
