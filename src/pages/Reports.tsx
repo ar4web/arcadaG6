@@ -3,7 +3,7 @@ import { Download, ShieldCheck, Users, DoorOpen, FileWarning, Wallet, CalendarDa
 import { Badge, CardHeader } from '../components/UI';
 import { buildCompliancePack, packToHtml } from '../lib/compliancePack';
 import { departments, exportCsv, totalWage, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
-import { documentStatus, gosi, gosiTrackFor, nitaqatWeight, sar, saudization, workspaceToday, wpsSummary } from '../lib/ksa';
+import { amount, documentStatus, gosi, gosiTrackFor, nitaqatWeight, saudization, workspaceToday, wpsSummary } from '../lib/ksa';
 import { t as tr } from '../lib/i18n';
 
 interface Props {
@@ -73,7 +73,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
 
   const documentRows = documents.map(d => { const status = documentStatus(d.expiryDate, referenceDate); const owner = employees.find(e => e.id === d.employeeId); return [d.id, owner?.name ?? 'Former employee', d.type, d.number, d.expiryDate, status.daysLeft, status.status, d.qiwaAuthenticated ? 'Authenticated' : 'Not authenticated']; });
 
-  return <>
+  return <div className="reports-page">
     <div className="page-intro">
       <div>
         <div className="eyebrow">{tr('COMPLETE INSIGHT, BUSINESS REPORTS')}</div>
@@ -89,8 +89,8 @@ export default function Reports({ employees, documents, transfers, notify, log }
     <div className="mini-stats">
       <div><Users size={20}/><span>{tr('Active headcount')}<strong>{active.length}</strong></span></div>
       <div><ShieldCheck size={20}/><span>{tr('Saudization rate')}<strong>{nitaqat.rate}%</strong></span></div>
-      <div><Wallet size={20}/><span>{tr('Monthly payroll (basic + allowances)')}<strong>{sar(payroll)}</strong></span></div>
-      <div><CalendarDays size={20}/><span>{tr('Leave liability')}<strong>{sar(leaveLiability)}</strong></span></div>
+      <div><Wallet size={20}/><span>{tr('Monthly payroll (basic + allowances)')}<strong>{amount(payroll)}</strong></span></div>
+      <div><CalendarDays size={20}/><span>{tr('Leave liability')}<strong>{amount(leaveLiability)}</strong></span></div>
       <div><FileWarning size={20}/><span>{tr('Document actions')}<strong>{expiring.length}</strong></span></div>
       <div><DoorOpen size={20}/><span>{tr('Exits in 2026')}<strong>{exited.length}</strong></span></div>
     </div>
@@ -102,7 +102,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
       </section>
 
       <section className="card compliance-card">
-        <CardHeader title={tr('Saudization / Nitaqat')} subtitle={tr('Weighted Saudi count against total headcount, per the 2026 counting rule.')} tip={tr('A Saudi employee counts only with a Qiwa-authenticated contract. SAR 4,000+ counts as one, SAR 3,000–3,999 as half.')}/>
+        <CardHeader title={tr('Saudization / Nitaqat')} subtitle={tr('Weighted Saudi count against total headcount, per the 2026 counting rule.')} tip={tr('A Saudi employee counts only with a Qiwa-authenticated contract. 4,000+ riyals a month counts as one, 3,000–3,999 riyals as half.')}/>
         <div className="result-panel">
           <span className="result-label">{tr('Establishment Saudization rate')}</span>
           <strong className="result-value">{nitaqat.rate}%</strong>
@@ -114,7 +114,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
           </div>
         </div>
         <div className="table-scroll"><table><thead><tr><th>{tr('Department')}</th><th>{tr('People')}</th><th>{tr('Weighted')}</th><th>{tr('Rate')}</th></tr></thead><tbody>{saudizationRows.map(r => <tr key={r[0] as string}><td><strong>{tr(r[0] as string)}</strong></td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}%</td></tr>)}</tbody></table></div>
-        <div className="methodology"><ShieldCheck size={18}/><div><strong>{tr('Counting rule')}</strong><p>{tr('Prototype applies MHRSD Decision 61706: Qiwa-authenticated contract required; SAR 4,000+ = 1, SAR 3,000–3,999 = 0.5. Profession-level quotas are not modelled. The prototype uses basic salary as the wage; the rule uses the GOSI-registered wage, which can include allowances. Confirm against GOSI records before relying on the rate.')}</p></div></div>
+        <div className="methodology"><ShieldCheck size={18}/><div><strong>{tr('Counting rule')}</strong><p>{tr('Prototype applies MHRSD Decision 61706: Qiwa-authenticated contract required; 4,000+ riyals a month = 1, 3,000–3,999 riyals = 0.5. Profession-level quotas are not modelled. The prototype uses basic salary as the wage; the rule uses the GOSI-registered wage, which can include allowances. Confirm against GOSI records before relying on the rate.')}</p></div></div>
       </section>
 
       <section className="card compliance-card">
@@ -131,20 +131,20 @@ export default function Reports({ employees, documents, transfers, notify, log }
         <CardHeader title={tr('Payroll cost and WPS readiness')} subtitle={tr('Monthly payroll (basic + allowances), employer GOSI and wage-protection file readiness.')} action={<button className="button secondary compact" onClick={() => download('payroll-cost', [['Metric', 'Value'], ['Monthly payroll (basic + allowances) (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Average tenure (years)', avgTenure.toFixed(1)], ['WPS salary records', wps.employees], ['Bank details captured', wps.bankCaptured]])}><Download size={14}/>{tr('CSV')}</button>}/>
         <div className="result-panel">
           <span className="result-label">{tr('Monthly payroll (basic + allowances)')}</span>
-          <strong className="result-value">{sar(payroll)}</strong>
+          <strong className="result-value">{amount(payroll)}</strong>
           <div className="result-rows">
-            <div><span>{tr('Employer GOSI estimate')}</span><strong>{sar(gosiEmployer)}</strong></div>
+            <div><span>{tr('Employer GOSI estimate')}</span><strong>{amount(gosiEmployer)}</strong></div>
             <div><span>{tr('Average tenure')}</span><strong>{avgTenure.toFixed(1)} years</strong></div>
             <div><span>{tr('WPS salary records')}</span><strong>{wps.employees}</strong></div>
             <div><span>{tr('Bank details captured')}</span><strong>{bankLabel}</strong></div>
           </div>
         </div>
-        <p className="form-note">{tr('Basic plus allowances is the wage used here. Employer GOSI uses the published rates: 11.75% for Saudis who contributed before 3 July 2024, 12.75% for newer entrants (1 Jul 2026 step), 2% for expats; contributory wage capped at SAR 45,000. The estimate uses basic salary only, so it understates the contributory wage where housing is paid. The workspace does not hold bank accounts yet, so WPS readiness cannot be confirmed. Mudad submission itself requires an approved banking channel.')}</p>
+        <p className="form-note">{tr('Basic plus allowances is the wage used here. Employer GOSI uses the published rates: 11.75% for Saudis who contributed before 3 July 2024, 12.75% for newer entrants (1 Jul 2026 step), 2% for expats; contributory wage capped at 45,000 riyals. The estimate uses basic salary only, so it understates the contributory wage where housing is paid. The workspace does not hold bank accounts yet, so WPS readiness cannot be confirmed. Mudad submission itself requires an approved banking channel.')}</p>
       </section>
 
       <section className="card compliance-card">
         <CardHeader title={tr('Leave liability')} subtitle={tr('Remaining annual leave valued at each employee\'s daily basic wage.')} action={<button className="button secondary compact" onClick={() => download('leave-liability', [['Employee ID', 'Name', 'Department', 'Remaining days', 'Estimated liability (SAR)'], ...leaveRows])}><Download size={14}/>{tr('CSV')}</button>}/>
-        <div className="table-scroll"><table><thead><tr><th>{tr('Employee')}</th><th>{tr('Department')}</th><th>{tr('Days')}</th><th>{tr('Liability')}</th></tr></thead><tbody>{leaveRows.slice(0, 10).map(r => <tr key={r[0] as string}><td><strong>{r[1]}</strong></td><td>{tr(String(r[2]))}</td><td>{r[3]}</td><td>{sar(Number(r[4]))}</td></tr>)}</tbody></table></div>
+        <div className="table-scroll"><table><thead><tr><th>{tr('Employee')}</th><th>{tr('Department')}</th><th>{tr('Days')}</th><th>{tr('Liability')}</th></tr></thead><tbody>{leaveRows.slice(0, 10).map(r => <tr key={r[0] as string}><td><strong>{r[1]}</strong></td><td>{tr(String(r[2]))}</td><td>{r[3]}</td><td>{amount(Number(r[4]))}</td></tr>)}</tbody></table></div>
       </section>
 
       <section className="card compliance-card">
@@ -154,5 +154,5 @@ export default function Reports({ employees, documents, transfers, notify, log }
     </div>
 
     {exported && <div className="export-note"><Download size={15}/>{tr('Last export:')} <strong>{exported}.csv</strong> {tr('— sample data only, no external transmission.')}</div>}
-  </>;
+  </div>;
 }

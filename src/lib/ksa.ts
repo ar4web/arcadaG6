@@ -141,6 +141,10 @@ export function tlvBase64(segments: Array<[number, string | number]>): string {
 const sarFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'SAR', maximumFractionDigits: 2 });
 export const sar = (value: number) => sarFormatter.format(Number.isFinite(value) ? value : 0);
 
+// Plain amounts for on-screen figures where the unit is already stated in the label.
+const amountFormatter = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const amount = (value: number) => amountFormatter.format(Number.isFinite(value) ? value : 0);
+
 // ---------------------------------------------------------------- documents
 
 export type DocumentStatus = 'Valid' | 'Expiring soon' | 'Expired';
