@@ -331,3 +331,13 @@ Scope: the three items left open in the register (B-06, A-03, V-07), plus the fi
 **Tests**: lint, typecheck, build, unit 51/51, smoke 50/50, risks 27/27, API 58/58, employee flow 14/14.
 
 **Open**: seed data (names, reasons, document types) is still English in Arabic mode. Visual review was done on Dashboard, Reports (both languages) and Employees; other pages were checked by the automated overflow and clipping audit only.
+
+
+## Audit and verification pass (2026-12-24)
+
+Full report: `docs/AUDIT_REPORT.md`.
+
+- Ran every suite on the current tree: lint 0 warnings, tsc, build, npm audit 0 (prod and dev), unit 51/51, API 59/59 (one new check), smoke 50/50, risks 27/27, employee browser 14/14, payroll browser 8/8 (rebuilt as `scripts/payroll.mjs`).
+- Visual audit of 16 pages at 1440 and 390 px in English and Arabic (`scripts/visual-audit.mjs`): no page overflow, no clipped text, no page errors.
+- Security probes against a live server: traversal is safe; unauthenticated requests get 401; malformed path now returns 400 instead of 500 (fixed); oversized and invalid bodies refused.
+- Open findings are listed in `docs/AUDIT_REPORT.md` section 3 (SAR on four pages, CSP `unsafe-inline`, Secure cookie default, proxy-aware rate limiting, GOSI overtime, WPS draft, legal review, Arabic copy).

@@ -261,7 +261,9 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 
 function serveStatic(req, res, url) {
   if (!existsSync(dist)) return send(res, 503, 'Build the app first: npm run build', { 'Content-Type': 'text/plain' });
-  const safe = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
+  let decoded;
+  try { decoded = decodeURIComponent(url.pathname); } catch { return send(res, 400, 'Bad request path.', { 'Content-Type': 'text/plain' }); }
+  const safe = normalize(decoded).replace(/^(\.\.[/\\])+/, '');
   let file = join(dist, safe);
   if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = join(dist, 'index.html');
   const type = MIME[extname(file)] || 'application/octet-stream';

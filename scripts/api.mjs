@@ -197,6 +197,9 @@ try {
   r = await call('GET', '/api/state', undefined, admin);
   check('arcada-payroll-runs-v1' in r.json, 'admin keeps full access to payroll data');
 
+  const malformed = await fetch(`${base}/%E0%A4%A`);
+  check(malformed.status === 400, 'malformed URL path returns 400, not 500');
+
   console.log(results.join('\n'));
   console.log(`\n${results.length} API checks passed.`);
 } catch (error) {
