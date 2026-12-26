@@ -319,3 +319,15 @@ Scope: the three items left open in the register (B-06, A-03, V-07), plus the fi
 **Tests run**: tsc, eslint, build, unit 51/51, API 58/58 (self-service and payroll write checks included), smoke 50/50, risks 27/27, employee browser flow 14/14 (new, `scripts/employee.mjs`). The payroll browser run from the earlier session was not re-run; its script had been removed and was not rebuilt.
 
 **Open**: the GOSI contributory wage still excludes overtime; this is a pre-go-live decision. Bank file layout is still a draft pending the user's WPS specification. Sign-in and Help copy are not yet translated to Arabic. Lint and tests were re-run after the final edits.
+
+## Reports polish and theme layer
+
+**Reports & insights**: removed the SAR code from on-screen figures (plain amounts), tiles lay out three per row on desktop, no clipped values at 1440 or 390 px. Document control now spans the full width, so status badges are no longer cut off. Exit reasons are translated to Arabic. Arabic and English pages checked for overflow and clipping.
+
+**Theme (`src/theme.css`, loaded after `index.css`, scoped to `.workspace-main`)**: one set of tokens; layered shadows and borders on cards, stat tiles and KPIs; divider under each card heading; tinted table headers, row rhythm and hover; pill badges with amber for pending; lit primary button and raised secondary; focus rings; deeper shadows on modals and popovers.
+
+**Audit**: 15 pages at 1440 and 390 px, in English and Arabic (temporary script, removed). No page-level overflow and no clipped text. Remaining horizontal scrolling is on wide tables on phones, by design.
+
+**Tests**: lint, typecheck, build, unit 51/51, smoke 50/50, risks 27/27, API 58/58, employee flow 14/14.
+
+**Open**: seed data (names, reasons, document types) is still English in Arabic mode. Visual review was done on Dashboard, Reports (both languages) and Employees; other pages were checked by the automated overflow and clipping audit only.
