@@ -5,7 +5,7 @@ const features = [
   { icon: Users, title: 'Employee directory', text: 'Profiles with nationality, basic wage, allowances, bank account and status. Changes are logged.' },
   { icon: CalendarDays, title: 'Leave and attendance', text: 'Annual leave entitlement of 21 days, rising to 30 after five years. Requests count Sunday–Thursday working days.' },
   { icon: Clock3, title: 'Working-hours checks', text: 'Daily and weekly ceilings, Ramadan reduction, break rules and Friday rest, with overtime above the weekly limit.' },
-  { icon: Landmark, title: 'Payroll and GOSI', text: 'GOSI employee and employer shares by track, the SAR 45,000 contributory cap, and a WPS bank-account check.' },
+  { icon: Landmark, title: 'Payroll and GOSI', text: 'GOSI employee and employer shares by track, the 45,000 riyals contributory cap, and a WPS bank-account check.' },
   { icon: Scale, title: 'End-of-service', text: 'Article 84 and Article 85 awards, unused-leave settlement and probation tracking within the 180-day cap.' },
   { icon: FileText, title: 'Bilingual documents', text: '24 Arabic and English templates for contracts, notices and HR letters, with signature and stamp blocks.' },
 ];

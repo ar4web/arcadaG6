@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CalendarDays, Check, Download, FileText, LockKeyhole, Wallet } from 'lucide-react';
-import { Badge, CardHeader, EmptyState } from '../components/UI';
+import { Badge, CardHeader, EmptyState, Toggle } from '../components/UI';
 import { exportCsv, newId, seedEmployees, migrateEmployees, type Employee, type Role } from '../lib/data';
 import { useStoredState } from '../lib/store';
 import { t } from '../lib/i18n';
@@ -12,9 +12,9 @@ const inputs: Array<[Field, string]> = [
   ['weekdayOtHours', 'Overtime, weekday hours'],
   ['restDayOtHours', 'Overtime, rest-day hours'],
   ['unpaidDays', 'Unpaid days'],
-  ['bonus', 'Bonus (SAR)'],
-  ['loanDeduction', 'Loan repayment (SAR)'],
-  ['otherDeduction', 'Other deductions (SAR)'],
+  ['bonus', 'Bonus (riyals)'],
+  ['loanDeduction', 'Loan repayment (riyals)'],
+  ['otherDeduction', 'Other deductions (riyals)'],
 ];
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
@@ -23,13 +23,15 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
   const [runs, setRuns] = useStoredState<PayrollRun[]>('arcada-payroll-runs-v1', []);
   const [employees] = useStoredState<Employee[]>('arcada-people-v1', seedEmployees, migrateEmployees);
   const [ramadanSetting] = useStoredState('arcada-ramadan-v1', false);
+  const [payrollSettings, setPayrollSettings] = useStoredState<{ gosiIncludesOvertime: boolean }>('arcada-payroll-settings-v1', { gosiIncludesOvertime: false });
+  const payrollOptions = { gosiIncludesOvertime: payrollSettings.gosiIncludesOvertime };
   const [selectedId, setSelectedId] = useState<string>('');
   const [month, setMonth] = useState(currentMonth());
   const [error, setError] = useState('');
 
   const canRun = role === 'Admin' || role === 'Finance';
   const selected = runs.find(r => r.id === selectedId) ?? runs[0];
-  const lines: Payslip[] = selected ? (selected.status === 'Draft' ? buildRun(employees, selected) : selected.snapshot ?? []) : [];
+  const lines: Payslip[] = selected ? (selected.status === 'Draft' ? buildRun(employees, selected, payrollOptions) : selected.snapshot ?? []) : [];
   const totals = runTotals(lines);
   const blockedLines = lines.filter(p => p.blocking.length > 0);
   const money = (v: number) => sar(v);
@@ -59,7 +61,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
 
   function approve() {
     if (!selected || selected.status !== 'Draft' || !canRun) return;
-    const current = buildRun(employees, selected);
+    const current = buildRun(employees, selected, payrollOptions);
     if (current.length === 0) { setError(t('There are no employees to pay in this run.')); return; }
     if (current.some(p => p.blocking.length > 0)) { setError(t('Fix the lines marked as blocking before you approve.')); return; }
     const approvedAt = new Date().toISOString();
@@ -102,6 +104,9 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
       <div className="form-grid" style={{ marginTop: 12 }}>
         <label className="form-label">{t('Pay month')}<input type="month" value={month} onChange={e => setMonth(e.target.value)} disabled={!canRun}/></label>
         <div><button className="button primary" onClick={createRun} disabled={!canRun}><CalendarDays size={15}/>{t('Start or open this month')}</button></div>
+      </div>
+      <div style={{ marginTop: 14 }}>
+        <Toggle label={t('Include overtime in the GOSI contributory wage')} description={t('Off by default. GOSI’s definition of wage decides this. Changes apply to draft runs only; approved runs keep the figures they were approved with.')} checked={payrollSettings.gosiIncludesOvertime} onChange={() => { if (canRun) setPayrollSettings({ gosiIncludesOvertime: !payrollSettings.gosiIncludesOvertime }); }}/>
       </div>
       {error && <p className="signin-error" role="alert">{error}</p>}
       {!canRun && <p className="form-note"><LockKeyhole size={14}/> {t('Only Admins and Finance can run payroll.')}</p>}

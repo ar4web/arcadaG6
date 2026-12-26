@@ -328,6 +328,22 @@ check('Payroll overtime: rest-day 6 h at SAR 12,000 = SAR 450 (Art. 107); Ramada
   assert.equal(computePayslip(baseEmp, { restDayOtHours: 6 }, false, '2026-10').restDayOt, 450);
   assert.equal(computePayslip(baseEmp, { restDayOtHours: 6 }, true, '2026-10').restDayOt, 600);
 });
+check('Payroll GOSI wage: overtime is excluded by default', () => {
+  const p = computePayslip(baseEmp, { restDayOtHours: 6 }, false, '2026-10');
+  assert.equal(p.gosiWage, 12000);
+  assert.equal(p.gosiEmployee, 1170);
+});
+check('Payroll GOSI wage: overtime is included when the employer chooses it', () => {
+  const p = computePayslip(baseEmp, { restDayOtHours: 6 }, false, '2026-10', { gosiIncludesOvertime: true });
+  assert.equal(p.gosiWage, 12450);
+  assert.equal(p.gosiEmployee, Math.round(12450 * 0.0975 * 100) / 100);
+  assert.equal(p.net, Math.round((p.gross - p.gosiEmployee) * 100) / 100);
+});
+check('Payroll GOSI wage: the 45,000 cap still applies when overtime is included', () => {
+  const p = computePayslip({ ...baseEmp, salary: 44000, allowances: 0 }, { restDayOtHours: 40 }, false, '2026-10', { gosiIncludesOvertime: true });
+  assert.equal(p.gosiWage > 45000, true);
+  assert.equal(p.gosiEmployee, Math.round(45000 * 0.0975 * 100) / 100);
+});
 check('Payroll unpaid days: one thirtieth of the wage per day', () => {
   const p = computePayslip(baseEmp, { unpaidDays: 2 }, false, '2026-10');
   assert.equal(p.unpaidDeduction, 800);

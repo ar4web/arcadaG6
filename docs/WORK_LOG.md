@@ -341,3 +341,22 @@ Full report: `docs/AUDIT_REPORT.md`.
 - Visual audit of 16 pages at 1440 and 390 px in English and Arabic (`scripts/visual-audit.mjs`): no page overflow, no clipped text, no page errors.
 - Security probes against a live server: traversal is safe; unauthenticated requests get 401; malformed path now returns 400 instead of 500 (fixed); oversized and invalid bodies refused.
 - Open findings are listed in `docs/AUDIT_REPORT.md` section 3 (SAR on four pages, CSP `unsafe-inline`, Secure cookie default, proxy-aware rate limiting, GOSI overtime, WPS draft, legal review, Arabic copy).
+
+
+## SAR removal, element picker, CSP, GOSI overtime setting (2026-12-24)
+
+**Currency code removed everywhere**: money is shown as plain amounts (`sar()` in `src/lib/ksa.ts`), unit labels say "riyals", and Arabic keys and values follow. CSV export headers keep "(SAR)" by design. Only `BANK_FILE_HEADER` in `src/lib/payroll.ts` still says SAR, pending the WPS layout.
+
+**Element picker removed**: the inline `data-element-picker` script was deleted from `index.html`. The built page has one module script.
+
+**CSP tightened** (`server/index.mjs`): `script-src 'self'`; `font-src 'self' data:` added so the embedded fonts still load. `style-src` keeps `'unsafe-inline'` (still open). Checked on the live server: 0 CSP violations and 0 page errors on dashboard, compliance, payroll and reports.
+
+**GOSI overtime setting**: `computePayslip` and `buildRun` take `PayrollOptions { gosiIncludesOvertime }`, default false (unchanged until chosen). Stored in `arcada-payroll-settings-v1`, shown as a toggle on Payroll. Only Admin and Finance can change it (`PAYROLL_KEYS` in `server/access.mjs`). Two Arabic keys added. The user decides the value.
+
+**Tests added**: three GOSI-wage checks in `scripts/unit.mjs` (54 total); manager-denied PUT check in `scripts/api.mjs` (60 total).
+
+**Smoke fix**: browser expectations were `'SAR 50.00'` style; now they match the bare amount exactly (6 checks in `scripts/smoke.mjs`).
+
+**Tests run**: lint 0; tsc OK; build OK; unit 54/54; API 60/60; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit 32 page-viewport checks in both directions with no overflow, clipping, SAR text or page errors.
+
+**Open**: CSP `'unsafe-inline'` for styles; AI page desktop table scroller; sign-out button covering rows on phones; bank file (WPS) layout awaiting the user's letter; GOSI overtime value awaiting the user's choice; the user has not yet confirmed the colour theme.

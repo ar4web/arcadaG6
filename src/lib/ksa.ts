@@ -138,12 +138,13 @@ export function tlvBase64(segments: Array<[number, string | number]>): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-const sarFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'SAR', maximumFractionDigits: 2 });
-export const sar = (value: number) => sarFormatter.format(Number.isFinite(value) ? value : 0);
-
 // Plain amounts for on-screen figures where the unit is already stated in the label.
 const amountFormatter = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const amount = (value: number) => amountFormatter.format(Number.isFinite(value) ? value : 0);
+
+// Money on screen: two decimals, no currency code. Unit words live in the labels ("riyals").
+export const sar = (value: number) => amount(value);
+
 
 // ---------------------------------------------------------------- documents
 
@@ -166,7 +167,7 @@ export type NitaqatWeight = 'full' | 'half' | 'none';
 /**
  * Nitaqat counting weight for a Saudi employee (MHRSD Decision 61706, 2026):
  * a documented/authenticated Qiwa contract is a precondition; the GOSI-registered
- * monthly wage then sets the weight — SAR 4,000+ counts as one, SAR 3,000–3,999 as half.
+ * monthly wage then sets the weight — 4,000+ riyals counts as one, 3,000–3,999 riyals as half.
  * The prototype passes basic salary as the wage. The GOSI-registered wage may include
  * allowances, so the result can under-count and must be confirmed against GOSI records.
  */

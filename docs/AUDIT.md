@@ -140,3 +140,15 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | S-03 | Settings | In server mode, Settings "User management" added local demo records that could not sign in. | Medium | **Fixed** — with the server, the tab is "Accounts" and manages real sign-in accounts (password, two-step, admin reset). The local demo list is kept only for the static preview. || F-01 | Payroll | The Payroll page was a list with fixed totals (EUR), not a calculation; no payslips and no bank file. | High | **Fixed** — monthly run in `src/pages/Payroll.tsx` with calculations in `src/lib/payroll.ts`: overtime (Article 107), unpaid days, bonus, loan and other deductions, GOSI by start-date track, approval that locks the figures, bank file (draft layout), printable payslips. Blocking lines for missing or invalid IBAN and negative net pay. Bank layout still needs confirming with the bank and Mudad. |
 | F-02 | Finance | Expenses and Invoicing were in EUR. | Medium | **Fixed** — SAR throughout. |
 | A-02 | Arabic | Remaining English after this pass: sidebar workspace labels ("People workspace", "Workspace admin · Demo"), data values (names, IDs, file names), the brand "arcada", and the source-file path in Compliance. | Low | **Mostly fixed** — Payroll, Expenses, Invoicing, Settings, Help, Compliance, Labour rules, Templates text, landing page and sign-in translated. Sidebar workspace labels remain. |
+
+## Round: SAR removal, CSP, GOSI overtime (2026-12-24)
+
+| ID | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| U-01 | Currency | "SAR" code shown on money values across pages, exports on screen and i18n. | Medium | **Fixed** — removed everywhere on screen; CSV headers keep "(SAR)" by design. Bank file header still says SAR until the WPS layout is supplied. |
+| U-02 | Security | Inline `data-element-picker` script in `index.html`; CSP allowed inline scripts. | Medium | **Fixed** — script removed; CSP `script-src 'self'`. Verified: 0 violations on the live server. |
+| U-03 | Security | CSP `style-src` still allows `'unsafe-inline'`. | Low | **Open**. |
+| U-04 | Regression | Tightened CSP blocked the embedded `data:` fonts. | Medium | **Fixed** in this round — `font-src 'self' data:` added. |
+| U-05 | Payroll | GOSI contributory wage excluded overtime with no choice for the user. | High (decision) | **Fixed** — user-selectable setting, default unchanged until chosen; Admin and Finance only. |
+| U-06 | Tests | Smoke expected "SAR …" text, now stale. | Low | **Fixed** — expectations updated to bare amounts. |
+| U-07 | UI | AI page desktop table scroller; sign-out covers last rows on phones. | Low | **Open**. |

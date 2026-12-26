@@ -25,7 +25,7 @@ const seedEmployeeById = new Map<string, Employee>();
 /**
  * Upgrade employee rows saved before nationality and salary existed. Rows that match a seed
  * record take the seed values for missing fields. Other rows get conservative defaults
- * (Expat, SAR 0), so they are never counted as Saudi and no salary is invented. Returns
+ * (Expat, 0 riyals), so they are never counted as Saudi and no salary is invented. Returns
  * undefined when nothing usable is stored, so the caller falls back to the seed data.
  */
 export function migrateEmployees(raw: unknown): Employee[] | undefined {

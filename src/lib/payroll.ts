@@ -81,7 +81,10 @@ export function cleanAdjustments(raw: Partial<Adjustments> | undefined): Adjustm
 /** Who is paid in a run: everyone not exited (on-leave staff stay on payroll). */
 export const payrollEmployees = (employees: Employee[]) => employees.filter(e => e.status !== 'Exited');
 
-export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | undefined, ramadan: boolean, month: string): Payslip {
+/** Employer choice: whether overtime counts towards the GOSI contributory wage. Default: no. */
+export type PayrollOptions = { gosiIncludesOvertime?: boolean };
+
+export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | undefined, ramadan: boolean, month: string, options: PayrollOptions = {}): Payslip {
   const adj = cleanAdjustments(adjRaw);
   const basic = money(nonNegative(emp.salary));
   const allowances = money(nonNegative(emp.allowances));
@@ -92,10 +95,11 @@ export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | und
   // Unpaid absence: one thirtieth of the monthly wage per day.
   const unpaidDeduction = money((wage / 30) * adj.unpaidDays);
   const gross = money(wage + overtime + adj.bonus - unpaidDeduction);
-  // Contributory wage in this build: basic plus allowances. Overtime is not included. The GOSI
-  // definition of wage should be confirmed against the employee's contract before go-live.
+  // Contributory wage: basic plus allowances, plus overtime only when the employer has chosen that
+  // in the payroll settings. The GOSI definition of wage should be confirmed before go-live.
   const track = gosiTrackFor(emp.startDate);
-  const g = gosi(wage, emp.nationality, track);
+  const gosiBase = options.gosiIncludesOvertime ? wage + overtime : wage;
+  const g = gosi(gosiBase, emp.nationality, track);
   const gosiEmployee = money(g.employee);
   const loan = money(adj.loanDeduction);
   const other = money(adj.otherDeduction);
@@ -115,13 +119,13 @@ export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | und
     employeeId: emp.id, name: emp.name, nationality: emp.nationality, iban, month,
     basic, allowances, weekdayOt: money(weekday.pay), restDayOt: money(restDay.pay), overtime,
     bonus: money(adj.bonus), unpaidDays: adj.unpaidDays, unpaidDeduction, gross,
-    gosiWage: money(wage), gosiTrack: track, gosiEmployee, gosiEmployer: money(g.employer),
+    gosiWage: money(gosiBase), gosiTrack: track, gosiEmployee, gosiEmployer: money(g.employer),
     loan, other, totalDeductions, net, blocking, warnings,
   };
 }
 
-export function buildRun(employees: Employee[], run: Pick<PayrollRun, 'month' | 'ramadan' | 'adjustments'>): Payslip[] {
-  return payrollEmployees(employees).map(e => computePayslip(e, run.adjustments[e.id], run.ramadan, run.month));
+export function buildRun(employees: Employee[], run: Pick<PayrollRun, 'month' | 'ramadan' | 'adjustments'>, options: PayrollOptions = {}): Payslip[] {
+  return payrollEmployees(employees).map(e => computePayslip(e, run.adjustments[e.id], run.ramadan, run.month, options));
 }
 
 export function runTotals(lines: Payslip[]) {
@@ -177,7 +181,7 @@ export function payslipsHtml(run: Pick<PayrollRun, 'month'>, lines: Payslip[], c
       .map(([en, ar, key]) => `<tr><td>${esc(en)}</td><td class="num">${(p[key] as number).toFixed(2)}</td><td dir="rtl">${esc(ar)}</td></tr>`)
       .join('');
     return `<section class="slip"><header><h1>${esc(company)} — Payslip ${esc(run.month)}</h1><p>${esc(p.name)} · ${esc(p.employeeId)} · ${esc(p.nationality)} · GOSI ${esc(p.gosiTrack)}</p></header>
-<table><thead><tr><th>Item</th><th>Amount (SAR)</th><th dir="rtl">البند</th></tr></thead><tbody>${rows}</tbody></table>
+<table><thead><tr><th>Item</th><th>Amount (riyals)</th><th dir="rtl">البند</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="foot">Paid to IBAN ${esc(p.iban || 'not set')} on ${esc(payDate(run.month))}.</p></section>`;
   }).join('\n');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Payslips ${esc(run.month)}</title>

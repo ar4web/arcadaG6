@@ -50,7 +50,7 @@ export default function LabourRules() {
       <section className="card compliance-card">
         <CardHeader title={tr('Annual leave and final settlement')} subtitle={tr('Articles 109–111.')} tip="At least 21 days a year; 30 days once the worker has completed 5 continuous years. Unused leave is paid on the last wage when employment ends." />
         <label className="form-label">{tr('Years of continuous service')}<input type="number" min="0" step="0.5" value={years} onChange={ev => setYears(ev.target.value)} aria-label={tr('Years of continuous service')}/></label>
-        <label className="form-label">Monthly wage (SAR)<input type="number" min="0" step="100" value={wage} onChange={ev => setWage(ev.target.value)} aria-label={tr('Monthly wage for leave')}/></label>
+        <label className="form-label">Monthly wage (riyals)<input type="number" min="0" step="100" value={wage} onChange={ev => setWage(ev.target.value)} aria-label={tr('Monthly wage for leave')}/></label>
         <label className="form-label">{tr('Unused leave days at exit')}<input type="number" min="0" step="1" value={unused} onChange={ev => setUnused(ev.target.value)} aria-label={tr('Unused leave days')}/></label>
         <div className="result-panel">
           <span className="result-label">{tr('Annual entitlement')}</span>

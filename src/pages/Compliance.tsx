@@ -81,10 +81,10 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
       <div className="compliance-grid">
         <section className="card compliance-card">
           <CardHeader title={tr('Overtime calculator')} subtitle={tr('Saudi Labour Law premium rules, applied to a sample basic salary.')} tip="Article 107: each overtime hour is the hourly wage (basic plus wage-forming allowances) plus 50% of the basic hourly wage. Rest-day and holiday hours are overtime at this same statutory rate; any higher rate is company policy."/>
-          <label className="form-label">Basic salary (SAR per month)<input type="number" min="0" step="100" value={basic} onChange={ev => setBasic(ev.target.value)} aria-label={tr('Basic salary in SAR')}/></label>
+          <label className="form-label">Basic salary (riyals per month)<input type="number" min="0" step="100" value={basic} onChange={ev => setBasic(ev.target.value)} aria-label={tr('Basic salary in riyals')}/></label>
           <div className="form-grid">
             <label className="form-label">{tr('Overtime hours')}<input type="number" min="0" step="0.5" value={otHours} onChange={ev => setOtHours(ev.target.value)} aria-label={tr('Overtime hours')}/></label>
-            <label className="form-label">Monthly allowances in the wage (SAR)<input type="number" min="0" step="100" value={allowances} onChange={ev => setAllowances(ev.target.value)} aria-label={tr('Wage-forming allowances in SAR')}/></label>
+            <label className="form-label">Monthly allowances in the wage (riyals)<input type="number" min="0" step="100" value={allowances} onChange={ev => setAllowances(ev.target.value)} aria-label={tr('Wage-forming allowances in riyals')}/></label>
           <label className="form-label">{tr('Overtime day')}<select value={otDay} onChange={ev => setOtDay(ev.target.value as OvertimeDay)} aria-label={tr('Overtime day type')}><option value="weekday">{tr('Working day')}</option><option value="rest-day">{tr('Rest day / public holiday (same statutory rate)')}</option></select></label>
           </div>
           <Toggle label={tr('Ramadan working-hour mode')} description="Reduces the paid working day from 8 to 6 hours for the calculation." checked={ramadan} onChange={() => { const next = !ramadan; setRamadan(next); log(`Ramadan working-hour mode ${next ? 'enabled' : 'disabled'}`); notify(next ? 'Ramadan mode enabled. Paid day is now 6 hours.' : 'Ramadan mode disabled. Paid day is now 8 hours.'); }}/>
@@ -115,11 +115,11 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
     {tab === 'GOSI & EOSB' && <>
       <div className="compliance-grid">
         <section className="card compliance-card">
-          <CardHeader title={tr('GOSI contributions')} subtitle={tr('Social insurance on the contributory wage base, by nationality.')} tip="Saudi contributors before 3 July 2024: 9.75% employee and 11.75% employer (pension, SANED and hazards). New entrants from 1 July 2026: 10.75% and 12.75%. Expat: 0% employee and 2% employer (hazards only). Contributory wage is capped at SAR 45,000."/>
+          <CardHeader title={tr('GOSI contributions')} subtitle={tr('Social insurance on the contributory wage base, by nationality.')} tip="Saudi contributors before 3 July 2024: 9.75% employee and 11.75% employer (pension, SANED and hazards). New entrants from 1 July 2026: 10.75% and 12.75%. Expat: 0% employee and 2% employer (hazards only). Contributory wage is capped at 45,000. riyals"/>
           <div className="form-grid">
             <label className="form-label">{tr('Nationality')}<select value={nationality} onChange={ev => { setNationality(ev.target.value as Nationality); log(`GOSI nationality set to ${ev.target.value}`); }} aria-label={tr('Employee nationality')}><option value="Saudi">{tr('Saudi')}</option><option value="Expat">{tr('Expat')}</option></select></label>
             <label className="form-label">{tr('Saudi contributor track')}<select value={gosiTrack} disabled={nationality !== 'Saudi'} onChange={ev => { setGosiTrack(ev.target.value as GosiTrack); log(`GOSI track set to ${ev.target.value}`); }} aria-label={tr('Saudi contributor track')}><option value="legacy">{tr('Contributed before 3 July 2024')}</option><option value="new-2026">{tr('New entrant, 1 Jul 2026 – 30 Jun 2027')}</option></select></label>
-            <label className="form-label">Contributory wage (SAR)<input type="number" min="0" step="100" value={wageBase} onChange={ev => setWageBase(ev.target.value)} aria-label={tr('Contributory wage in SAR')}/></label>
+            <label className="form-label">Contributory wage (riyals)<input type="number" min="0" step="100" value={wageBase} onChange={ev => setWageBase(ev.target.value)} aria-label={tr('Contributory wage in riyals')}/></label>
           </div>
           <div className="result-panel">
             <span className="result-label">{tr('Monthly contributions')}</span>
@@ -127,7 +127,7 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
             <div className="result-rows">
               <div><span>Employee — {(g.employeeRate * 100).toFixed(0)}%</span><strong>{sar(g.employee)}</strong></div>
               <div><span>Employer — {(g.employerRate * 100).toFixed(0)}%</span><strong>{sar(g.employer)}</strong></div>
-              <div><span>Wage base{g.capped ? ' (capped at SAR 45,000)' : ''}</span><strong>{sar(g.base)}</strong></div>
+              <div><span>Wage base{g.capped ? ' (capped at 45,000 riyals)' : ''}</span><strong>{sar(g.base)}</strong></div>
             </div>
           </div>
         </section>
@@ -136,7 +136,7 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
           <CardHeader title="End-of-service award (EOSB)" subtitle={tr('Article 84/85 path with the statutory termination modifier.')} tip="Article 84: half a month per year for the first five years, then one month per year. Article 85 resignations: nothing under 2 years; one third for 2 to 5 years; two thirds for over 5 to under 10 years; the full award from 10 years."/>
           <label className="form-label">{tr('Years of service')}<input type="number" min="0" step="0.5" value={years} onChange={ev => setYears(ev.target.value)} aria-label={tr('Years of service')}/></label>
           <div className="form-grid">
-            <label className="form-label">Basic wage (SAR)<input type="number" min="0" step="100" value={eosbWage} onChange={ev => setEosbWage(ev.target.value)} aria-label={tr('Basic wage in SAR')}/></label>
+            <label className="form-label">Basic wage (riyals)<input type="number" min="0" step="100" value={eosbWage} onChange={ev => setEosbWage(ev.target.value)} aria-label={tr('Basic wage in riyals')}/></label>
             <label className="form-label">{tr('Termination path')}<select value={eosbPath} onChange={ev => setEosbPath(ev.target.value as EosbPath)} aria-label={tr('Termination path')}><option value="article84">{tr('Article 84 — employer termination')}</option><option value="article85">{tr('Article 85 — employee resignation')}</option><option value="none">{tr('Notice period not satisfied')}</option></select></label>
           </div>
           <div className="result-panel">
@@ -158,7 +158,7 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
         <section className="card compliance-card">
           <CardHeader title="Invoice tax (VAT)" subtitle={tr('15% VAT on a net amount, with Saudi VAT-number validation.')} tip={tr('Taxable supplies use 15% VAT. Government-fee exemption categories carry zero VAT and do not require a vendor VAT number.')}/>
           <div className="form-grid">
-            <label className="form-label">Net amount (SAR)<input type="number" min="0" step="0.01" value={net} onChange={ev => setNet(ev.target.value)} aria-label={tr('Net amount in SAR')}/></label>
+            <label className="form-label">Net amount (riyals)<input type="number" min="0" step="0.01" value={net} onChange={ev => setNet(ev.target.value)} aria-label={tr('Net amount in riyals')}/></label>
             <label className="form-label">{tr('VAT rate')}<select value={vatRate} onChange={ev => setVatRate(ev.target.value)} aria-label={tr('VAT rate')}><option value="0.15">{tr('15% — standard')}</option><option value="0">{tr('0% — exempt / government fee')}</option></select></label>
           </div>
           <div className="result-panel">

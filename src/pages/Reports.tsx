@@ -82,7 +82,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
       </div>
       <div className="page-actions">
         <button className="button primary" onClick={downloadPack}><Download size={15}/>{tr('Compliance pack (HTML)')}</button>
-        <button className="button secondary" onClick={() => download('business-summary', [['Metric', 'Value'], ['Active employees', active.length], ['Saudization rate (%)', nitaqat.rate], ['Monthly payroll (basic + allowances) (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Leave liability (SAR)', Math.round(leaveLiability)], ['Documents expiring or expired', expiring.length], ['Pending transfer requests', pendingTransfers.length]])}><Download size={16}/>{tr('Export business summary')}</button>
+        <button className="button secondary" onClick={() => download('business-summary', [['Metric', 'Value'], ['Active employees', active.length], ['Saudization rate (%)', nitaqat.rate], ['Monthly payroll (basic + allowances) (riyals)', payroll], ['Employer GOSI estimate (riyals)', Math.round(gosiEmployer)], ['Leave liability (riyals)', Math.round(leaveLiability)], ['Documents expiring or expired', expiring.length], ['Pending transfer requests', pendingTransfers.length]])}><Download size={16}/>{tr('Export business summary')}</button>
       </div>
     </div>
 
@@ -97,7 +97,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
 
     <div className="reports-grid">
       <section className="card compliance-card">
-        <CardHeader title={tr('Workforce by department')} subtitle={tr('Headcount and nationality mix across the company.')} action={<button className="button secondary compact" onClick={() => download('workforce-by-department', [['Department', 'People', 'Saudi', 'Expat', 'Avg performance', 'Monthly payroll (SAR)'], ...departmentRows])}><Download size={14}/>{tr('CSV')}</button>}/>
+        <CardHeader title={tr('Workforce by department')} subtitle={tr('Headcount and nationality mix across the company.')} action={<button className="button secondary compact" onClick={() => download('workforce-by-department', [['Department', 'People', 'Saudi', 'Expat', 'Avg performance', 'Monthly payroll (riyals)'], ...departmentRows])}><Download size={14}/>{tr('CSV')}</button>}/>
         <div className="table-scroll"><table><thead><tr><th>{tr('Department')}</th><th>{tr('People')}</th><th>{tr('Saudi')}</th><th>{tr('Expat')}</th><th>{tr('Avg perf.')}</th></tr></thead><tbody>{departmentRows.map(r => <tr key={r[0] as string}><td><strong>{tr(r[0] as string)}</strong></td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td><td>{r[4]}%</td></tr>)}</tbody></table></div>
       </section>
 
@@ -128,7 +128,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
       </section>
 
       <section className="card compliance-card">
-        <CardHeader title={tr('Payroll cost and WPS readiness')} subtitle={tr('Monthly payroll (basic + allowances), employer GOSI and wage-protection file readiness.')} action={<button className="button secondary compact" onClick={() => download('payroll-cost', [['Metric', 'Value'], ['Monthly payroll (basic + allowances) (SAR)', payroll], ['Employer GOSI estimate (SAR)', Math.round(gosiEmployer)], ['Average tenure (years)', avgTenure.toFixed(1)], ['WPS salary records', wps.employees], ['Bank details captured', wps.bankCaptured]])}><Download size={14}/>{tr('CSV')}</button>}/>
+        <CardHeader title={tr('Payroll cost and WPS readiness')} subtitle={tr('Monthly payroll (basic + allowances), employer GOSI and wage-protection file readiness.')} action={<button className="button secondary compact" onClick={() => download('payroll-cost', [['Metric', 'Value'], ['Monthly payroll (basic + allowances) (riyals)', payroll], ['Employer GOSI estimate (riyals)', Math.round(gosiEmployer)], ['Average tenure (years)', avgTenure.toFixed(1)], ['WPS salary records', wps.employees], ['Bank details captured', wps.bankCaptured]])}><Download size={14}/>{tr('CSV')}</button>}/>
         <div className="result-panel">
           <span className="result-label">{tr('Monthly payroll (basic + allowances)')}</span>
           <strong className="result-value">{amount(payroll)}</strong>
@@ -143,12 +143,12 @@ export default function Reports({ employees, documents, transfers, notify, log }
       </section>
 
       <section className="card compliance-card">
-        <CardHeader title={tr('Leave liability')} subtitle={tr('Remaining annual leave valued at each employee\'s daily basic wage.')} action={<button className="button secondary compact" onClick={() => download('leave-liability', [['Employee ID', 'Name', 'Department', 'Remaining days', 'Estimated liability (SAR)'], ...leaveRows])}><Download size={14}/>{tr('CSV')}</button>}/>
+        <CardHeader title={tr('Leave liability')} subtitle={tr('Remaining annual leave valued at each employee\'s daily basic wage.')} action={<button className="button secondary compact" onClick={() => download('leave-liability', [['Employee ID', 'Name', 'Department', 'Remaining days', 'Estimated liability (riyals)'], ...leaveRows])}><Download size={14}/>{tr('CSV')}</button>}/>
         <div className="table-scroll"><table><thead><tr><th>{tr('Employee')}</th><th>{tr('Department')}</th><th>{tr('Days')}</th><th>{tr('Liability')}</th></tr></thead><tbody>{leaveRows.slice(0, 10).map(r => <tr key={r[0] as string}><td><strong>{r[1]}</strong></td><td>{tr(String(r[2]))}</td><td>{r[3]}</td><td>{amount(Number(r[4]))}</td></tr>)}</tbody></table></div>
       </section>
 
       <section className="card compliance-card">
-        <CardHeader title={tr('Exits and turnover reasons')} subtitle={tr('Everyone who left in the current cycle, with their reason.')} action={<button className="button secondary compact" onClick={() => download('exits-2026', [['Employee ID', 'Name', 'Department', 'Exit date', 'Reason', 'Nationality', 'Basic salary (SAR)'], ...exitRows])}><Download size={14}/>{tr('CSV')}</button>}/>
+        <CardHeader title={tr('Exits and turnover reasons')} subtitle={tr('Everyone who left in the current cycle, with their reason.')} action={<button className="button secondary compact" onClick={() => download('exits-2026', [['Employee ID', 'Name', 'Department', 'Exit date', 'Reason', 'Nationality', 'Basic salary (riyals)'], ...exitRows])}><Download size={14}/>{tr('CSV')}</button>}/>
         <div className="table-scroll"><table><thead><tr><th>{tr('Employee')}</th><th>{tr('Exit date')}</th><th>{tr('Reason')}</th><th>{tr('Nationality')}</th></tr></thead><tbody>{exited.map(e => <tr key={e.id}><td><strong>{e.name}</strong></td><td>{e.exitDate}</td><td>{tr(e.exitReason ?? '')}</td><td><Badge tone={e.nationality === 'Saudi' ? 'green' : 'gray'}>{tr(e.nationality)}</Badge></td></tr>)}</tbody></table></div>
       </section>
     </div>

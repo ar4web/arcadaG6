@@ -190,6 +190,8 @@ try {
   check(!('arcada-payroll-runs-v1' in r.json), 'manager gets no payroll data');
   r = await call('PUT', '/api/state/arcada-payroll-runs-v1', { value: [], base: 0 }, managerCookie);
   check(r.status === 403, 'manager cannot write payroll data');
+  r = await call('PUT', '/api/state/arcada-payroll-settings-v1', { value: { gosiIncludesOvertime: true }, base: 0 }, managerCookie);
+  check(r.status === 403, 'manager cannot change payroll settings');
   r = await call('POST', '/api/users', { name: 'Finance', email: 'fin@test.example', role: 'Finance', password: 'long-enough-password-4' }, admin);
   r = await call('POST', '/api/login', { email: 'fin@test.example', password: 'long-enough-password-4' });
   r = await call('GET', '/api/state', undefined, r.cookie);

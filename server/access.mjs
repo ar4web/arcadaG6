@@ -3,7 +3,7 @@
 
 export const STAFF_WRITE_ROLES = ['Admin', 'Manager', 'Finance'];
 export const PAYROLL_ROLES = ['Admin', 'Finance'];
-export const PAYROLL_KEYS = ['arcada-payroll-runs-v1', 'arcada-finance-v1'];
+export const PAYROLL_KEYS = ['arcada-payroll-runs-v1', 'arcada-payroll-settings-v1', 'arcada-finance-v1'];
 export const PAY_FIELDS = ['salary', 'allowances'];
 export const BANK_FIELDS = ['bankIban'];
 export const LEAVE_TYPES = ['Annual leave', 'Personal leave', 'Sick leave'];
