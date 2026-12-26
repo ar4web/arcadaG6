@@ -6,3 +6,4 @@ data/
 artifacts/visual-audit/pages-*/
 artifacts/visual-audit/*-desktop.png
 artifacts/visual-audit/*-mobile.png
+artifacts/visual-audit/*.png
