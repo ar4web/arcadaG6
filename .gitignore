@@ -1,3 +1,8 @@
 node_modules/
 dist/
 data/
+
+# Generated audit screenshots (regenerate with npm run audit:visual)
+artifacts/visual-audit/pages-*/
+artifacts/visual-audit/*-desktop.png
+artifacts/visual-audit/*-mobile.png
