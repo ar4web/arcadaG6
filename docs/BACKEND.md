@@ -28,16 +28,18 @@ ARCADA_ADMIN_EMAIL=you@company.example ARCADA_ADMIN_PASSWORD='at-least-12-chars'
 | GET /api/session | anyone | Current user, or null |
 | POST /api/login | anyone (rate limited) | Sign in; sets an HttpOnly session cookie |
 | POST /api/logout | signed in | Sign out |
-| GET /api/state | signed in | All workspace keys, with `__revisions` |
-| PUT /api/state/:key | Admin, Manager, Finance | Save one key. Body: `value`, `base` (revision seen), `force`. Returns 409 with the latest value on a conflict |
+| GET /api/state | Admin, Manager, Viewer, Finance | Workspace keys, redacted by role: payroll keys only for Admin and Finance; Viewers get no salary or bank fields. Employees get 403 |
+| PUT /api/state/:key | Admin, Manager, Finance (payroll keys: Admin, Finance only) | Save one key. Body: `value`, `base` (revision seen), `force`. Returns 409 with the latest value on a conflict |
 | GET /api/users | Admin | List users (no password data) |
-| POST /api/users | Admin | Add a user with a role and a 12+ character password |
+| POST /api/users | Admin | Add a user with a role and a 12+ character password. The Employee role requires `employeeId` |
 | POST /api/users/reset-password | Admin | Set a new password for an account; ends its sessions |
 | POST /api/users/two-factor-off | Admin | Turn off two-step sign-in for an account |
 | POST /api/account/password | signed in | Change own password (signs out everywhere) |
 | POST /api/account/2fa/setup | signed in | Start two-step set-up; returns the key and an otpauth link |
 | POST /api/account/2fa/enable | signed in | Turn on two-step sign-in with a code from the app |
 | POST /api/account/2fa/disable | signed in | Turn off two-step sign-in (needs own password) |
+| GET /api/me | Employee | Own profile (bank account masked to last 4), own leave, own payslips from approved or paid runs |
+| POST /api/me/leave | Employee | Request leave. Checked for dates, working days (Fri and Sat are the weekend), overlaps and balance. Body: `type`, `start`, `end` |
 
 Sign-in with two-step sign-in on: the first request without a code returns 401 with `needsCode: true`; repeat it with `code`.
 

@@ -118,6 +118,7 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | B-04 | Roles | Roles were display-only. | **Partly fixed.** The server enforces: Viewer cannot write; only Admin can list or add users. Per-page server rules are not built (see docs/BACKEND.md). |
 | B-05 | Abuse | No limit on sign-in attempts. | **Fixed.** 10 attempts per address per 15 minutes; JSON-only writes. |
 | B-06 | Known limits | No password reset or two-factor; last write wins; one workspace per server. | **Partly fixed.** Added: users change their own password; admins reset passwords (no email, so no emailed reset); authenticator-app two-step sign-in with single-use codes; saves check the revision seen and show a keep-or-replace choice instead of overwriting. **Still open:** one workspace per server (needs a tenant model and a database; planned with the multi-company work). |
+| SS-01 | Access | Viewers and Managers could read payroll and salary data; a Manager could overwrite payroll keys; no way for an employee to see only their own record. | High | **Fixed.** Per-role redaction on `GET /api/state`; payroll keys writable by Admin and Finance only; Employee role with own-record views (`server/access.mjs`); covered by `scripts/api.mjs` and `scripts/employee.mjs`. |
 
 ## Phase 3c: Arabic interface (first slice)
 

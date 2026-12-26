@@ -1,5 +1,5 @@
 import { workingDaysBetween } from './ksa.ts';
-export type Role = 'Admin' | 'Manager' | 'Viewer' | 'Finance';
+export type Role = 'Admin' | 'Manager' | 'Viewer' | 'Finance' | 'Employee';
 export type Page = 'dashboard' | 'employees' | 'leave' | 'recruitment' | 'analytics' | 'performance' | 'compliance' | 'lifecycle' | 'reports' | 'templates' | 'ai' | 'payroll' | 'expenses' | 'invoicing' | 'settings' | 'help';
 export type Employee = { id: string; name: string; email: string; department: string; title: string; location: string; status: 'Active' | 'On leave' | 'Exited'; startDate: string; engagement: number; performance: number; leaveBalance: number; nationality: 'Saudi' | 'Expat'; salary: number; allowances: number; exitDate?: string; exitReason?: string; bankIban?: string };
 export type EmployeeDocument = { id: string; employeeId: string; type: string; number: string; issueDate: string; expiryDate: string; qiwaAuthenticated: boolean };
@@ -61,7 +61,7 @@ export const seedTransfers: TransferRequest[] = [
 ];
 export const onboardingTasks = ['Employment contract documented on Qiwa','GOSI registration completed','Muqeem / Iqama issuance','Payroll and bank account setup','IT account, device and access','HR induction and policy acknowledgement','Buddy / mentor assigned','Probation review scheduled'];
 export const pageLabels: Record<Page,string> = {dashboard:'Dashboard',employees:'Employees',leave:'Leave & attendance',recruitment:'Recruitment',analytics:'Analytics',performance:'Performance',compliance:'Compliance',lifecycle:'Lifecycle',reports:'Reports & insights',templates:'Document templates',ai:'AI connections',payroll:'Payroll',expenses:'Expenses',invoicing:'Invoicing',settings:'Settings',help:'Help & resources'};
-export const permissions: Record<Role,Page[]> = { Admin:['dashboard','employees','leave','recruitment','analytics','performance','compliance','lifecycle','reports','templates','ai','payroll','expenses','invoicing','settings','help'], Manager:['dashboard','employees','leave','recruitment','analytics','performance','lifecycle','reports','templates','help'], Viewer:['dashboard','employees','leave','analytics','help'], Finance:['payroll','expenses','invoicing','help'] };
+export const permissions: Record<Role,Page[]> = { Employee:[], Admin:['dashboard','employees','leave','recruitment','analytics','performance','compliance','lifecycle','reports','templates','ai','payroll','expenses','invoicing','settings','help'], Manager:['dashboard','employees','leave','recruitment','analytics','performance','lifecycle','reports','templates','help'], Viewer:['dashboard','employees','leave','analytics','help'], Finance:['payroll','expenses','invoicing','help'] };
 export const canAccess = (role:Role,page:Page) => permissions[role].includes(page);
 export const canEditPeople = (role:Role) => role==='Admin'||role==='Manager';
 export const initialAudit:AuditEvent[] = [{id:'initial',action:'Sample workspace initialized',date:'2026-10-17T09:00:00Z',user:'System'}];

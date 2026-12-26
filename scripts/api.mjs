@@ -121,6 +121,82 @@ try {
   r = await call('POST', '/api/login', { email: ADMIN, password: PASS });
   check(r.status === 200, 'account signs in again without a code');
 
+
+  // ---- Access rules and employee self-service ----
+  const people = [
+    { id: 'EMP-1', name: 'Nadia Saud', email: 'nadia@test.example', department: 'Ops', title: 'Analyst', location: 'Riyadh', status: 'Active', startDate: '2021-03-01', engagement: 3, performance: 3, leaveBalance: 21, nationality: 'Saudi', salary: 12000, allowances: 1000, bankIban: 'SA0380000000608010167519' },
+    { id: 'EMP-2', name: 'Omar Hadi', email: 'omar@test.example', department: 'Sales', title: 'Rep', location: 'Jeddah', status: 'Active', startDate: '2022-01-10', engagement: 3, performance: 3, leaveBalance: 10, nationality: 'Expat', salary: 9000, allowances: 0, bankIban: 'SA0380000000608010000001' },
+  ];
+  r = await call('PUT', '/api/state/arcada-people-v1', { value: people, base: 0 }, admin);
+  check(r.status === 200, 'admin saves the people list');
+  const payrollRun = { id: 'PR-1', month: '2026-11', ramadan: false, status: 'Approved', adjustments: {}, createdAt: '2026-11-30T00:00:00Z', snapshot: [
+    { employeeId: 'EMP-1', name: 'Nadia Saud', nationality: 'Saudi', iban: 'SA0380000000608010167519', month: '2026-11', basic: 12000, allowances: 1000, weekdayOt: 0, restDayOt: 0, overtime: 0, bonus: 0, unpaidDays: 0, unpaidDeduction: 0, gross: 13000, gosiWage: 13000, gosiTrack: 'legacy', gosiEmployee: 1267.5, gosiEmployer: 1537.5, loan: 0, other: 0, totalDeductions: 1267.5, net: 11732.5, blocking: [], warnings: [] },
+    { employeeId: 'EMP-2', name: 'Omar Hadi', nationality: 'Expat', iban: 'SA0380000000608010000001', month: '2026-11', basic: 9000, allowances: 0, weekdayOt: 0, restDayOt: 0, overtime: 0, bonus: 0, unpaidDays: 0, unpaidDeduction: 0, gross: 9000, gosiWage: 9000, gosiTrack: 'legacy', gosiEmployee: 0, gosiEmployer: 180, loan: 0, other: 0, totalDeductions: 0, net: 9000, blocking: [], warnings: [] },
+  ] };
+  r = await call('PUT', '/api/state/arcada-payroll-runs-v1', { value: [payrollRun], base: 0 }, admin);
+  check(r.status === 200, 'admin saves an approved payroll run');
+
+  r = await call('POST', '/api/users', { name: 'No Link', email: 'nolink@test.example', role: 'Employee', password: 'long-enough-password-1' }, admin);
+  check(r.status === 400, 'employee account needs an employee record');
+  r = await call('POST', '/api/users', { name: 'Nadia', email: 'nadia@test.example', role: 'Employee', employeeId: 'EMP-1', password: 'long-enough-password-1' }, admin);
+  check(r.status === 201, 'admin creates an employee account linked to a record');
+  r = await call('POST', '/api/login', { email: 'nadia@test.example', password: 'long-enough-password-1' });
+  const nadia = r.cookie;
+  check(r.status === 200 && nadia, 'employee signs in');
+  check(r.json === null || r.json.user === undefined || r.json.user.role === 'Employee', 'employee session has the Employee role');
+  r = await call('GET', '/api/session', undefined, nadia);
+  check(r.json.user.employeeId === 'EMP-1', 'session carries the linked employee');
+
+  r = await call('GET', '/api/state', undefined, nadia);
+  check(r.status === 403, 'employee cannot read the shared workspace');
+  r = await call('PUT', '/api/state/arcada-people-v1', { value: [], base: 1 }, nadia);
+  check(r.status === 403, 'employee cannot write the workspace');
+
+  r = await call('GET', '/api/me', undefined, nadia);
+  check(r.status === 200 && r.json.profile.id === 'EMP-1' && r.json.profile.bankAccount === '•••• 7519', 'employee sees own profile with masked account');
+  check(!JSON.stringify(r.json).includes('EMP-2') && !JSON.stringify(r.json).includes('Omar'), 'employee profile holds no other employee');
+  check(!JSON.stringify(r.json).includes('SA0380000000608010167519') && !JSON.stringify(r.json).includes('"salary"'), 'employee view has no full bank number or salary field');
+  check(r.json.payslips.length === 1 && r.json.payslips[0].line.employeeId === 'EMP-1' && r.json.payslips[0].line.net === 11732.5, 'employee sees only own payslip');
+  check(!JSON.stringify(r.json.payslips).includes('Omar'), 'payslips list has no other employee');
+
+  r = await call('POST', '/api/me/leave', { type: 'Annual leave', start: '2027-01-03', end: '2027-01-07' }, nadia);
+  check(r.status === 201 && r.json.request.days === 5 && r.json.request.status === 'Pending', 'employee requests annual leave (5 working days)');
+  r = await call('POST', '/api/me/leave', { type: 'Personal leave', start: '2027-01-06', end: '2027-01-08' }, nadia);
+  check(r.status === 400 && /overlap/.test(r.json.error), 'overlapping leave is refused');
+  r = await call('POST', '/api/me/leave', { type: 'Annual leave', start: '2027-02-01', end: '2027-03-30' }, nadia);
+  check(r.status === 400 && /annual leave left/.test(r.json.error), 'annual leave beyond the balance is refused');
+  r = await call('POST', '/api/me/leave', { type: 'Annual leave', start: '2027-02-10', end: '2027-02-01' }, nadia);
+  check(r.status === 400, 'end before start is refused');
+  r = await call('POST', '/api/me/leave', { type: 'Holiday', start: '2027-02-10', end: '2027-02-11' }, nadia);
+  check(r.status === 400, 'unknown leave type is refused');
+  r = await call('POST', '/api/me/leave', { type: 'Sick leave', start: '2027-02-14', end: '2027-02-14' }, nadia);
+  check(r.status === 201, 'sick leave is accepted on a working day');
+  r = await call('GET', '/api/state', undefined, admin);
+  check(r.json['arcada-leave-v1'].filter(l => l.employeeId === 'EMP-1').length === 2, 'admin sees the employee requests in the leave list');
+
+  r = await call('POST', '/api/users', { name: 'View Only', email: 'view@test.example', role: 'Viewer', password: 'long-enough-password-2' }, admin);
+  r = await call('POST', '/api/login', { email: 'view@test.example', password: 'long-enough-password-2' });
+  const viewer = r.cookie;
+  r = await call('GET', '/api/state', undefined, viewer);
+  const viewedPeople = r.json['arcada-people-v1'];
+  check(r.status === 200 && viewedPeople.length === 2 && viewedPeople.every(p => !('salary' in p) && !('bankIban' in p)), 'viewer gets people without salary or bank details');
+  check(!('arcada-payroll-runs-v1' in r.json), 'viewer gets no payroll data');
+  r = await call('POST', '/api/me/leave', { type: 'Annual leave', start: '2027-04-04', end: '2027-04-04' }, viewer);
+  check(r.status === 403, 'viewer cannot request leave as an employee');
+  r = await call('POST', '/api/users', { name: 'Manager', email: 'mgr@test.example', role: 'Manager', password: 'long-enough-password-3' }, admin);
+  r = await call('POST', '/api/login', { email: 'mgr@test.example', password: 'long-enough-password-3' });
+  const managerCookie = r.cookie;
+  r = await call('GET', '/api/state', undefined, managerCookie);
+  check(!('arcada-payroll-runs-v1' in r.json), 'manager gets no payroll data');
+  r = await call('PUT', '/api/state/arcada-payroll-runs-v1', { value: [], base: 0 }, managerCookie);
+  check(r.status === 403, 'manager cannot write payroll data');
+  r = await call('POST', '/api/users', { name: 'Finance', email: 'fin@test.example', role: 'Finance', password: 'long-enough-password-4' }, admin);
+  r = await call('POST', '/api/login', { email: 'fin@test.example', password: 'long-enough-password-4' });
+  r = await call('GET', '/api/state', undefined, r.cookie);
+  check('arcada-payroll-runs-v1' in r.json, 'finance keeps payroll data');
+  r = await call('GET', '/api/state', undefined, admin);
+  check('arcada-payroll-runs-v1' in r.json, 'admin keeps full access to payroll data');
+
   console.log(results.join('\n'));
   console.log(`\n${results.length} API checks passed.`);
 } catch (error) {

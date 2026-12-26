@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import App from './App.tsx'
 import Landing from './pages/Landing.tsx'
 import SignIn from './pages/SignIn.tsx'
+import MySpace from './pages/MySpace.tsx'
+import type { Role } from './lib/data.ts'
 import { t, setLanguage, applyDocumentLanguage, type Lang } from './lib/i18n.ts'
 import { checkSession, flushPending, getConflicts, keepMyChanges, loadWorkspace, signOut, takeLatestVersion, type SessionState, type SessionUser } from './lib/session.ts'
 
@@ -42,7 +44,8 @@ export default function Root() {
     let cancelled = false
     checkSession().then(async state => {
       if (cancelled) return
-      if (state.mode === 'signed-in') {
+      // Employees never load the workspace; their screen uses /api/me.
+      if (state.mode === 'signed-in' && state.user.role !== 'Employee') {
         try { await loadWorkspace() } catch { if (!cancelled) setLoadError(t('Could not load your workspace. Refresh to try again.')) }
       }
       if (!cancelled) setSession(state)
@@ -70,13 +73,19 @@ export default function Root() {
     return <SignIn onSignedIn={async (user: SessionUser) => {
       // Send changes queued before the session ended first, so they are not overwritten by the server copy.
       const sent = await flushPending().catch(() => false)
-      if (sent) { try { await loadWorkspace() } catch { /* the workspace starts empty if the server copy is unavailable */ } }
+      if (sent && user.role !== 'Employee') { try { await loadWorkspace() } catch { /* the workspace starts empty if the server copy is unavailable */ } }
       setSession({ mode: 'signed-in', user })
     }}/>
   }
+  if (session.mode === 'signed-in' && session.user.role === 'Employee') {
+    return <>
+      <MySpace user={session.user} />
+      <button className="button secondary signout-button" onClick={async () => { await signOut(); setSession({ mode: 'signed-out' }) }}>{t('Sign out')}</button>
+    </>
+  }
   return <>
     {banner}
-    <App />
+    <App serverUser={session.mode === 'signed-in' ? { name: session.user.name, email: session.user.email, role: session.user.role as Role } : undefined} />
     {session.mode === 'signed-in' && <button className="button secondary signout-button" onClick={async () => { await signOut(); setSession({ mode: 'signed-out' }) }}>{t('Sign out')}</button>}
   </>
 }

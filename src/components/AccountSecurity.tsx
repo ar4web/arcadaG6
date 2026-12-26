@@ -3,7 +3,12 @@ import { KeyRound, ShieldCheck, Users } from 'lucide-react';
 import { Badge, CardHeader } from './UI';
 import { t } from '../lib/i18n';
 
-type Account = { email: string; name: string; role: string; twoFactor: boolean };
+type Account = { email: string; name: string; role: string; twoFactor: boolean; employeeId?: string };
+
+// Employee records saved in this browser, so an Employee account can be linked to one of them.
+const savedPeople = (): Array<{ id: string; name: string; status: string }> => {
+  try { return JSON.parse(localStorage.getItem('arcada-people-v1') ?? '[]'); } catch { return []; }
+};
 type Me = { email: string; name: string; role: string };
 
 async function api(method: string, path: string, body?: unknown): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
@@ -27,6 +32,8 @@ export function AccountSecurity() {
   const [error, setError] = useState('');
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null);
   const [resetFor, setResetFor] = useState<string | null>(null);
+  const [newRole, setNewRole] = useState('Viewer');
+  const [people] = useState(savedPeople);
 
   // Reads the signed-in user and, for administrators, the account list.
   const load = (): Promise<void> => api('GET', '/api/session').then(async session => {
@@ -85,7 +92,7 @@ export function AccountSecurity() {
   async function addAccount(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const r = await api('POST', '/api/users', { name: String(f.get('name') ?? ''), email: String(f.get('email') ?? ''), role: String(f.get('role') ?? 'Viewer'), password: String(f.get('password') ?? '') });
+    const r = await api('POST', '/api/users', { name: String(f.get('name') ?? ''), email: String(f.get('email') ?? ''), role: String(f.get('role') ?? 'Viewer'), password: String(f.get('password') ?? ''), ...(newRole === 'Employee' ? { employeeId: String(f.get('employeeId') ?? '') } : {}) });
     if (r.ok) { e.currentTarget.reset(); report(true, r.json, t('Account added. Share the password with the person securely.'), ''); refresh(); }
     else report(false, r.json, '', t('Could not add the account.'));
   }
@@ -146,7 +153,7 @@ export function AccountSecurity() {
       <div className="table-scroll"><table>
         <thead><tr><th>{t('Name')}</th><th>{t('Email')}</th><th>{t('Role')}</th><th>{t('Two-step')}</th><th>{t('Actions')}</th></tr></thead>
         <tbody>{accounts.map(a => <tr key={a.email}>
-          <td><strong>{a.name}</strong></td><td>{a.email}</td><td>{t(a.role)}</td>
+          <td><strong>{a.name}</strong>{a.employeeId && <div className="muted">{a.employeeId}</div>}</td><td>{a.email}</td><td>{t(a.role)}</td>
           <td><Badge tone={a.twoFactor ? 'green' : 'gray'}>{a.twoFactor ? t('On') : t('Off')}</Badge></td>
           <td>
             {resetFor === a.email
@@ -158,7 +165,8 @@ export function AccountSecurity() {
       <form className="form-grid" onSubmit={addAccount} style={{ marginTop: 16 }}>
         <label className="form-label">{t('Name')}<input name="name" required maxLength={100}/></label>
         <label className="form-label">{t('Email')}<input name="email" type="email" required/></label>
-        <label className="form-label">{t('Role')}<select name="role" defaultValue="Viewer">{['Admin', 'Manager', 'Finance', 'Viewer'].map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label>
+        <label className="form-label">{t('Role')}<select name="role" value={newRole} onChange={e => setNewRole(e.target.value)}>{['Admin', 'Manager', 'Finance', 'Viewer', 'Employee'].map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label>
+        {newRole === 'Employee' && <label className="form-label">{t('Employee record')}<select name="employeeId" required defaultValue=""><option value="" disabled>{t('Choose an employee')}</option>{people.filter(p => p.status !== 'Exited').map(p => <option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}</select></label>}
         <label className="form-label">{t('Starting password')}<input name="password" type="password" autoComplete="new-password" minLength={12} required/></label>
         <div><button className="button primary" type="submit">{t('Add account')}</button></div>
       </form>

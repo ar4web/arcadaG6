@@ -304,3 +304,18 @@ Scope: the three items left open in the register (B-06, A-03, V-07), plus the fi
 **Tests run**: tsc, eslint, build, unit 51/51, API 30/30, smoke 50/50, risks 27/27, payroll browser flow (temporary).
 
 **Open**: bank file format (not confirmed with bank/Mudad). GOSI contributory wage is basic + allowances in this build; confirm against the contract definition. Sidebar workspace labels still English.
+
+
+## Self-service and payroll access (priority 4)
+
+**Employee self-service**: new `Employee` role tied to one people record (`employeeId` on the account). Employees sign in to *My space* (`src/pages/MySpace.tsx`) and see only their own profile (bank account masked to the last 4 digits, no salary fields), leave balance, leave requests, and payslips from approved or paid runs (HTML download). They cannot read or write the shared workspace (`GET /api/state` returns 403). Rules are in `server/access.mjs`: Friday and Saturday are the weekend; overlapping non-declined leave is refused; annual leave is capped at balance minus pending annual requests.
+
+**Server access fixes found during testing**: payroll keys can now only be written by Admin and Finance (a Manager could previously overwrite them). `GET /api/state` redacts per role.
+
+**UI fixes**: the role preview picker is hidden in server mode and the profile shows the signed-in name. The leave form no longer loses its success message (the form was read after `await`). The employee language switch now re-renders the screen. The leave form stacks on phones and the fixed Sign out button no longer covers the last rows.
+
+**Visual check (390 and 1440 px, EN and AR)**: Payroll (EN 1440, AR 1440, AR 390) and My space (EN and AR 390) captured in `artifacts/visual-audit/`. Payroll and My space AR pages are right-to-left with no page errors.
+
+**Tests run**: tsc, eslint, build, unit 51/51, API 58/58 (self-service and payroll write checks included), smoke 50/50, risks 27/27, employee browser flow 14/14 (new, `scripts/employee.mjs`). The payroll browser run from the earlier session was not re-run; its script had been removed and was not rebuilt.
+
+**Open**: the GOSI contributory wage still excludes overtime; this is a pre-go-live decision. Bank file layout is still a draft pending the user's WPS specification. Sign-in and Help copy are not yet translated to Arabic. Lint and tests were re-run after the final edits.

@@ -3,7 +3,7 @@
 // preview), the app runs in local mode, exactly as before.
 import { t } from './i18n.ts';
 
-export type SessionUser = { email: string; name: string; role: 'Admin' | 'Manager' | 'Viewer' | 'Finance' };
+export type SessionUser = { email: string; name: string; role: 'Admin' | 'Manager' | 'Viewer' | 'Finance' | 'Employee'; employeeId?: string };
 export type SessionState =
   | { mode: 'offline' }
   | { mode: 'signed-out' }

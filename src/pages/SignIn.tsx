@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { LockKeyhole } from 'lucide-react';
-import { signIn, AuthError } from '../lib/session';
+import { signIn, AuthError, type SessionUser } from '../lib/session';
 import { t } from '../lib/i18n';
 
-export default function SignIn({ onSignedIn }: { onSignedIn: (user: { email: string; name: string; role: 'Admin' | 'Manager' | 'Viewer' | 'Finance' }) => void }) {
+export default function SignIn({ onSignedIn }: { onSignedIn: (user: SessionUser) => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);

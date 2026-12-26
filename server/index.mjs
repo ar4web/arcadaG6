@@ -4,6 +4,7 @@ import http from 'node:http';
 import { readFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync, renameSync } from 'node:fs';
 import { join, extname, normalize, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { STAFF_WRITE_ROLES, PAYROLL_KEYS, PAYROLL_ROLES, redactStateFor, linkedEmployee, employeeProfile, employeePayslips, employeeLeave, validateLeave, newLeaveRequest } from './access.mjs';
 import { ROLES, hashPassword, verifyPassword, validEmail, validPassword, createUserStore, createSessions, createLoginLimiter, newTotpSecret, matchTotp, otpauthUri } from './auth.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -71,7 +72,8 @@ function readJson(req, limit = MAX_BODY) {
 }
 
 const cookieFlags = () => `HttpOnly; SameSite=Strict; Path=/${secureCookies ? '; Secure' : ''}`;
-const publicUser = user => ({ email: user.email, name: user.name, role: user.role });
+const publicUser = user => ({ email: user.email, name: user.name, role: user.role, ...(user.employeeId ? { employeeId: user.employeeId } : {}) });
+const maskIban = iban => (iban ? `•••• ${String(iban).replace(/\s+/g, '').slice(-4)}` : '');
 
 /** Save a value only if the client saw the latest revision (or forces the save). Returns a result object. */
 function saveValue(key, value, base, force) {
@@ -125,7 +127,33 @@ async function api(req, res, url) {
   if (!session) return send(res, 401, { error: 'Sign in first.' });
 
   if (path === '/api/state' && req.method === 'GET') {
-    return send(res, 200, readState());
+    // Employees use /api/me. Other roles get only the keys and fields their role may see.
+    if (session.role === 'Employee') return send(res, 403, { error: 'Employees see only their own records.' });
+    return send(res, 200, redactStateFor(session.role, readState()));
+  }
+
+  // Employee self-service: the linked employee's own profile, payslips and leave. Nothing about anyone else.
+  if (path === '/api/me' && req.method === 'GET') {
+    if (session.role !== 'Employee') return send(res, 403, { error: 'Employees only.' });
+    const state = readState();
+    const employee = linkedEmployee(state, session.employeeId);
+    if (!employee) return send(res, 403, { error: 'No employee record is linked to this account.' });
+    const payslips = employeePayslips(state, employee.id).map(p => ({ ...p, line: { ...p.line, iban: maskIban(p.line.iban) } }));
+    return send(res, 200, { profile: employeeProfile(employee), leave: employeeLeave(state, employee.id), payslips });
+  }
+
+  if (path === '/api/me/leave' && req.method === 'POST') {
+    if (session.role !== 'Employee') return send(res, 403, { error: 'Employees only.' });
+    const state = readState();
+    const employee = linkedEmployee(state, session.employeeId);
+    if (!employee) return send(res, 403, { error: 'No employee record is linked to this account.' });
+    const body = await readJson(req, 8 * 1024);
+    const check = validateLeave(state, employee, body);
+    if (!check.ok) return send(res, 400, { error: check.error });
+    const created = newLeaveRequest(employee.id, body.type, body.start, body.end, check.days);
+    const requests = Array.isArray(state['arcada-leave-v1']) ? state['arcada-leave-v1'] : [];
+    saveValue('arcada-leave-v1', [...requests, created], undefined, true);
+    return send(res, 201, { ok: true, request: created });
   }
 
   const stateMatch = path.match(/^\/api\/state\/([^/]+)$/);
@@ -133,6 +161,8 @@ async function api(req, res, url) {
     const key = decodeURIComponent(stateMatch[1]);
     if (!KEY_PATTERN.test(key)) return send(res, 400, { error: 'Unknown storage key.' });
     if (session.role === 'Viewer') return send(res, 403, { error: 'Viewers can read but not change the workspace.' });
+    if (!STAFF_WRITE_ROLES.includes(session.role)) return send(res, 403, { error: 'Only staff roles can change the workspace.' });
+    if (PAYROLL_KEYS.includes(key) && !PAYROLL_ROLES.includes(session.role)) return send(res, 403, { error: 'Only payroll roles can change payroll data.' });
     const body = await readJson(req, MAX_VALUE);
     if (!('value' in body)) return send(res, 400, { error: 'Missing value.' });
     const base = Number.isInteger(body.base) ? body.base : undefined;
@@ -190,8 +220,14 @@ async function api(req, res, url) {
     if (!validEmail(body.email) || !validPassword(body.password) || !ROLES.includes(body.role) || typeof body.name !== 'string' || !body.name.trim()) {
       return send(res, 400, { error: 'Enter a name, a valid email, a role, and a password of 12+ characters.' });
     }
+    // An Employee account must point at one employee record, so it sees only that person.
+    let employeeId;
+    if (body.role === 'Employee') {
+      employeeId = typeof body.employeeId === 'string' ? body.employeeId : '';
+      if (!linkedEmployee(readState(), employeeId)) return send(res, 400, { error: 'Choose the employee record this account belongs to.' });
+    }
     try {
-      users.add({ email: body.email.trim(), name: body.name.trim().slice(0, 100), role: body.role, passwordHash: hashPassword(body.password) });
+      users.add({ email: body.email.trim(), name: body.name.trim().slice(0, 100), role: body.role, passwordHash: hashPassword(body.password), ...(employeeId ? { employeeId } : {}) });
     } catch {
       return send(res, 409, { error: 'That email already has an account.' });
     }
