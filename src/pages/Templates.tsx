@@ -1,3 +1,4 @@
+import { t as tr } from '../lib/i18n';
 import { useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { Badge, CardHeader } from '../components/UI';
@@ -54,9 +55,9 @@ export default function Templates({ notify, log }: Props) {
   return <>
     <div className="page-intro">
       <div>
-        <div className="eyebrow">STANDARD DOCUMENTS · ENGLISH & ARABIC</div>
-        <h1>Document templates<span className="heading-dot">.</span></h1>
-        <p>Bilingual Saudi business and HR documents with standard placeholders and a sign-off block. Templates are for review by counsel before use.</p>
+        <div className="eyebrow">{tr('STANDARD DOCUMENTS · ENGLISH & ARABIC')}</div>
+        <h1>{tr('Document templates')}<span className="heading-dot">.</span></h1>
+        <p>{tr('Bilingual Saudi business and HR documents with standard placeholders and a sign-off block. Templates are for review by counsel before use.')}</p>
       </div>
       <div className="page-actions">
         <Badge tone="gray">{templates.length} templates</Badge>
@@ -65,15 +66,15 @@ export default function Templates({ notify, log }: Props) {
 
     <div className="tpl-grid">
       <section className="card compliance-card">
-        <CardHeader title="Choose a document" subtitle="Search by document name."/>
-        <div className="tpl-search"><Search size={15}/><input aria-label="Search templates" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search · بحث"/></div>
+        <CardHeader title={tr('Choose a document')} subtitle={tr('Search by document name.')}/>
+        <div className="tpl-search"><Search size={15}/><input aria-label={tr('Search templates')} value={query} onChange={e => setQuery(e.target.value)} placeholder={tr('Search · بحث')}/></div>
         {groups.map(g => g.items.length > 0 && <div key={g.group} className="tpl-group">
           <div className="nav-group-label">{groupLabel[g.group]}</div>
           {g.items.map(t => <button key={t.id} className={`tpl-pick ${t.id === selected.id ? 'active' : ''}`} aria-current={t.id === selected.id ? 'true' : undefined} onClick={() => setSelectedId(t.id)}>
             <span>{t.name.en}</span><span dir="rtl" className="tpl-pick-ar">{t.name.ar}</span>
           </button>)}
         </div>)}
-        {filtered.length === 0 && <p className="quiet-message">No template matches that search.</p>}
+        {filtered.length === 0 && <p className="quiet-message">{tr('No template matches that search.')}</p>}
       </section>
 
       <div className="tpl-main">
@@ -83,8 +84,8 @@ export default function Templates({ notify, log }: Props) {
             subtitle={selected.name.ar}
             action={<div className="tpl-actions">
               <span className="tpl-count">{filledCount} of {keys.length} filled</span>
-              <button className="button secondary" onClick={() => setValues({})} disabled={filledCount === 0}>Clear fields</button>
-              <button className="button primary" onClick={download}><Download size={15}/>Download HTML</button>
+              <button className="button secondary" onClick={() => setValues({})} disabled={filledCount === 0}>{tr('Clear fields')}</button>
+              <button className="button primary" onClick={download}><Download size={15}/>{tr('Download HTML')}</button>
             </div>}
           />
           <div className="table-scroll">
@@ -98,7 +99,7 @@ export default function Templates({ notify, log }: Props) {
               </tbody>
             </table>
           </div>
-          <p className="table-footnote">Click a field such as Date [ Date ] in the document and type. Unfilled fields keep their placeholder. Review with counsel before issue.</p>
+          <p className="table-footnote">{tr('Click a field such as Date [ Date ] in the document and type. Unfilled fields keep their placeholder. Review with counsel before issue.')}</p>
         </section>
       </div>
     </div>

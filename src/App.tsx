@@ -15,6 +15,7 @@ import { t, setLanguage, applyDocumentLanguage, type Lang } from './lib/i18n';
 import { workspaceToday } from './lib/ksa';
 import { newId, migrateEmployees, seedEmployees, seedLeave, seedCandidates, seedDocuments, seedTransfers, initialAudit, departments, exitReasons, permissions, canAccess, canEditPeople, pageLabels, type Employee, type LeaveRequest, type Candidate, type Role, type Page, type AuditEvent, type EmployeeDocument, type TransferRequest } from './lib/data';
 const Finance=lazy(()=>import('./pages/Finance'));
+import Payroll from './pages/Payroll';
 const financePages:Page[]=['payroll','expenses','invoicing'];
 const navItems=[{page:'dashboard',icon:LayoutDashboard},{page:'employees',icon:Users},{page:'leave',icon:CalendarDays},{page:'recruitment',icon:BriefcaseBusiness},{page:'analytics',icon:ChartNoAxesCombined},{page:'performance',icon:Goal},{page:'lifecycle',icon:ArrowUpRight},{page:'reports',icon:FileText},{page:'templates',icon:ScrollText},{page:'ai',icon:BrainCircuit},{page:'compliance',icon:ShieldCheck},{page:'payroll',icon:Wallet},{page:'expenses',icon:ReceiptText},{page:'invoicing',icon:FileText}] as const;
 function getPage():Page|'not-found' {const hash=window.location.hash.replace(/^#\/?/,'').split('?')[0];return hash?(Object.hasOwn(pageLabels,hash)?hash as Page:'not-found'):'dashboard';}
@@ -84,7 +85,8 @@ function App() {
  {page==='templates'&&canAccess(validRole,'templates')&&<Templates notify={notify} log={log}/>}
  {page==='reports'&&<Reports employees={employees} documents={documents} transfers={transfers} notify={notify} log={log}/>}
  {page==='compliance'&&validRole==='Admin'&&<Compliance notify={notify} log={log}/>}
- {['payroll','expenses','invoicing'].includes(page)&&<Suspense fallback={<div className="loading-state">Opening your finance workspace…</div>}><Finance page={page} notify={notify} audit={log}/></Suspense>}
+ {page==='payroll'&&canAccess(validRole,'payroll')&&<Payroll notify={notify} audit={log} role={validRole}/>}
+ {['expenses','invoicing'].includes(page)&&<Suspense fallback={<div className="loading-state">Opening your finance workspace…</div>}><Finance page={page} notify={notify} audit={log}/></Suspense>}
  {page==='settings'&&validRole==='Admin'&&<Settings audit={audit} notify={notify} log={log} workspace={workspace} setWorkspace={setWorkspace}/>}
  {page==='help'&&<Help/>}
  </>}

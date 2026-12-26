@@ -283,3 +283,24 @@ Scope: the three items left open in the register (B-06, A-03, V-07), plus the fi
 - Full set: type check, lint, build, unit 42/42, API 30/30, smoke 50/50, risks 27/27.
 
 **Still open:** one workspace per server (B-06, architecture). Script-level inline code remains for the element picker (see BACKEND.md).
+
+## Payroll run, Arabic pass 3b–3c, deployment notes
+
+**Payroll (`src/lib/payroll.ts`, `src/pages/Payroll.tsx`)**
+- Monthly run per pay month. Inputs per employee: weekday and rest-day overtime hours, unpaid days, bonus, loan repayment, other deductions. Ramadan mode is per run.
+- Overtime uses Article 107 (`overtimePay`): rest-day 6 h at SAR 12,000 = SAR 450; Ramadan 6 h = SAR 600.
+- GOSI employee share by start-date track; expat 0% employee, 2% employer.
+- Unpaid days deduct one thirtieth of (basic + allowances) per day.
+- Approval refuses while any line is blocking (missing IBAN, invalid Saudi IBAN, negative net). Approval freezes a snapshot; Mark as paid after the bank upload.
+- Bank file: CSV, file name ends `-DRAFT.csv`. Column layout is an internal draft pending the bank's and Mudad's WPS specification.
+- Payslips: one HTML page per employee, English labels with Arabic column.
+- Checks: 9 new unit checks (51/51 total). Browser run (temporary script, removed): blocked before IBANs, approval refused, approved run locked, bank file and payslips download, marked paid, no page errors.
+- Expenses and Invoicing moved to SAR; the old payroll rows in the finance store are no longer used.
+
+**Arabic (A-02)**: wrapped and translated Finance (Expenses, Invoicing), Settings (including Help FAQs, which were rewritten to match the current server), Compliance, Labour rules, Landing and Templates text. Settings timezone and retention options keep their English values for storage. Arabic layout checked at 390, 1024 and 1440 px: `dir=rtl` and no horizontal overflow on all ten pages. Payroll stat values were kept on one line.
+
+**Deployment notes**: placeholder format corrected to `Label [ Label ]` (`ID/Iqama [ ID/Iqama ]`, `Amount [ Amount ]`), pricing wording removed, backend boundary updated.
+
+**Tests run**: tsc, eslint, build, unit 51/51, API 30/30, smoke 50/50, risks 27/27, payroll browser flow (temporary).
+
+**Open**: bank file format (not confirmed with bank/Mudad). GOSI contributory wage is basic + allowances in this build; confirm against the contract definition. Sidebar workspace labels still English.

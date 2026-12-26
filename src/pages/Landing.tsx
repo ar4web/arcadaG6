@@ -1,3 +1,4 @@
+import { t as tr } from '../lib/i18n';
 import { ArrowRight, Check, ShieldCheck, Users, CalendarDays, Clock3, Landmark, FileText, Scale, BadgeCheck } from 'lucide-react';
 
 const features = [
@@ -25,25 +26,25 @@ export default function Landing() {
   return (
     <div className="lp">
       <header className="lp-nav">
-        <a className="lp-brand" href="#home" aria-label="arcada home"><span className="lp-logo">a</span><strong>arcada<span>.</span></strong></a>
-        <nav aria-label="Page sections">
-          <a href="#features">Features</a>
-          <a href="#saudi">Saudi compliance</a>
-          <a href="#security">Security</a>
+        <a className="lp-brand" href="#home" aria-label={tr('arcada home')}><span className="lp-logo">{tr('a')}</span><strong>{tr('arcada')}<span>.</span></strong></a>
+        <nav aria-label={tr('Page sections')}>
+          <a href="#features">{tr('Features')}</a>
+          <a href="#saudi">{tr('Saudi compliance')}</a>
+          <a href="#security">{tr('Security')}</a>
         </nav>
-        <a className="lp-btn lp-btn-primary" href="#dashboard">Open the app <ArrowRight size={15}/></a>
+        <a className="lp-btn lp-btn-primary" href="#dashboard">{tr('Open the app')} <ArrowRight size={15}/></a>
       </header>
 
       <section className="lp-hero">
         <div className="lp-hero-copy">
-          <span className="lp-eyebrow">HR, payroll and compliance for Saudi employers</span>
-          <h1>Run your people operations the Saudi way.</h1>
-          <p>Arcada keeps leave, working hours, probation, GOSI, end-of-service and wage-protection readiness in one workspace, with the Labour Law rules built in and every calculation shown.</p>
+          <span className="lp-eyebrow">{tr('HR, payroll and compliance for Saudi employers')}</span>
+          <h1>{tr('Run your people operations the Saudi way.')}</h1>
+          <p>{tr('Arcada keeps leave, working hours, probation, GOSI, end-of-service and wage-protection readiness in one workspace, with the Labour Law rules built in and every calculation shown.')}</p>
           <div className="lp-cta">
-            <a className="lp-btn lp-btn-primary" href="#dashboard">Open the app <ArrowRight size={15}/></a>
-            <a className="lp-btn lp-btn-ghost" href="#saudi">See the Saudi rules</a>
+            <a className="lp-btn lp-btn-primary" href="#dashboard">{tr('Open the app')} <ArrowRight size={15}/></a>
+            <a className="lp-btn lp-btn-ghost" href="#saudi">{tr('See the Saudi rules')}</a>
           </div>
-          <p className="lp-fine">Prototype workspace with sample data. Nothing is sent to a government system.</p>
+          <p className="lp-fine">{tr('Prototype workspace with sample data. Nothing is sent to a government system.')}</p>
         </div>
         <figure className="lp-shot">
           <img src="/product-dashboard.png" alt="Arcada dashboard showing headcount growth, department mix and leave" width="1440" height="900"/>
@@ -51,39 +52,39 @@ export default function Landing() {
       </section>
 
       <section id="features" className="lp-section">
-        <div className="lp-head"><span className="lp-eyebrow">Features</span><h2>Everything an HR team needs, in one place.</h2></div>
+        <div className="lp-head"><span className="lp-eyebrow">{tr('Features')}</span><h2>{tr('Everything an HR team needs, in one place.')}</h2></div>
         <div className="lp-grid-3">
           {features.map(f => <article className="lp-card" key={f.title}><f.icon size={20} aria-hidden="true"/><h3>{f.title}</h3><p>{f.text}</p></article>)}
         </div>
       </section>
 
       <section id="saudi" className="lp-section lp-tint">
-        <div className="lp-head"><span className="lp-eyebrow">Saudi compliance</span><h2>The rules, cited to their articles.</h2><p>Each figure is taken from the Labour Law and its amendments in force from 19 February 2025. Confirm against the current Arabic text with qualified counsel.</p></div>
+        <div className="lp-head"><span className="lp-eyebrow">{tr('Saudi compliance')}</span><h2>{tr('The rules, cited to their articles.')}</h2><p>{tr('Each figure is taken from the Labour Law and its amendments in force from 19 February 2025. Confirm against the current Arabic text with qualified counsel.')}</p></div>
         <div className="lp-table-wrap">
           <table className="lp-table">
-            <thead><tr><th>Topic</th><th>Rule</th><th>Reference</th></tr></thead>
+            <thead><tr><th>{tr('Topic')}</th><th>{tr('Rule')}</th><th>{tr('Reference')}</th></tr></thead>
             <tbody>{compliance.map(([a, b, c]) => <tr key={a}><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}</tbody>
           </table>
         </div>
         <ul className="lp-checks">
-          <li><Check size={15}/> GOSI shares: 9.75% / 11.75% for pre-July-2024 Saudi contributors, 10.75% / 12.75% for new entrants from 1 July 2026, 0% / 2% for expatriates.</li>
-          <li><Check size={15}/> Overtime, end-of-service and GOSI are calculated on basic salary plus wage-forming allowances.</li>
-          <li><Check size={15}/> Nitaqat and Saudization figures count Qiwa-authenticated contracts, as the 2026 counting rule requires.</li>
+          <li><Check size={15}/> {tr('GOSI shares: 9.75% / 11.75% for pre-July-2024 Saudi contributors, 10.75% / 12.75% for new entrants from 1 July 2026, 0% / 2% for expatriates.')}</li>
+          <li><Check size={15}/> {tr('Overtime, end-of-service and GOSI are calculated on basic salary plus wage-forming allowances.')}</li>
+          <li><Check size={15}/> {tr('Nitaqat and Saudization figures count Qiwa-authenticated contracts, as the 2026 counting rule requires.')}</li>
         </ul>
       </section>
 
       <section id="security" className="lp-section lp-tint">
-        <div className="lp-head"><span className="lp-eyebrow">Security and data</span><h2>Built to be production-ready, honestly labelled.</h2></div>
+        <div className="lp-head"><span className="lp-eyebrow">{tr('Security and data')}</span><h2>{tr('Built to be production-ready, honestly labelled.')}</h2></div>
         <div className="lp-grid-3">
-          <article className="lp-card"><ShieldCheck size={20} aria-hidden="true"/><h3>Role-based access</h3><p>Admin, Manager and Viewer roles control what each person can see and change.</p></article>
-          <article className="lp-card"><BadgeCheck size={20} aria-hidden="true"/><h3>Audit trail</h3><p>Changes to people, leave and documents are recorded in the workspace audit log.</p></article>
-          <article className="lp-card"><Landmark size={20} aria-hidden="true"/><h3>Integrations are planned</h3><p>Qiwa, GOSI, Mudad and Muqeem connections are tracked as records today; live integrations are not yet built.</p></article>
+          <article className="lp-card"><ShieldCheck size={20} aria-hidden="true"/><h3>{tr('Role-based access')}</h3><p>{tr('Admin, Manager and Viewer roles control what each person can see and change.')}</p></article>
+          <article className="lp-card"><BadgeCheck size={20} aria-hidden="true"/><h3>{tr('Audit trail')}</h3><p>{tr('Changes to people, leave and documents are recorded in the workspace audit log.')}</p></article>
+          <article className="lp-card"><Landmark size={20} aria-hidden="true"/><h3>{tr('Integrations are planned')}</h3><p>Qiwa, GOSI, Mudad and Muqeem connections are tracked as records today; live integrations are not yet built.</p></article>
         </div>
       </section>
 
       <footer className="lp-foot">
-        <p><strong>Not legal advice.</strong> Calculations follow published Saudi rules for planning. Document templates are drafts for review by Saudi legal counsel. Notarisation may be required for powers of attorney.</p>
-        <p>© Arcada prototype · <a href="#dashboard">Open the app</a></p>
+        <p><strong>{tr('Not legal advice.')}</strong> {tr('Calculations follow published Saudi rules for planning. Document templates are drafts for review by Saudi legal counsel. Notarisation may be required for powers of attorney.')}</p>
+        <p>{tr('© Arcada prototype ·')} <a href="#dashboard">{tr('Open the app')}</a></p>
       </footer>
     </div>
   );

@@ -8,6 +8,7 @@ import { totalWage, migrateEmployees } from '../src/lib/data.ts';
 import { recordMigration } from '../src/lib/store.ts';
 import { hashPassword, verifyPassword, validPassword, validEmail, createSessions, createLoginLimiter } from '../server/auth.mjs';
 import { buildCompliancePack, packToHtml } from '../src/lib/compliancePack.ts';
+import { computePayslip, buildRun, runTotals, bankFileRows, payDate, payslipsHtml, cleanAdjustments } from '../src/lib/payroll.ts';
 import { gosiPreview, wpsPreview, connectors, connectorState } from '../src/lib/integrations.ts';
 import { financeMigration, usersMigration, seedUsers } from '../src/lib/migrations.ts';
 import { annualLeaveEntitlement, unusedLeavePayout, sickLeave, probation, workingHours, validSaudiIban } from '../src/lib/labour.ts';
@@ -302,6 +303,62 @@ check('Sign-in: passwords are hashed, verified, and sessions and limits behave',
   assert.equal(limiter.allow('1.2.3.4'), true);
   assert.equal(limiter.allow('1.2.3.4'), false, 'third attempt in the window is refused');
   assert.equal(limiter.allow('5.6.7.8'), true, 'limits are per address');
+});
+
+// Payroll run: figures follow the statute rules used in ksa.ts.
+const baseEmp = { id: 'E-1', name: 'Test Person', email: 'a@b.example', department: 'Ops', title: 'Analyst', location: 'Riyadh', status: 'Active', startDate: '2020-01-05', engagement: 3, performance: 3, leaveBalance: 21, nationality: 'Saudi', salary: 12000, allowances: 0, bankIban: 'SA0380000000608010167519' };
+check('Payroll GOSI: Saudi legacy at SAR 12,000 = employee SAR 1,170 (9.75%), so net is SAR 10,830', () => {
+  const p = computePayslip(baseEmp, undefined, false, '2026-10');
+  assert.equal(p.gosiTrack, 'legacy');
+  assert.equal(p.gosiEmployee, 1170);
+  assert.equal(p.net, 10830);
+  assert.deepEqual(p.blocking, []);
+});
+check('Payroll GOSI: expat pays no employee share; employer pays 2%', () => {
+  const p = computePayslip({ ...baseEmp, nationality: 'Expat' }, undefined, false, '2026-10');
+  assert.equal(p.gosiEmployee, 0);
+  assert.equal(p.gosiEmployer, 240);
+});
+check('Payroll GOSI: a start on or after 3 July 2024 uses the new track (employee 10.75%)', () => {
+  const p = computePayslip({ ...baseEmp, startDate: '2025-02-01' }, undefined, false, '2026-10');
+  assert.equal(p.gosiTrack, 'new-2026');
+  assert.equal(p.gosiEmployee, 1290);
+});
+check('Payroll overtime: rest-day 6 h at SAR 12,000 = SAR 450 (Art. 107); Ramadan 6 h = SAR 600', () => {
+  assert.equal(computePayslip(baseEmp, { restDayOtHours: 6 }, false, '2026-10').restDayOt, 450);
+  assert.equal(computePayslip(baseEmp, { restDayOtHours: 6 }, true, '2026-10').restDayOt, 600);
+});
+check('Payroll unpaid days: one thirtieth of the wage per day', () => {
+  const p = computePayslip(baseEmp, { unpaidDays: 2 }, false, '2026-10');
+  assert.equal(p.unpaidDeduction, 800);
+  assert.equal(p.gross, 11200);
+});
+check('Payroll blocks the bank file for a missing or invalid IBAN and for negative net pay', () => {
+  assert.ok(computePayslip({ ...baseEmp, bankIban: '' }, undefined, false, '2026-10').blocking.includes('Missing IBAN'));
+  assert.ok(computePayslip({ ...baseEmp, bankIban: 'SA0000000000000000000000' }, undefined, false, '2026-10').blocking.includes('IBAN is not a valid Saudi IBAN'));
+  assert.ok(computePayslip({ ...baseEmp, salary: 1000 }, { loanDeduction: 5000 }, false, '2026-10').blocking.includes('Net pay is negative'));
+});
+check('Payroll input is cleaned: no negatives, unpaid days capped at 30', () => {
+  assert.deepEqual(cleanAdjustments({ bonus: -5, unpaidDays: 45, weekdayOtHours: 'x' }), { weekdayOtHours: 0, restDayOtHours: 0, unpaidDays: 30, bonus: 0, loanDeduction: 0, otherDeduction: 0 });
+});
+check('Payroll run: exited employees are left out; totals and bank rows match', () => {
+  const emps = [baseEmp, { ...baseEmp, id: 'E-2', status: 'Exited', exitDate: '2026-09-01' }, { ...baseEmp, id: 'E-3', bankIban: '' }];
+  const lines = buildRun(emps, { month: '2026-10', ramadan: false, adjustments: {} });
+  assert.equal(lines.length, 2);
+  const totals = runTotals(lines);
+  assert.equal(totals.blocked, 1);
+  assert.equal(totals.net, 10830 + 10830);
+  const rows = bankFileRows(lines);
+  assert.equal(rows.length, 2, 'header and one transfer (the blocked line is left out)');
+  assert.equal(rows[1][3], '10830.00');
+  assert.equal(payDate('2026-02'), '2026-02-28');
+});
+check('Payroll payslips: escape names and print one page per employee', () => {
+  const lines = buildRun([{ ...baseEmp, name: '<b>Eve</b>' }], { month: '2026-10', ramadan: false, adjustments: {} });
+  const html = payslipsHtml({ month: '2026-10' }, lines, 'Qimma Group');
+  assert.ok(html.includes('&lt;b&gt;Eve&lt;/b&gt;'));
+  assert.ok(!html.includes('<b>Eve</b>'));
+  assert.equal((html.match(/class="slip"/g) ?? []).length, 1);
 });
 
 console.log(results.join('\n'));
