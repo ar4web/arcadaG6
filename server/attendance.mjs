@@ -26,18 +26,38 @@ export function haversineMeters(lat1, lng1, lat2, lng2) {
 }
 
 /** Clean saved sites: only valid coordinates and a radius from 20 to 2000 m. */
+// Rough national bounds of Saudi Arabia (same numbers as src/lib/saudiPlaces.ts).
+export const SAUDI_BOUNDS = Object.freeze({ minLat: 16, maxLat: 32.2, minLng: 34.5, maxLng: 55.7 });
+// Approximate eastern and northern limits, so the UAE, Qatar and Kuwait coasts are not accepted.
+// Rough: it blocks obvious mistakes, it is not a legal border check.
+function eastLimit(lat) {
+  if (lat < 22.6) return 55.7;
+  if (lat < 24.1) return 51.6 + (24.1 - lat) * 2.4;
+  if (lat < 27.5) return 50.3;
+  if (lat < 29.3) return 48.0;
+  return 46.6;
+}
+export function inSaudiArabia(lat, lng) {
+  return Number.isFinite(lat) && Number.isFinite(lng)
+    && lat >= SAUDI_BOUNDS.minLat && lat <= SAUDI_BOUNDS.maxLat
+    && lng >= SAUDI_BOUNDS.minLng && lng <= Math.min(SAUDI_BOUNDS.maxLng, eastLimit(lat));
+}
+
+// A site needs a name, an address and a city, and must sit inside Saudi Arabia.
 export function cleanSites(raw) {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter(s => s && typeof s === 'object')
     .map(s => ({
       id: String(s.id ?? ''),
-      name: String(s.name ?? '').slice(0, 80),
+      name: String(s.name ?? '').trim().slice(0, 80),
+      address: String(s.address ?? '').trim().slice(0, 200),
+      city: String(s.city ?? '').trim().slice(0, 60),
       lat: Number(s.lat),
       lng: Number(s.lng),
       radiusM: Math.min(2000, Math.max(20, Number(s.radiusM) || 150)),
     }))
-    .filter(s => s.id && Number.isFinite(s.lat) && Number.isFinite(s.lng) && Math.abs(s.lat) <= 90 && Math.abs(s.lng) <= 180);
+    .filter(s => s.id && s.name && s.address && s.city && inSaudiArabia(s.lat, s.lng));
 }
 
 export function cleanRules(raw) {

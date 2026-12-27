@@ -987,6 +987,13 @@ const ar: Record<string, string> = {
     'On time, outside area (flagged)': 'في الوقت، خارج الموقع (مُعلَّم)',
   'Late, outside area (flagged)': 'متأخر، خارج الموقع (مُعلَّم)',
   'Checked out, outside area (flagged)': 'تم الانصراف، خارج الموقع (مُعلَّم)',
+  'Address': "العنوان",
+  'City': "المدينة",
+  'Street, district, city': "الشارع والحي والمدينة",
+  'Choose a city': "اختر مدينة",
+  'The coordinates must be inside Saudi Arabia.': "يجب أن تقع الإحداثيات داخل المملكة العربية السعودية.",
+  'Enter the site name, its address and its city.': "أدخل اسم الموقع وعنوانه ومدينته.",
+  "Choose the city to start from its centre, then set the exact latitude and longitude. Or stand at the site and use this device’s location. Sites must be inside Saudi Arabia.": "اختر المدينة لتبدأ من مركزها، ثم حدد خط العرض وخط الطول بدقة. أو قف في الموقع واستخدم موقع هذا الجهاز. يجب أن تقع المواقع داخل المملكة العربية السعودية.",
 // Attendance (check-in, sites, rules)
   'Attendance': "الحضور",
   'TIME AND PLACE': "الوقت والمكان",

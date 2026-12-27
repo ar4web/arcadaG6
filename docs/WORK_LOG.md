@@ -441,3 +441,12 @@ Full report: `docs/AUDIT_REPORT.md`.
 - Arabic strings for all new attendance text added to `src/lib/i18n.ts`.
 - Gates: eslint 0; tsc OK; build OK; unit 73/73; API 75/75; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit (EN and AR, 1440 and 390 px) no overflow, clipping or console errors.
 - Open: attendance uses device-reported location (a control, not proof); not tested on real phones or GPS; site coordinates and work hours need the user's values.
+
+## Round: check-in sites anywhere in Saudi Arabia
+
+- Each check-in site now needs a name, an address and a city. Coordinates must be inside Saudi Arabia (`server/attendance.mjs` `cleanSites` and `inSaudiArabia`; the client copy is `src/lib/saudiPlaces.ts`). Sites outside are dropped when used.
+- Boundary: a rough national box plus an approximate eastern limit (blocks the UAE, Qatar and Bahrain coasts and most of Kuwait). Not a legal border check; a unit test compares client and server on a grid.
+- Admin form: City picker (20 cities with approximate centres, editable), address field, coordinates, radius. Table shows address and city.
+- Address search is not connected: it needs a mapping or National Address (SPL) key, which the user has not supplied. Until then, the admin picks a city, adjusts coordinates, or uses this device's location on site.
+- Fixed: attendance checkbox row alignment.
+- Gates: eslint 0; tsc OK; build OK; unit 78/78; API 78/78; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN and AR (1440 and 390 px) no overflow, clipping or errors.

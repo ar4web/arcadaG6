@@ -216,7 +216,7 @@ try {
   check(r.status === 400 && /No check-in location/.test(r.json.error), 'attendance: check-in is refused before any site is set up');
   r = await call('POST', '/api/me/attendance', { action: 'in', ...attInside }, admin);
   check(r.status === 403, 'attendance: admin cannot check in from the employee endpoint');
-  r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [{ id: 'S-HQ', name: 'Head office', lat: 24.7136, lng: 46.6753, radiusM: 150 }], rules: {} }, base: 0 }, admin);
+  r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [{ id: 'S-HQ', name: 'Head office', address: 'Olaya Street, Riyadh', city: 'Riyadh', lat: 24.7136, lng: 46.6753, radiusM: 150 }], rules: {} }, base: 0 }, admin);
   check(r.status === 200, 'attendance: admin saves a check-in site');
   r = await call('POST', '/api/me/attendance', { action: 'in', ...attInside }, nadia);
   check(r.status === 201 && r.json.record && r.json.record.siteId === 'S-HQ', 'attendance: check-in inside the site is accepted');
@@ -234,6 +234,13 @@ try {
   check(r.status === 200 && r.json.checkedIn === true && r.json.records.length >= 3 && r.json.sitesReady === true, 'attendance: employee sees own records and an open session');
   r = await call('GET', '/api/state', undefined, admin);
   check(Array.isArray(r.json['arcada-attendance-v1']) && r.json['arcada-attendance-v1'].length >= 3, 'attendance: admin sees the saved records');
+  // A site outside Saudi Arabia is dropped when used, so the employee has no valid location.
+  r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [{ id: 'S-DXB', name: 'Dubai', address: 'Sheikh Zayed Road', city: 'Dubai', lat: 25.2048, lng: 55.2708, radiusM: 150 }], rules: {} }, base: 1 }, admin);
+  check(r.status === 200, 'attendance: admin saves a site set in Dubai');
+  r = await call('POST', '/api/me/attendance', { action: 'in', lat: 25.2048, lng: 55.2708, accuracy: 10 }, nadia);
+  check(r.status === 400 && /No check-in location/.test(r.json.error), 'attendance: a site outside Saudi Arabia is not used for check-in');
+  r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [{ id: 'S-HQ', name: 'Head office', address: 'Olaya Street, Riyadh', city: 'Riyadh', lat: 24.7136, lng: 46.6753, radiusM: 150 }], rules: {} }, base: 2 }, admin);
+  check(r.status === 200, 'attendance: Riyadh site restored after the test');
   r = await call('PUT', '/api/state/arcada-attendance-v1', { value: [], base: 0 }, admin);
   check(r.status === 403, 'attendance: nobody can overwrite check-in records by hand, not even an admin');
   r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [], rules: {} }, base: 0 }, managerCookie);

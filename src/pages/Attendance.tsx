@@ -3,6 +3,7 @@ import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { t as tr } from '../lib/i18n';
 import { useStoredState } from '../lib/store';
 import { CardHeader } from '../components/UI';
+import { SAUDI_CITIES, inSaudiArabia } from '../lib/saudiPlaces';
 import { ATTENDANCE_RECORDS_KEY, ATTENDANCE_SETTINGS_KEY, DEFAULT_RULES, type AttendanceRecord, type AttendanceSettings, type CheckSite } from '../lib/attendance';
 
 type Props = { notify: (s: string) => void; log: (s: string) => void; role: string };
@@ -15,7 +16,7 @@ export default function Attendance({ notify, log, role }: Props) {
   const [settings, setSettings] = useStoredState<AttendanceSettings>(ATTENDANCE_SETTINGS_KEY, { sites: [], rules: DEFAULT_RULES });
   const [records] = useStoredState<AttendanceRecord[]>(ATTENDANCE_RECORDS_KEY, []);
   const [people] = useStoredState<{ id: string; name: string }[]>('arcada-people-v1', []);
-  const [draft, setDraft] = useState({ name: '', lat: '', lng: '', radiusM: '150' });
+  const [draft, setDraft] = useState({ name: '', address: '', city: '', lat: '', lng: '', radiusM: '150' });
   const [locating, setLocating] = useState(false);
 
   const rules = { ...DEFAULT_RULES, ...settings.rules };
@@ -39,14 +40,18 @@ export default function Attendance({ notify, log, role }: Props) {
   function addSite(e: React.FormEvent) {
     e.preventDefault();
     const lat = Number(draft.lat), lng = Number(draft.lng), radiusM = Number(draft.radiusM);
-    if (!draft.name.trim() || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-      notify(tr('Enter a name and a valid latitude and longitude.'));
+    if (!draft.name.trim() || !draft.address.trim() || !draft.city) {
+      notify(tr('Enter the site name, its address and its city.'));
       return;
     }
-    const site: CheckSite = { id: `SITE-${Date.now().toString(36)}`, name: draft.name.trim(), lat, lng, radiusM: Math.min(2000, Math.max(20, radiusM || 150)) };
+    if (!inSaudiArabia(lat, lng)) {
+      notify(tr('The coordinates must be inside Saudi Arabia.'));
+      return;
+    }
+    const site: CheckSite = { id: `SITE-${Date.now().toString(36)}`, name: draft.name.trim(), address: draft.address.trim(), city: draft.city, lat, lng, radiusM: Math.min(2000, Math.max(20, radiusM || 150)) };
     setSettings(prev => ({ ...prev, sites: [...prev.sites, site] }));
     log(`Added check-in site ${site.name}`);
-    setDraft({ name: '', lat: '', lng: '', radiusM: '150' });
+    setDraft({ name: '', address: '', city: '', lat: '', lng: '', radiusM: '150' });
     notify(tr('Check-in site added.'));
   }
 
@@ -85,20 +90,23 @@ export default function Attendance({ notify, log, role }: Props) {
         {settings.sites.length === 0 && <p className="form-note">{tr('No sites yet. Employees cannot check in until you add one.')}</p>}
         {settings.sites.length > 0 && (
           <div className="table-wrap"><table>
-            <thead><tr><th>{tr('Site')}</th><th>{tr('Latitude')}</th><th>{tr('Longitude')}</th><th>{tr('Radius (m)')}</th><th /></tr></thead>
+            <thead><tr><th>{tr('Site')}</th><th>{tr('Address')}</th><th>{tr('City')}</th><th>{tr('Latitude')}</th><th>{tr('Longitude')}</th><th>{tr('Radius (m)')}</th><th /></tr></thead>
             <tbody>{settings.sites.map(site => (
-              <tr key={site.id}><td>{site.name}</td><td>{site.lat.toFixed(6)}</td><td>{site.lng.toFixed(6)}</td><td>{site.radiusM}</td>
+              <tr key={site.id}><td>{site.name}</td><td>{site.address}</td><td>{site.city}</td><td>{site.lat.toFixed(6)}</td><td>{site.lng.toFixed(6)}</td><td>{site.radiusM}</td>
                 <td>{canEdit && <button className="button secondary" onClick={() => removeSite(site)} aria-label={`${tr('Remove')} ${site.name}`}><Trash2 size={14} /></button>}</td></tr>
             ))}</tbody>
           </table></div>
         )}
         {canEdit && <form onSubmit={addSite} className="form-grid">
           <label className="form-label">{tr('Site name')}<input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} maxLength={80} required /></label>
+          <label className="form-label">{tr('Address')}<input value={draft.address} onChange={e => setDraft({ ...draft, address: e.target.value })} maxLength={200} placeholder={tr('Street, district, city')} required /></label>
+          <label className="form-label">{tr('City')}<select value={draft.city} onChange={e => { const c = SAUDI_CITIES.find(x => x.name === e.target.value); setDraft({ ...draft, city: e.target.value, lat: c ? c.lat.toFixed(6) : draft.lat, lng: c ? c.lng.toFixed(6) : draft.lng }); }} required><option value="">{tr('Choose a city')}</option>{SAUDI_CITIES.map(c => <option key={c.name} value={c.name}>{c.name} · {c.region}</option>)}</select></label>
           <label className="form-label">{tr('Latitude')}<input value={draft.lat} inputMode="decimal" onChange={e => setDraft({ ...draft, lat: e.target.value })} placeholder="24.713600" required /></label>
           <label className="form-label">{tr('Longitude')}<input value={draft.lng} inputMode="decimal" onChange={e => setDraft({ ...draft, lng: e.target.value })} placeholder="46.675300" required /></label>
           <label className="form-label">{tr('Radius (m)')}<input value={draft.radiusM} inputMode="numeric" onChange={e => setDraft({ ...draft, radiusM: e.target.value })} /></label>
           <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}><button type="button" className="button secondary" onClick={useCurrentLocation} disabled={locating}><MapPin size={14} /> {locating ? tr('Finding location…') : tr('Use this device’s location')}</button> <button className="button primary" type="submit"><Plus size={14} /> {tr('Add site')}</button></div>
         </form>}
+        {canEdit && <p className="form-note">{tr('Choose the city to start from its centre, then set the exact latitude and longitude. Or stand at the site and use this device’s location. Sites must be inside Saudi Arabia.')}</p>}
         {!canEdit && <p className="form-note">{tr('Only administrators can change sites and rules.')}</p>}
       </section>
 
@@ -110,7 +118,7 @@ export default function Attendance({ notify, log, role }: Props) {
           <label className="form-label">{tr('Work ends')}<input name="workEnd" type="time" defaultValue={rules.workEnd} required /></label>
           <label className="form-label">{tr('Grace period (minutes)')}<input name="graceMinutes" type="number" min={0} max={120} defaultValue={rules.graceMinutes} /></label>
           <label className="form-label">{tr('Largest accepted location error (m)')}<input name="maxAccuracyM" type="number" min={5} max={1000} defaultValue={rules.maxAccuracyM} /></label>
-          <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><input name="allowOutsideWithReason" type="checkbox" defaultChecked={rules.allowOutsideWithReason} /><span>{tr('Allow check-in outside a site with a written reason (flagged for review)')}</span></label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 22 }}><input id="allow-outside" name="allowOutsideWithReason" type="checkbox" defaultChecked={rules.allowOutsideWithReason} style={{ width: 16, height: 16, margin: 0 }} /><label htmlFor="allow-outside" style={{ margin: 0 }}>{tr('Allow check-in outside a site with a written reason (flagged for review)')}</label></div>
           <div style={{ marginTop: 16 }}><button className="button primary" type="submit">{tr('Save rules')}</button></div>
           </fieldset>
         </form>

@@ -204,3 +204,6 @@ Gates on this round: eslint 0; `tsc -b` OK; build OK; unit 56/56; API 62/62; smo
 | PAY-01 | Payroll test | The bank-file filename regex had doubled backslashes, so the check never matched. | Medium | **Fixed**. |
 
 Gates: eslint 0; tsc OK; build OK; unit 73/73; API 75/75; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN and AR clean (mobile tables scroll inside their own wrappers by design).
+
+| ATT-04 | Attendance | Sites could be set at any coordinates, including outside Saudi Arabia; the address and city were not recorded. | High | **Fixed** — address and city required; coordinates must be inside Saudi Arabia (server and client); tests for UAE, Qatar, Bahrain, Kuwait and Oman. |
+| ATT-05 | Attendance | Address search needs a mapping or National Address key. | — | **Open** — waiting for the user's key; the admin uses city centres and coordinates until then. |

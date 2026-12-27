@@ -417,7 +417,7 @@ check('Payroll payslips: escape names and print one page per employee', () => {
 
 // Attendance: geofence, accuracy, duplicate sessions, outside-area reasons, Riyadh clock.
 import { evaluateCheck, haversineMeters, riyadhClock } from '../server/attendance.mjs';
-const ATT_SITE = { id: 'S1', name: 'Head office', lat: 24.7136, lng: 46.6753, radiusM: 150 };
+const ATT_SITE = { id: 'S1', name: 'Head office', address: 'Olaya Street, Riyadh', city: 'Riyadh', lat: 24.7136, lng: 46.6753, radiusM: 150 };
 const ATT_NOW = new Date('2026-12-24T04:50:00Z'); // 07:50 Riyadh, before the 08:00 start
 const attRun = (input, records = [], opts = {}) => evaluateCheck({ employeeId: 'EMP-1', input, sites: [ATT_SITE], rules: opts.rules ?? {}, records, now: opts.now ?? ATT_NOW, id: 'R' + records.length });
 const attInside = { lat: 24.7137, lng: 46.6754, accuracy: 12 };
@@ -490,6 +490,42 @@ check('attendance: no sites set up is refused with a clear message', () => {
 check('attendance: an invalid action is refused', () => {
   const r = attRun({ action: 'lunch', ...attInside });
   assert.equal(r.ok, false); assert.equal(r.status, 400);
+});
+
+// Sites: anywhere in Saudi Arabia, with an address and a city. Client and server share the same rule.
+import { cleanSites, inSaudiArabia as serverInSaudi } from '../server/attendance.mjs';
+import { SAUDI_CITIES, inSaudiArabia as clientInSaudi } from '../src/lib/saudiPlaces.ts';
+check('sites: every Saudi city centre is inside Saudi Arabia (client and server agree)', () => {
+  for (const c of SAUDI_CITIES) {
+    assert.equal(clientInSaudi(c.lat, c.lng), true, c.name);
+    assert.equal(serverInSaudi(c.lat, c.lng), true, c.name);
+  }
+});
+check('sites: places outside Saudi Arabia are refused (UAE, Qatar, Bahrain, Kuwait, Oman)', () => {
+  const outside = [['Dubai', 25.2048, 55.2708], ['Doha', 25.2854, 51.531], ['Manama', 26.2285, 50.586], ['Kuwait City', 29.3759, 47.9774], ['Muscat', 23.588, 58.3829]];
+  for (const [name, lat, lng] of outside) {
+    assert.equal(clientInSaudi(lat, lng), false, name);
+    assert.equal(serverInSaudi(lat, lng), false, name);
+  }
+});
+check('sites: client and server give the same answer on a grid of points', () => {
+  for (let lat = 14; lat <= 34; lat += 0.25) for (let lng = 33; lng <= 58; lng += 0.25) {
+    assert.equal(clientInSaudi(lat, lng), serverInSaudi(lat, lng), `${lat},${lng}`);
+  }
+});
+check('sites: a site needs a name, an address and a city; a site outside Saudi Arabia is dropped', () => {
+  const base = { id: 'S', name: 'Branch', address: 'King Fahd Road', city: 'Tabuk', lat: 28.3838, lng: 36.555, radiusM: 150 };
+  const kept = cleanSites([base, { ...base, id: 'N', address: '' }, { ...base, id: 'C', city: '' }, { ...base, id: 'D', lat: 25.2048, lng: 55.2708 }]);
+  assert.deepEqual(kept.map(s => s.id), ['S']);
+  assert.equal(kept[0].address, 'King Fahd Road'); assert.equal(kept[0].city, 'Tabuk');
+});
+check('sites: a check-in at a Tabuk site is accepted even when Riyadh is also set up', () => {
+  const sites = [
+    { id: 'RUH', name: 'Riyadh office', address: 'Olaya', city: 'Riyadh', lat: 24.7136, lng: 46.6753, radiusM: 150 },
+    { id: 'TUB', name: 'Tabuk depot', address: 'Industrial area', city: 'Tabuk', lat: 28.3838, lng: 36.555, radiusM: 200 },
+  ];
+  const r = evaluateCheck({ employeeId: 'EMP-9', input: { action: 'in', lat: 28.3840, lng: 36.5552, accuracy: 10 }, sites, rules: {}, records: [], now: new Date('2026-12-24T04:50:00Z'), id: 'T1' });
+  assert.equal(r.ok, true); assert.equal(r.record.siteId, 'TUB');
 });
 
 console.log(results.join('\n'));
