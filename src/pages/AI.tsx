@@ -125,7 +125,7 @@ export default function Ai({ role, notify, log }: Props) {
 
       <section className="card compliance-card">
         <CardHeader title={tr('What the AI may do here')} subtitle={tr('Scoped, reviewable, and never allowed to bypass a control.')}/>
-        <div className="checklist">{capabilities.map(c => <div className="checklist" key={c.title} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '11px 12px', border: '1px solid #dee9e9', borderRadius: 7, background: '#f8fcfc' }}><Badge tone={c.tone}>{c.tone === 'green' ? tr('Allowed') : tr('Restricted')}</Badge><span style={{ fontSize: 11, color: '#5d7171', flex: 1 }}><strong>{tr(c.title)}</strong><br/><small>{tr(c.desc)}</small></span></div>)}</div>
+        <div className="checklist">{capabilities.map(c => <div className="checklist" key={c.title} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '11px 12px', border: '1px solid #dee3e9', borderRadius: 7, background: '#f8fcfc' }}><Badge tone={c.tone}>{c.tone === 'green' ? tr('Allowed') : tr('Restricted')}</Badge><span style={{ fontSize: 11, color: '#5d6571', flex: 1 }}><strong>{tr(c.title)}</strong><br/><small>{tr(c.desc)}</small></span></div>)}</div>
       </section>
 
       <section className="card compliance-card">

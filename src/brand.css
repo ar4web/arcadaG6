@@ -1,18 +1,26 @@
 /* Arcada brand tokens. The single source for product colour, loaded before every other stylesheet.
+   Corporate blue is the primary colour; orange is the accent for attention and highlights.
    Keep the favicon (public/favicon.svg), index.html theme-color and docs/BRAND.md in step with these values. */
 :root {
-  --brand: #1d7a56;          /* primary: buttons, links, active states, logo */
-  --brand-hover: #17684a;
-  --brand-strong: #2e6b50;   /* wordmark period, logo accents, text on tints */
-  --brand-tint: #e8f4ee;
-  --brand-tint-2: #def2e8;   /* workspace mark background */
-  --brand-line: #d4e7de;     /* borders on brand tints */
-  --brand-select: #c4efda;   /* text selection */
-  --brand-focus: #87d4af;    /* input focus border */
-  --brand-ring: #6dd1a1;     /* keyboard focus outline */
-  --brand-ring-soft: rgb(29 122 86 / .14);
+  --brand: #1f5fa8;          /* primary blue: buttons, links, active states, logo */
+  --brand-hover: #194e8a;
+  --brand-strong: #163f70;   /* logo accents, text on blue tints */
+  --brand-tint: #e7f0fa;
+  --brand-tint-2: #dbe9f7;   /* workspace mark background */
+  --brand-line: #c9dbef;     /* borders on blue tints */
+  --brand-select: #cfe3fb;   /* text selection */
+  --brand-focus: #8fb8e6;    /* input focus border */
+  --brand-ring: #5b9be0;     /* keyboard focus outline */
+  --brand-ring-soft: rgb(31 95 168 / .14);
+
+  --accent-orange: #f0822a;  /* accent: wordmark period, heading dots, pending and attention states */
+  --accent-orange-hover: #d96d17;
+  --accent-orange-tint: #fdf0e6;
+  --accent-orange-line: #f7d3b3;
+  --accent-orange-text: #9a4a0c;
 }
 
 /* Logo on brand tiles: the hexagon is white and the cut-out takes the tile colour */
 .lp-logo .logo-mark, .signin-mark .logo-mark { width: 20px; height: 22px; color: #fff; --logo-cut: var(--brand); }
 .signin-mark .logo-mark { width: 26px; height: 28px; color: var(--brand); --logo-cut: #fff; }
+

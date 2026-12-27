@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { CalendarDays, Check, Download, FileText, LockKeyhole, Wallet } from 'lucide-react';
-import { Badge, CardHeader, EmptyState, Toggle } from '../components/UI';
-import { exportCsv, newId, seedEmployees, migrateEmployees, type Employee, type Role } from '../lib/data';
+import { Badge, CardHeader, EmptyState } from '../components/UI';
+import { buildWpsFile, wpsEmployerReady } from '../lib/wpsFile.ts';
+import { newId, seedEmployees, migrateEmployees, type Employee, type Role } from '../lib/data';
 import { useStoredState } from '../lib/store';
 import { t } from '../lib/i18n';
 import { sar } from '../lib/ksa';
-import { buildRun, bankFileRows, cleanAdjustments, noAdjustments, payslipsHtml, runTotals, payDate, type Adjustments, type Payslip, type PayrollRun } from '../lib/payroll.ts';
+import { buildRun, cleanAdjustments, noAdjustments, payslipsHtml, runTotals, payDate, type Adjustments, type Payslip, type PayrollRun } from '../lib/payroll.ts';
 
 type Field = keyof Adjustments;
 const inputs: Array<[Field, string]> = [
@@ -23,15 +24,15 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
   const [runs, setRuns] = useStoredState<PayrollRun[]>('arcada-payroll-runs-v1', []);
   const [employees] = useStoredState<Employee[]>('arcada-people-v1', seedEmployees, migrateEmployees);
   const [ramadanSetting] = useStoredState('arcada-ramadan-v1', false);
-  const [payrollSettings, setPayrollSettings] = useStoredState<{ gosiIncludesOvertime: boolean }>('arcada-payroll-settings-v1', { gosiIncludesOvertime: false });
-  const payrollOptions = { gosiIncludesOvertime: payrollSettings.gosiIncludesOvertime };
+  const [payrollSettings, setPayrollSettings] = useStoredState<{ establishmentId?: string; bankCode?: string }>('arcada-payroll-settings-v1', { establishmentId: '', bankCode: '' });
+  const employer = { establishmentId: payrollSettings.establishmentId ?? '', bankCode: payrollSettings.bankCode ?? '' };
   const [selectedId, setSelectedId] = useState<string>('');
   const [month, setMonth] = useState(currentMonth());
   const [error, setError] = useState('');
 
   const canRun = role === 'Admin' || role === 'Finance';
   const selected = runs.find(r => r.id === selectedId) ?? runs[0];
-  const lines: Payslip[] = selected ? (selected.status === 'Draft' ? buildRun(employees, selected, payrollOptions) : selected.snapshot ?? []) : [];
+  const lines: Payslip[] = selected ? (selected.status === 'Draft' ? buildRun(employees, selected) : selected.snapshot ?? []) : [];
   const totals = runTotals(lines);
   const blockedLines = lines.filter(p => p.blocking.length > 0);
   const money = (v: number) => sar(v);
@@ -61,7 +62,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
 
   function approve() {
     if (!selected || selected.status !== 'Draft' || !canRun) return;
-    const current = buildRun(employees, selected, payrollOptions);
+    const current = buildRun(employees, selected);
     if (current.length === 0) { setError(t('There are no employees to pay in this run.')); return; }
     if (current.some(p => p.blocking.length > 0)) { setError(t('Fix the lines marked as blocking before you approve.')); return; }
     const approvedAt = new Date().toISOString();
@@ -73,9 +74,16 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
 
   function downloadBankFile() {
     if (!selected || selected.status === 'Draft' || blockedLines.length > 0) return;
-    const rows = bankFileRows(lines);
-    exportCsv(`payroll-bank-file-${selected.month}-DRAFT.csv`, rows);
-    audit(`Bank file exported for ${selected.month} (${rows.length - 1} transfers)`);
+    if (!wpsEmployerReady(employer)) { setError(t('Enter the establishment number and the company bank code before exporting the bank file.')); return; }
+    const file = buildWpsFile(lines, employer, selected.month, new Date());
+    if (file.count === 0) { setError(t('There are no transfers to put in the bank file.')); return; }
+    const url = URL.createObjectURL(new Blob([file.text], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    audit(`Bank file exported for ${selected.month} (${file.count} transfers, ${file.total} SAR)`);
   }
 
   function downloadPayslips() {
@@ -105,8 +113,10 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
         <label className="form-label">{t('Pay month')}<input type="month" value={month} onChange={e => setMonth(e.target.value)} disabled={!canRun}/></label>
         <div><button className="button primary" onClick={createRun} disabled={!canRun}><CalendarDays size={15}/>{t('Start or open this month')}</button></div>
       </div>
-      <div style={{ marginTop: 14 }}>
-        <Toggle label={t('Include overtime in the GOSI contributory wage')} description={t('Off by default. GOSI’s definition of wage decides this. Changes apply to draft runs only; approved runs keep the figures they were approved with.')} checked={payrollSettings.gosiIncludesOvertime} onChange={() => { if (canRun) setPayrollSettings({ gosiIncludesOvertime: !payrollSettings.gosiIncludesOvertime }); }}/>
+      <div className="form-grid" style={{ marginTop: 14 }}>
+        <label className="form-label">{t('Establishment number (Mudad)')}<input value={employer.establishmentId} inputMode="numeric" maxLength={20} disabled={!canRun} placeholder="1234567890" onChange={e => setPayrollSettings({ ...employer, establishmentId: e.target.value.replace(/\D/g, '') })}/></label>
+        <label className="form-label">{t('Company bank code (2 digits)')}<input value={employer.bankCode} inputMode="numeric" maxLength={2} disabled={!canRun} placeholder="80" onChange={e => setPayrollSettings({ ...employer, bankCode: e.target.value.replace(/\D/g, '').slice(0, 2) })}/></label>
+        <p className="form-note" style={{ gridColumn: '1 / -1' }}>{t('GOSI uses basic pay and wage-forming allowances. Overtime is excluded under the GOSI regulations.')}</p>
       </div>
       {error && <p className="signin-error" role="alert">{error}</p>}
       {!canRun && <p className="form-note"><LockKeyhole size={14}/> {t('Only Admins and Finance can run payroll.')}</p>}
@@ -151,7 +161,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
           <div className="table-actions" style={{ marginTop: 16, flexWrap: 'wrap' }}>
             {selected.status === 'Draft' && <button className="button primary" onClick={approve} disabled={!canRun}><Check size={15}/>{t('Approve and lock')}</button>}
             {selected.status !== 'Draft' && <>
-              <button className="button secondary" onClick={downloadBankFile} disabled={blockedLines.length > 0}><Download size={15}/>{t('Bank file (draft format)')}</button>
+              <button className="button secondary" onClick={downloadBankFile} disabled={blockedLines.length > 0}><Download size={15}/>{t('Bank file (WPS)')}</button>
               <button className="button secondary" onClick={downloadPayslips}><FileText size={15}/>{t('Payslips (printable)')}</button>
               {selected.status === 'Approved' && <button className="button primary" onClick={markPaid} disabled={!canRun}><Wallet size={15}/>{t('Mark as paid')}</button>}
             </>}

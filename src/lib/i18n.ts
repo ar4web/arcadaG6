@@ -970,4 +970,13 @@ const ar: Record<string, string> = {
   "UX Researcher": "باحث تجربة المستخدم",
   "Work permit / GOSI certificate": "تصريح العمل / شهادة التأمينات",
   "Work–life balance": "التوازن بين العمل والحياة",
+  "Iqama or national ID (10 digits, for the WPS file)": "رقم الإقامة أو الهوية الوطنية (10 أرقام، لملف حماية الأجور)",
+  "The Iqama or national ID must be 10 digits.": "يجب أن يتكون رقم الإقامة أو الهوية الوطنية من 10 أرقام.",
+  "Establishment number (Mudad)": "رقم المنشأة (مدد)",
+  "Company bank code (2 digits)": "رمز بنك الشركة (رقمان)",
+  "GOSI uses basic pay and wage-forming allowances. Overtime is excluded under the GOSI regulations.": "تُحتسب التأمينات على الأجر الأساسي والبدلات المكوّنة للأجر. العمل الإضافي مستثنى بموجب لائحة التأمينات.",
+  "Enter the establishment number and the company bank code before exporting the bank file.": "أدخل رقم المنشأة ورمز بنك الشركة قبل تصدير ملف البنك.",
+  "There are no transfers to put in the bank file.": "لا توجد تحويلات لإدراجها في ملف البنك.",
+  "Missing or invalid Iqama or national ID": "رقم الإقامة أو الهوية الوطنية مفقود أو غير صالح",
+  "Bank file (WPS)": "ملف البنك (حماية الأجور)",
 };

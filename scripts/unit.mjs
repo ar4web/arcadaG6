@@ -8,7 +8,8 @@ import { totalWage, migrateEmployees } from '../src/lib/data.ts';
 import { recordMigration } from '../src/lib/store.ts';
 import { hashPassword, verifyPassword, validPassword, validEmail, createSessions, createLoginLimiter } from '../server/auth.mjs';
 import { buildCompliancePack, packToHtml } from '../src/lib/compliancePack.ts';
-import { computePayslip, buildRun, runTotals, bankFileRows, payDate, payslipsHtml, cleanAdjustments } from '../src/lib/payroll.ts';
+import { computePayslip, buildRun, runTotals, payDate, payslipsHtml, cleanAdjustments } from '../src/lib/payroll.ts';
+import { buildWpsFile, saudiBankCode } from '../src/lib/wpsFile.ts';
 import { gosiPreview, wpsPreview, connectors, connectorState } from '../src/lib/integrations.ts';
 import { financeMigration, usersMigration, seedUsers } from '../src/lib/migrations.ts';
 import { annualLeaveEntitlement, unusedLeavePayout, sickLeave, probation, workingHours, validSaudiIban } from '../src/lib/labour.ts';
@@ -306,7 +307,7 @@ check('Sign-in: passwords are hashed, verified, and sessions and limits behave',
 });
 
 // Payroll run: figures follow the statute rules used in ksa.ts.
-const baseEmp = { id: 'E-1', name: 'Test Person', email: 'a@b.example', department: 'Ops', title: 'Analyst', location: 'Riyadh', status: 'Active', startDate: '2020-01-05', engagement: 3, performance: 3, leaveBalance: 21, nationality: 'Saudi', salary: 12000, allowances: 0, bankIban: 'SA0380000000608010167519' };
+const baseEmp = { id: 'E-1', personalId: '2000000001', name: 'Test Person', email: 'a@b.example', department: 'Ops', title: 'Analyst', location: 'Riyadh', status: 'Active', startDate: '2020-01-05', engagement: 3, performance: 3, leaveBalance: 21, nationality: 'Saudi', salary: 12000, allowances: 0, bankIban: 'SA0380000000608010167519' };
 check('Payroll GOSI: Saudi legacy at SAR 12,000 = employee SAR 1,170 (9.75%), so net is SAR 10,830', () => {
   const p = computePayslip(baseEmp, undefined, false, '2026-10');
   assert.equal(p.gosiTrack, 'legacy');
@@ -333,16 +334,20 @@ check('Payroll GOSI wage: overtime is excluded by default', () => {
   assert.equal(p.gosiWage, 12000);
   assert.equal(p.gosiEmployee, 1170);
 });
-check('Payroll GOSI wage: overtime is included when the employer chooses it', () => {
-  const p = computePayslip(baseEmp, { restDayOtHours: 6 }, false, '2026-10', { gosiIncludesOvertime: true });
-  assert.equal(p.gosiWage, 12450);
-  assert.equal(p.gosiEmployee, Math.round(12450 * 0.0975 * 100) / 100);
-  assert.equal(p.net, Math.round((p.gross - p.gosiEmployee) * 100) / 100);
+check('Payroll GOSI wage: overtime never enters the contributory wage, even with large overtime', () => {
+  const p = computePayslip({ ...baseEmp, salary: 44000, allowances: 0 }, { restDayOtHours: 40 }, false, '2026-10');
+  assert.equal(p.gosiWage, 44000);
+  assert.equal(p.gosiEmployee, Math.round(44000 * 0.0975 * 100) / 100);
+  assert.ok(p.overtime > 0);
 });
-check('Payroll GOSI wage: the 45,000 cap still applies when overtime is included', () => {
-  const p = computePayslip({ ...baseEmp, salary: 44000, allowances: 0 }, { restDayOtHours: 40 }, false, '2026-10', { gosiIncludesOvertime: true });
-  assert.equal(p.gosiWage > 45000, true);
-  assert.equal(p.gosiEmployee, Math.round(45000 * 0.0975 * 100) / 100);
+check('Payroll fixed and variable pay add up to net pay', () => {
+  const p = computePayslip(baseEmp, { restDayOtHours: 6, bonus: 500, unpaidDays: 2 }, false, '2026-10');
+  assert.equal(Math.round((p.fixedPay + p.variablePay) * 100) / 100, p.net);
+  assert.equal(p.variablePay, Math.round((p.overtime + p.bonus) * 100) / 100);
+});
+check('Payroll blocks a line with a missing or invalid Iqama or national ID', () => {
+  assert.ok(computePayslip({ ...baseEmp, personalId: '' }, undefined, false, '2026-10').blocking.includes('Missing or invalid Iqama or national ID'));
+  assert.ok(computePayslip({ ...baseEmp, personalId: '12345' }, undefined, false, '2026-10').blocking.includes('Missing or invalid Iqama or national ID'));
 });
 check('Payroll unpaid days: one thirtieth of the wage per day', () => {
   const p = computePayslip(baseEmp, { unpaidDays: 2 }, false, '2026-10');
@@ -364,10 +369,24 @@ check('Payroll run: exited employees are left out; totals and bank rows match', 
   const totals = runTotals(lines);
   assert.equal(totals.blocked, 1);
   assert.equal(totals.net, 10830 + 10830);
-  const rows = bankFileRows(lines);
-  assert.equal(rows.length, 2, 'header and one transfer (the blocked line is left out)');
-  assert.equal(rows[1][3], '10830.00');
   assert.equal(payDate('2026-02'), '2026-02-28');
+});
+check('WPS file: one EDR per ready employee, SCR last, CRLF, totals match', () => {
+  const emps = [baseEmp, { ...baseEmp, id: 'E-2', personalId: '2000000002' }, { ...baseEmp, id: 'E-3', bankIban: '' }];
+  const lines = buildRun(emps, { month: '2026-10', ramadan: false, adjustments: {} });
+  const file = buildWpsFile(lines, { establishmentId: '1234567890', bankCode: '80' }, '2026-10', new Date('2026-10-15T06:30:00Z'));
+  assert.equal(file.count, 2, 'blocked line is left out');
+  assert.equal(file.total, '21660.00');
+  const rows = file.text.split('\r\n');
+  assert.equal(rows.length, 4, 'two EDR lines, one SCR line, and the empty last split');
+  assert.equal(rows[3], '');
+  assert.ok(rows[0].startsWith('EDR,2000000001,80,SA0380000000608010167519,2026-10-01,2026-10-31,31,'));
+  assert.ok(rows[2].startsWith('SCR,1234567890,80,2026-10-15,0930,102026,2,21660.00,SAR,'), rows[2]);
+  assert.equal(file.filename, '1234567890261015093000.sif');
+  assert.equal(saudiBankCode('SA7380000000608010000001'), '80');
+  // EDR fixed and variable amounts add up to the SCR total
+  const sum = rows.slice(0, 2).reduce((a, r) => a + Number(r.split(',')[7]) + Number(r.split(',')[8]), 0);
+  assert.equal(Math.round(sum * 100) / 100, 21660);
 });
 check('Payroll payslips: escape names and print one page per employee', () => {
   const lines = buildRun([{ ...baseEmp, name: '<b>Eve</b>' }], { month: '2026-10', ramadan: false, adjustments: {} });

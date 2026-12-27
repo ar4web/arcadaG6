@@ -2,27 +2,27 @@
    so the landing page, sign-in and document templates keep their own styling. */
 
 :root {
-  --t-ink: #17302e;
-  --t-ink-2: #34504c;
-  --t-muted: #5a6f6c;
-  --t-line: #dce6e4;
-  --t-line-2: #e9f0ee;
-  --t-page: #f3f7f6;
+  --t-ink: #171930;
+  --t-ink-2: #343850;
+  --t-muted: #5a636f;
+  --t-line: #dcdee6;
+  --t-line-2: #e9ebf0;
+  --t-page: #f3f4f7;
   --t-accent: var(--brand);
-  --t-accent-2: #2a8f68;
-  --t-shadow-1: 0 1px 1px rgb(20 48 44 / .04), 0 1px 2px rgb(20 48 44 / .06);
-  --t-shadow-2: 0 1px 2px rgb(20 48 44 / .05), 0 10px 24px -14px rgb(20 48 44 / .28);
-  --t-shadow-3: 0 2px 4px rgb(20 48 44 / .06), 0 24px 48px -24px rgb(20 48 44 / .38);
+  --t-accent-2: #2a518f;
+  --t-shadow-1: 0 1px 1px rgb(16 40 70 / .04), 0 1px 2px rgb(16 40 70 / .06);
+  --t-shadow-2: 0 1px 2px rgb(16 40 70 / .05), 0 10px 24px -14px rgb(16 40 70 / .28);
+  --t-shadow-3: 0 2px 4px rgb(16 40 70 / .06), 0 24px 48px -24px rgb(16 40 70 / .38);
 }
 
 /* Page and shell */
 .workspace-main {
-  background: linear-gradient(180deg, #f5f9f8 0%, var(--t-page) 360px);
+  background: linear-gradient(180deg, #f5f6f9 0%, var(--t-page) 360px);
 }
 .workspace-main .page-intro h1 { color: var(--t-ink); letter-spacing: -.02em; }
 .workspace-main .page-intro p { color: var(--t-muted); }
 .workspace-main .topbar {
-  box-shadow: 0 1px 0 var(--t-line), 0 6px 18px -14px rgb(20 48 44 / .3);
+  box-shadow: 0 1px 0 var(--t-line), 0 6px 18px -14px rgb(16 40 70 / .3);
 }
 .workspace-main .sidebar, .sidebar {
   box-shadow: inset -1px 0 0 var(--t-line);
@@ -57,13 +57,13 @@
 /* Tables: tinted header, row rhythm, hover, and numbers that line up */
 .workspace-main table { border-collapse: separate; border-spacing: 0; }
 .workspace-main thead th {
-  background: linear-gradient(180deg, #f4f8f7 0%, #eaf2f0 100%);
-  color: #3a5a56;
+  background: linear-gradient(180deg, #f4f5f8 0%, #eaecf2 100%);
+  color: #3a3e5a;
   font-size: 11px;
   font-weight: 650;
   letter-spacing: .02em;
   white-space: nowrap;
-  border-bottom: 1px solid #cfdeda;
+  border-bottom: 1px solid #cfd3de;
   padding-top: 11px;
   padding-bottom: 11px;
 }
@@ -74,7 +74,7 @@
 }
 .workspace-main tbody tr:last-child td { border-bottom: 0; }
 .workspace-main tbody tr:nth-child(even) td { background: #fbfdfc; }
-.workspace-main tbody tr:hover td { background: #eff7f4; transition: background .15s; }
+.workspace-main tbody tr:hover td { background: #eff2f7; transition: background .15s; }
 .workspace-main .table-scroll {
   border: 1px solid var(--t-line);
   border-radius: 10px;
@@ -88,18 +88,18 @@
   border-radius: 999px;
   padding: 4px 9px;
   font-weight: 550;
-  box-shadow: inset 0 0 0 1px rgb(20 48 44 / .08);
+  box-shadow: inset 0 0 0 1px rgb(16 40 70 / .08);
 }
-.workspace-main .badge.green { background: #e6f3ef; color: #1f6650; }
-.workspace-main .badge.orange { background: #fff3dc; color: #8a5a14; }
-.workspace-main .badge.gray { background: #eef2f1; color: #55625f; }
+.workspace-main .badge.green { background: #e6eaf3; color: #1f3566; }
+.workspace-main .badge.orange { background:var(--accent-orange-tint);color:var(--accent-orange-text);box-shadow:inset 0 0 0 1px var(--accent-orange-line); }
+.workspace-main .badge.gray { background: #eeeff2; color: #555a62; }
 .workspace-main .badge.red { background: #fdeceb; color: #9b2c2c; }
 
 /* Buttons: a lit primary and a raised secondary */
 .workspace-main .button.primary {
   background: linear-gradient(180deg, var(--t-accent-2) 0%, var(--t-accent) 100%);
-  border-color: #17663f;
-  box-shadow: 0 1px 2px rgb(20 48 44 / .22), inset 0 1px 0 rgb(255 255 255 / .18);
+  border-color: #173e66;
+  box-shadow: 0 1px 2px rgb(16 40 70 / .22), inset 0 1px 0 rgb(255 255 255 / .18);
 }
 .workspace-main .button.primary:hover { filter: brightness(1.05); }
 .workspace-main .button.secondary {
@@ -110,7 +110,7 @@
 .workspace-main input:focus-visible,
 .workspace-main select:focus-visible,
 .workspace-main textarea:focus-visible {
-  outline: 2px solid #8fcdb3;
+  outline: 2px solid #8fa9cd;
   outline-offset: 1px;
 }
 

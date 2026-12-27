@@ -1,7 +1,7 @@
 import { workingDaysBetween } from './ksa.ts';
 export type Role = 'Admin' | 'Manager' | 'Viewer' | 'Finance' | 'Employee';
 export type Page = 'dashboard' | 'employees' | 'leave' | 'recruitment' | 'analytics' | 'performance' | 'compliance' | 'lifecycle' | 'reports' | 'templates' | 'ai' | 'payroll' | 'expenses' | 'invoicing' | 'settings' | 'help';
-export type Employee = { id: string; name: string; email: string; department: string; title: string; location: string; status: 'Active' | 'On leave' | 'Exited'; startDate: string; engagement: number; performance: number; leaveBalance: number; nationality: 'Saudi' | 'Expat'; salary: number; allowances: number; exitDate?: string; exitReason?: string; bankIban?: string };
+export type Employee = { id: string; name: string; email: string; department: string; title: string; location: string; status: 'Active' | 'On leave' | 'Exited'; startDate: string; engagement: number; performance: number; leaveBalance: number; nationality: 'Saudi' | 'Expat'; salary: number; allowances: number; exitDate?: string; exitReason?: string; bankIban?: string; personalId?: string };
 export type EmployeeDocument = { id: string; employeeId: string; type: string; number: string; issueDate: string; expiryDate: string; qiwaAuthenticated: boolean };
 export type TransferRequest = { id: string; employeeId: string; fromDepartment: string; toDepartment: string; fromTitle: string; toTitle: string; effectiveDate: string; reason: string; status: 'Pending' | 'Approved' | 'Declined'; applied?: boolean };
 export type OnboardingProgress = Record<string, string[]>;
@@ -9,7 +9,7 @@ export type LeaveRequest = { id: string; employeeId: string; type: string; start
 export type Candidate = { id: string; name: string; title: string; stage: 'Applied' | 'Screening' | 'Interview' | 'Offer' | 'Hired'; source: string };
 export type AuditEvent = { id: string; action: string; date: string; user: string };
 export const departments = ['Engineering', 'Product', 'Sales', 'Marketing', 'Operations', 'Human Resources', 'Finance'];
-export const departmentColors = ['#66dba3', '#88e2b7', '#8b9d9d', '#b6c7c7', '#d4dcdc', '#b6a1c7', '#9aaeb8'];
+export const departmentColors = ['#669edb', '#88b3e2', '#8b929d', '#b6bdc7', '#d4dcdc', '#b6a1c7', '#9aaeb8'];
 const counts = [92, 54, 42, 32, 12, 8, 8];
 const first = ['Emma','Jonas','Sofia','Liam','Lena','Noah','Clara','Felix','Anna','Lucas','Nina','David','Priya','Omar','Yuki','Freya','Max','Mila','Chen','Laura','Erik','Zara','Paul','Aylin','Hugo','Marie','Finn','Hannah','Tom','Ida'];
 const last = ['Weber','Schmidt','Fischer','Müller','Wagner','Becker','Hoffmann','Koch','Bauer','Richter','Lindqvist','Novak','Silva','Khan','Nielsen','Klein','Braun','Moreau','Wolf','Meyer'];
@@ -45,6 +45,8 @@ export function migrateEmployees(raw: unknown): Employee[] | undefined {
 }
 export const exitReasons = ['Career growth','Work–life balance','Relocation','Role alignment','Other'];
 for(let i=0;i<13;i++) seedEmployees.push({ id:`EMP-${1300+i}`, name:`${first[(i+9)%30]} ${last[(i+4)%20]}`, email:`alumni${i}@arcada.example`, department:departments[i%7], title:'Team member', location:['Riyadh','Jeddah','Dammam','Remote'][i%4], status:'Exited', startDate:'2023-04-01', engagement:6.5, performance:75, leaveBalance:0, nationality:(i*5)%10<6?'Saudi':'Expat', salary:8000+(i*211)%12000, allowances:0, exitDate:`2026-${String(i%9+1).padStart(2,'0')}-12`, exitReason:exitReasons[i<5?0:i<8?1:i<10?2:i<12?3:4] });
+/** Sample Iqama-style IDs for the seed records only; real IDs are entered by the employer. */
+for (const e of seedEmployees) if (!e.personalId) e.personalId = '2' + e.id.replace(/\D/g, '').padStart(9, '0');
 export const seedLeave: LeaveRequest[] = Array.from({length:9},(_,i)=>{
  const start=`2026-10-${19+i}`,end=`2026-10-${21+i}`;
  return {id:`LV-${201+i}`,employeeId:seedEmployees[[4,12,8,18,23,30,41,67,95][i]].id,type:i===2?'Personal leave':'Annual leave',start,end,days:workingDaysBetween(start,end),status:i<5?'Pending':'Approved'};

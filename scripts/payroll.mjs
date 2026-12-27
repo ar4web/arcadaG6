@@ -17,8 +17,8 @@ const browser = await chromium.launch({ headless: true });
 try {
   const admin = (await api('POST', '/api/login', { email: ADMIN, password: PASS })).cookie;
   const people = [
-    { id: 'EMP-1', name: 'Nadia Saud', email: 'n@test.example', department: 'Ops', title: 'Analyst', location: 'Riyadh', status: 'Active', startDate: '2021-03-01', engagement: 3, performance: 3, leaveBalance: 21, nationality: 'Saudi', salary: 12000, allowances: 1000, bankIban: 'SA0380000000608010167519' },
-    { id: 'EMP-2', name: 'Omar Hadi', email: 'o@test.example', department: 'Sales', title: 'Rep', location: 'Jeddah', status: 'Active', startDate: '2022-01-10', engagement: 3, performance: 3, leaveBalance: 10, nationality: 'Expat', salary: 9000, allowances: 0, bankIban: '' }];
+    { id: 'EMP-1', personalId: '2000000001', name: 'Nadia Saud', email: 'n@test.example', department: 'Ops', title: 'Analyst', location: 'Riyadh', status: 'Active', startDate: '2021-03-01', engagement: 3, performance: 3, leaveBalance: 21, nationality: 'Saudi', salary: 12000, allowances: 1000, bankIban: 'SA0380000000608010167519' },
+    { id: 'EMP-2', personalId: '2000000002', name: 'Omar Hadi', email: 'o@test.example', department: 'Sales', title: 'Rep', location: 'Jeddah', status: 'Active', startDate: '2022-01-10', engagement: 3, performance: 3, leaveBalance: 10, nationality: 'Expat', salary: 9000, allowances: 0, bankIban: '' }];
   await api('PUT', '/api/state/arcada-people-v1', { value: people, base: 0 }, admin);
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const p = await ctx.newPage();
@@ -42,9 +42,10 @@ try {
   await p.getByRole('button', { name: 'Start or open this month' }).click(); await p.waitForTimeout(600);
   await p.getByRole('button', { name: 'Approve and lock' }).click();
   await p.getByText('Payroll approved. The figures are now locked.').waitFor({ timeout: 8000 }).then(() => check(true, 'approval succeeds once blocked lines are fixed'), () => check(false, 'approval succeeds once blocked lines are fixed'));
+  await p.getByLabel('Establishment number (Mudad)').fill('1234567890'); await p.getByLabel('Company bank code (2 digits)').fill('80');
   const dl = p.waitForEvent('download', { timeout: 8000 });
-  await p.getByRole('button', { name: 'Bank file (draft format)' }).click();
-  const bank = await dl.catch(() => null); if (!bank) { check(false, 'bank file download starts'); } else check(/-DRAFT\.csv$/.test(bank.suggestedFilename()), `bank file downloads as ${bank.suggestedFilename()}`);
+  await p.getByRole('button', { name: 'Bank file (WPS)' }).click();
+  const bank = await dl.catch(() => null); if (!bank) { check(false, 'bank file download starts'); } else check(/^1234567890\d{12}\.sif$/.test(bank.suggestedFilename()), `bank file downloads as ${bank.suggestedFilename()}`);
   const dl2 = p.waitForEvent('download');
   await p.getByRole('button', { name: 'Payslips (printable)' }).click();
   const slips = await dl2; check(/\.html$/.test(slips.suggestedFilename()), `payslips download as ${slips.suggestedFilename()}`);

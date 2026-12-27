@@ -128,7 +128,7 @@ export function packToHtml(pack: CompliancePack): string {
     <tbody>${s.rows.length ? s.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${s.headers.length}">None for this period.</td></tr>`}</tbody></table>
   </section>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Compliance pack ${esc(pack.companyName)} ${esc(pack.referenceDate)}</title>
-<style>body{font-family:Arial,sans-serif;color:#1d2a2a;margin:32px;font-size:13px}h1{color:#1d7a56;margin:0 0 4px}h2{font-size:16px;margin:26px 0 6px;border-bottom:1px solid #dbe4e2;padding-bottom:4px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #dbe4e2;padding:6px 8px;text-align:left}th{background:#e8f3ee}.note{color:#4f5b5b;font-size:12px;margin:0 0 6px}.foot{margin-top:28px;font-size:11px;color:#4f5b5b}@media print{body{margin:14mm}}</style>
+<style>body{font-family:Arial,sans-serif;color:#1d222a;margin:32px;font-size:13px}h1{color:#1d417a;margin:0 0 4px}h2{font-size:16px;margin:26px 0 6px;border-bottom:1px solid #dbdde4;padding-bottom:4px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #dbdde4;padding:6px 8px;text-align:left}th{background:#e8edf3}.note{color:#4f545b;font-size:12px;margin:0 0 6px}.foot{margin-top:28px;font-size:11px;color:#4f545b}@media print{body{margin:14mm}}</style>
 </head><body>
 <h1>Compliance pack</h1>
 <p>${esc(pack.companyName)} · Reference date ${esc(pack.referenceDate)}</p>

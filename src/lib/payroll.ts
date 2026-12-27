@@ -34,7 +34,10 @@ export type PayrollRun = {
 
 export type Payslip = {
   employeeId: string;
+  personalId: string;
   name: string;
+  fixedPay: number;
+  variablePay: number;
   nationality: Nationality;
   iban: string;
   month: string;
@@ -82,9 +85,7 @@ export function cleanAdjustments(raw: Partial<Adjustments> | undefined): Adjustm
 export const payrollEmployees = (employees: Employee[]) => employees.filter(e => e.status !== 'Exited');
 
 /** Employer choice: whether overtime counts towards the GOSI contributory wage. Default: no. */
-export type PayrollOptions = { gosiIncludesOvertime?: boolean };
-
-export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | undefined, ramadan: boolean, month: string, options: PayrollOptions = {}): Payslip {
+export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | undefined, ramadan: boolean, month: string): Payslip {
   const adj = cleanAdjustments(adjRaw);
   const basic = money(nonNegative(emp.salary));
   const allowances = money(nonNegative(emp.allowances));
@@ -95,10 +96,10 @@ export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | und
   // Unpaid absence: one thirtieth of the monthly wage per day.
   const unpaidDeduction = money((wage / 30) * adj.unpaidDays);
   const gross = money(wage + overtime + adj.bonus - unpaidDeduction);
-  // Contributory wage: basic plus allowances, plus overtime only when the employer has chosen that
-  // in the payroll settings. The GOSI definition of wage should be confirmed before go-live.
+  // GOSI contributory wage: basic plus wage-forming allowances. Overtime is excluded by the
+  // Registration and Contribution Regulations (Article 16), so it never enters this base.
   const track = gosiTrackFor(emp.startDate);
-  const gosiBase = options.gosiIncludesOvertime ? wage + overtime : wage;
+  const gosiBase = wage;
   const g = gosi(gosiBase, emp.nationality, track);
   const gosiEmployee = money(g.employee);
   const loan = money(adj.loanDeduction);
@@ -106,9 +107,16 @@ export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | und
   const totalDeductions = money(gosiEmployee + loan + other);
   const net = money(gross - totalDeductions);
   const iban = (emp.bankIban ?? '').replace(/\s+/g, '').toUpperCase();
+  const personalId = String(emp.personalId ?? '').replace(/\s+/g, '');
+  // Fixed and variable parts of the net pay, used by the bank file. They always add up to net:
+  // fixed is what remains of the wage after unpaid days and deductions; variable is the rest.
+  const fixedPart = Math.min(Math.max(net, 0), Math.max(0, money(wage - unpaidDeduction - totalDeductions)));
+  const fixedPay = money(fixedPart);
+  const variablePay = money(Math.max(net, 0) - fixedPart);
 
   const blocking: string[] = [];
   const warnings: string[] = [];
+  if (!/^\d{10}$/.test(personalId)) blocking.push('Missing or invalid Iqama or national ID');
   if (!iban) blocking.push('Missing IBAN');
   else if (!validSaudiIban(iban)) blocking.push('IBAN is not a valid Saudi IBAN');
   if (net < 0) blocking.push('Net pay is negative');
@@ -116,7 +124,7 @@ export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | und
   if (adj.unpaidDays >= 30) warnings.push('Unpaid for the whole month');
 
   return {
-    employeeId: emp.id, name: emp.name, nationality: emp.nationality, iban, month,
+    employeeId: emp.id, personalId, name: emp.name, nationality: emp.nationality, iban, month, fixedPay, variablePay,
     basic, allowances, weekdayOt: money(weekday.pay), restDayOt: money(restDay.pay), overtime,
     bonus: money(adj.bonus), unpaidDays: adj.unpaidDays, unpaidDeduction, gross,
     gosiWage: money(gosiBase), gosiTrack: track, gosiEmployee, gosiEmployer: money(g.employer),
@@ -124,8 +132,8 @@ export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | und
   };
 }
 
-export function buildRun(employees: Employee[], run: Pick<PayrollRun, 'month' | 'ramadan' | 'adjustments'>, options: PayrollOptions = {}): Payslip[] {
-  return payrollEmployees(employees).map(e => computePayslip(e, run.adjustments[e.id], run.ramadan, run.month, options));
+export function buildRun(employees: Employee[], run: Pick<PayrollRun, 'month' | 'ramadan' | 'adjustments'>): Payslip[] {
+  return payrollEmployees(employees).map(e => computePayslip(e, run.adjustments[e.id], run.ramadan, run.month));
 }
 
 export function runTotals(lines: Payslip[]) {
@@ -145,17 +153,6 @@ export function payDate(month: string): string {
   const [y, m] = month.split('-').map(Number);
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return `${month}-${String(last).padStart(2, '0')}`;
-}
-
-export const BANK_FILE_HEADER = ['Employee ID', 'Employee name', 'IBAN', 'Net pay (SAR)', 'Month', 'Pay date'];
-
-/**
- * Bank transfer rows. The column layout is an internal draft: the bank's and Mudad's
- * WPS file specification has not been confirmed yet, so the file must be checked against
- * it before any upload. Blocked lines are excluded by the caller.
- */
-export function bankFileRows(lines: Payslip[]): (string | number)[][] {
-  return [BANK_FILE_HEADER, ...lines.filter(p => p.blocking.length === 0).map(p => [p.employeeId, p.name, p.iban, p.net.toFixed(2), p.month, payDate(p.month)])];
 }
 
 const esc = (value: string | number) => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
