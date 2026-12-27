@@ -81,7 +81,7 @@ try {
   check(matchTotp(secret, nextCode, step + 1) === null, 'a used time step is refused by the matcher');
 
   // Saves and conflicts
-  const key = 'arcada-language-v1';
+  const key = 'arcada-conflict-test-v1';
   r = await call('PUT', `/api/state/${key}`, { value: 'en', base: 0 }, adminWithCode);
   check(r.status === 200 && r.json.rev === 1, 'first save is revision 1');
   r = await call('PUT', `/api/state/${key}`, { value: 'ar', base: 0 }, adminWithCode);

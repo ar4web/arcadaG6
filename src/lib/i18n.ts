@@ -1,6 +1,6 @@
 // Interface language. English is the source text; Arabic comes from the dictionary below.
 // A string with no Arabic entry falls back to English, so the app never shows a blank label.
-// The language is stored as an arcada-…-v1 key, so it syncs with the server when signed in.
+// The language is saved per user on their account; see src/lib/language.ts.
 export type Lang = 'en' | 'ar';
 
 let active: Lang = 'en';

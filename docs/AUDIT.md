@@ -246,3 +246,13 @@ Open after this round: the map tile renderer and National Address adapter are no
 Verification on this round: attendance layout at 390, 1024 and 1440 px in EN and AR (zero page overflow, zero clipped cells, zero console errors, and no SAR text). Full visual audit EN and AR: 34 pages each, clean. Gates: eslint 0; tsc OK; build OK; unit 102/102; API 93/93; smoke 50; risks 27; employee 14; payroll 16.
 
 Open: tile renderer (Mercator, with attribution) not built; live National Address adapter not built; ZATCA live steps need credentials; the language preference is saved workspace-wide, so one user's Arabic choice changes it for everyone. This is a product decision to confirm (per-user preference would be the usual design).
+
+## Round: final decisions (2026-12-24, latest)
+
+| ID | Area | Decision and result | Status |
+|---|---|---|---|
+| WPS-01 | Bank file | Saudi TAB layout kept (HRSD 2017 spec). Date format and column order stay in `src/lib/wpsConfig.ts` (`YYYY-MM-DD` as set by the user). UAE SIF not used. | **Resolved** |
+| LANG-01 | Language | Language was one workspace setting: one user's change flipped the UI for everyone. | **Fixed** — stored per user on the account (`PUT /api/me/language`, validated `en` or `ar`), returned in the session, applied when the user signs in (employees and staff). The device remembers the last choice only for the sign-in screen (`arcada.language`, not workspace data). The old `arcada-language-v1` workspace key is no longer used. |
+| MAP-02 | Map | External tiles stay off by default (`MAP_TILE_URL` unset). The Mercator tile renderer is not built until a tile provider is approved. | **Held by decision** |
+
+Verification: `scripts/language.mjs` (16 checks: API, then browser). Shows that a user's choice is saved to their own record, that Nadia (employee) sees English while admin uses Arabic, that the choice is kept after reload and sign-in, and that a second device stays isolated. Also: `scripts/api.mjs` 93/93 (conflict test key renamed to `arcada-conflict-test-v1`); unit 102/102; smoke 50; risks 27; employee 14; payroll 16; visual audit EN 34/34 and AR 34/34 clean; eslint 0; tsc OK; build OK.

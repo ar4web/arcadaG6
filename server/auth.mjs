@@ -117,7 +117,7 @@ export function createSessions() {
   return {
     create(user) {
       const token = randomUUID() + randomBytes(16).toString('hex');
-      sessions.set(token, { email: user.email, role: user.role, name: user.name, employeeId: user.employeeId, expires: Date.now() + SESSION_MS });
+      sessions.set(token, { email: user.email, role: user.role, name: user.name, employeeId: user.employeeId, language: user.language === 'ar' ? 'ar' : 'en', expires: Date.now() + SESSION_MS });
       return token;
     },
     get(token) {

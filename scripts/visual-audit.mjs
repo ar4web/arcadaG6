@@ -19,8 +19,8 @@ try {
       await p.click('button[type="submit"]');
       await p.waitForSelector('.workspace-main', { timeout: 15000 });
     }
-    // Language is saved in the workspace; a local-only setting is cleared when the workspace loads, so save it on the server.
-    await p.evaluate(async l => { await fetch('/api/state/arcada-language-v1', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ value: l, base: 0, force: true }) }); }, LANG);
+    // Language is saved on the signed-in account (per user), so the audit sets it there before opening pages.
+    await p.evaluate(async l => { await fetch('/api/me/language', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ language: l }) }); }, LANG);
     for (const pg of pages) {
       await p.goto(`${BASE}/#/${pg}`); await p.reload(); await p.waitForTimeout(900);
       const r = await p.evaluate(()=>{

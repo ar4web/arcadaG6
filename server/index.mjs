@@ -124,7 +124,7 @@ function readJson(req, limit = MAX_BODY) {
 }
 
 const cookieFlags = () => `HttpOnly; SameSite=Strict; Path=/${secureCookies ? '; Secure' : ''}`;
-const publicUser = user => ({ email: user.email, name: user.name, role: user.role, ...(user.employeeId ? { employeeId: user.employeeId } : {}) });
+const publicUser = user => ({ email: user.email, name: user.name, role: user.role, language: user.language === 'ar' ? 'ar' : 'en', ...(user.employeeId ? { employeeId: user.employeeId } : {}) });
 const maskIban = iban => (iban ? `•••• ${String(iban).replace(/\s+/g, '').slice(-4)}` : '');
 
 /** Save a value only if the client saw the latest revision (or forces the save). Returns a result object. */
@@ -177,6 +177,15 @@ async function api(req, res, url) {
   }
 
   if (!session) return send(res, 401, { error: 'Sign in first.' });
+
+  // Interface language belongs to the user, not the workspace. Any signed-in role can set its own.
+  if (path === '/api/me/language' && req.method === 'PUT') {
+    const body = await readJson(req, 1024);
+    if (body.language !== 'en' && body.language !== 'ar') return send(res, 400, { error: 'Choose English or Arabic.' });
+    users.update(session.email, { language: body.language });
+    session.language = body.language;
+    return send(res, 200, { user: publicUser(session) });
+  }
 
   if (path === '/api/state' && req.method === 'GET') {
     // Employees use /api/me. Other roles get only the keys and fields their role may see.

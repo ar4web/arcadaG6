@@ -13,7 +13,8 @@
     "start": "node --env-file-if-exists=.env server/index.mjs",
     "test:payroll": "node scripts/payroll.mjs",
     "test:employee": "node scripts/employee.mjs",
-    "audit:visual": "node scripts/visual-audit.mjs"
+    "audit:visual": "node scripts/visual-audit.mjs",
+    "test:language": "node scripts/language.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",

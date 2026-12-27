@@ -4,26 +4,30 @@ import Landing from './pages/Landing.tsx'
 import SignIn from './pages/SignIn.tsx'
 import MySpace from './pages/MySpace.tsx'
 import type { Role } from './lib/data.ts'
-import { t, setLanguage, applyDocumentLanguage, type Lang } from './lib/i18n.ts'
+import { t, setLanguage, applyDocumentLanguage } from './lib/i18n.ts'
+import { adoptLanguage, deviceLanguage, useLanguage } from './lib/language.ts'
 import { checkSession, flushPending, getConflicts, keepMyChanges, loadWorkspace, signOut, takeLatestVersion, type SessionState, type SessionUser } from './lib/session.ts'
 
 const isHome = () => window.location.hash.replace(/^#\/?/, '').split('?')[0] === 'home'
 
-// The sign-in screen renders before the app, so it needs the saved language first.
-function savedLanguage(): Lang {
-  try { return JSON.parse(localStorage.getItem('arcada-language-v1') ?? '"en"') === 'ar' ? 'ar' : 'en' } catch { return 'en' }
-}
-setLanguage(savedLanguage())
-applyDocumentLanguage(savedLanguage())
+// The sign-in screen renders before the app, so it starts in the device's last language.
+// After sign-in, the signed-in account's own language applies (see App).
+setLanguage(deviceLanguage())
+applyDocumentLanguage(deviceLanguage())
 
 /** Marketing landing at #home (public). Otherwise: sign-in when the server asks for it, then the app. */
 export default function Root() {
+  useLanguage()
   const [home, setHome] = useState(isHome)
   const [session, setSession] = useState<SessionState | null>(null)
   const [loadError, setLoadError] = useState('')
   const [conflict, setConflict] = useState(false)
   const [busy, setBusy] = useState(false)
 
+  // Each account has its own language. Apply the saved choice when a user signs in (employees and staff alike).
+  const signedInEmail = session?.mode === 'signed-in' ? session.user.email : ''
+  const signedInLanguage = session?.mode === 'signed-in' ? session.user.language : undefined
+  useEffect(() => { if (signedInEmail) adoptLanguage(signedInLanguage) }, [signedInEmail, signedInLanguage])
   useEffect(() => {
     const update = () => setHome(isHome())
     window.addEventListener('hashchange', update)
@@ -85,7 +89,7 @@ export default function Root() {
   }
   return <>
     {banner}
-    <App serverUser={session.mode === 'signed-in' ? { name: session.user.name, email: session.user.email, role: session.user.role as Role } : undefined} />
+    <App serverUser={session.mode === 'signed-in' ? { name: session.user.name, email: session.user.email, role: session.user.role as Role, language: session.user.language } : undefined} />
     {session.mode === 'signed-in' && <button className="button secondary signout-button" onClick={async () => { await signOut(); setSession({ mode: 'signed-out' }) }}>{t('Sign out')}</button>}
   </>
 }

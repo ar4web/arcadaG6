@@ -184,7 +184,7 @@ Chronological record of changes to this repository. Each entry: date (UTC), what
 ## Phase 3c: Arabic interface, first slice (A-01 to A-03)
 
 - `src/lib/i18n.ts`: `t()` returns the Arabic entry for an English source string, or English when none exists. `applyDocumentLanguage()` sets `lang` and `dir` on the page.
-- Language stored as `arcada-language-v1` through the normal store, so it syncs with the server.
+- Language stored as `arcada-language-v1` through the normal store (superseded: now per user, see the latest round in AUDIT.md).
 - `src/App.tsx`: navigation labels, group labels, page titles, top bar, search, drawer and help labels go through `t()`. Language switch added to the top bar.
 - `src/index.css`: right-to-left rules (sidebar, page margin, promo art, sign-out button, drawer on phones, LTR inputs for email, password, IBAN and numbers).
 - Checks: lint OK, unit 42/42, smoke 50/50 (English), risks 27/27. Arabic checked in the browser at 390, 767, 1024 and 1440 px: direction, navigation labels, no overflow.
@@ -494,3 +494,10 @@ Audit of the attendance work, then fixes. Each bug has a test that failed before
 - Verified: attendance at 390, 1024 and 1440 px in EN and AR, zero overflow, clipping or console errors. Flagged check-in shows `Late (needs review)` with the Weak GPS flag and Approve and Reject buttons.
 - Gates: eslint 0; tsc OK; build OK; unit 102/102; API 93/93; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN 34/34 and AR 34/34 clean.
 - Not changed, awaiting decision: WPS format (TAB kept; see AUDIT WPS-01).
+
+## 2026-12-24: per-user language and final decisions
+
+- Language is saved per user: `PUT /api/me/language` (any signed-in role); `publicUser` and sessions carry `language`; the client applies it on sign-in (`src/Root.tsx`). Device default for the sign-in screen: `src/lib/language.ts` (`arcada.language`). Topbar toggle and MySpace switch both call `changeLanguage`.
+- Fixed while testing: employees (MySpace) did not receive their account language (applied in App only). Now applied in Root.
+- Decisions recorded: WPS stays Saudi TAB with `YYYY-MM-DD` dates in `wpsConfig.ts`; map tiles stay off (`MAP_TILE_URL` unset) and the Mercator renderer waits for an approved provider.
+- Tests: `scripts/language.mjs` (`npm run test:language`) 16/16, separate server and temp data directory. Other gates as in AUDIT.md.

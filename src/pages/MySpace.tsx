@@ -4,7 +4,8 @@ import { COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS, WORKSPACE_KEY, DEFAULT_WO
 import { CalendarDays, Download, LogOut } from 'lucide-react';
 import { Badge, CardHeader, Avatar } from '../components/UI';
 import CheckInCard from '../components/CheckInCard';
-import { t, setLanguage, applyDocumentLanguage, currentLanguage } from '../lib/i18n';
+import { t, currentLanguage } from '../lib/i18n';
+import { changeLanguage } from '../lib/language';
 import { sar } from '../lib/ksa';
 import { payslipsHtml, type Payslip } from '../lib/payroll.ts';
 import type { SessionUser } from '../lib/session';
@@ -73,10 +74,8 @@ export default function MySpace({ user }: { user: SessionUser }) {
 
   function switchLanguage() {
     const next = currentLanguage() === 'ar' ? 'en' : 'ar';
-    setLanguage(next);
+    void changeLanguage(next);
     setLanguageTick(n => n + 1);
-    applyDocumentLanguage(next);
-    try { localStorage.setItem('arcada-language-v1', JSON.stringify(next)); } catch { /* storage unavailable */ }
   }
 
   return <div className="page-stack self-space" style={{ padding: 24, maxWidth: 1040, margin: '0 auto' }}>
