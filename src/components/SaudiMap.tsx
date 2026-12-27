@@ -23,22 +23,22 @@ export default function SaudiMap({ sites, pick, onPick }: Props) {
         role="img"
         aria-label={t('Map of Saudi Arabia. Click to place the site.')}
         onClick={handleClick}
-        style={{ width: '100%', maxWidth: 560, height: 'auto', cursor: 'crosshair', background: '#eef4fa', borderRadius: 12, border: '1px solid var(--border)' }}
+        style={{ width: '100%', maxWidth: 560, height: 'auto', cursor: 'crosshair', background: 'var(--map-sea)', borderRadius: 12, border: '1px solid var(--border)' }}
       >
-        <path d={outlinePath()} fill="#dce8f5" stroke="#1f5fa8" strokeWidth={1.5} />
+        <path d={outlinePath()} style={{ fill: 'var(--map-land)', stroke: 'var(--brand)' }} strokeWidth={1.5} />
         {SAUDI_CITIES.map(c => {
           const { x, y } = toXY(c.lat, c.lng);
-          return <circle key={c.name} cx={x} cy={y} r={2.5} fill="#8a9bb0"><title>{c.name}</title></circle>;
+          return <circle key={c.name} cx={x} cy={y} r={2.5} style={{ fill: 'var(--map-city)' }}><title>{c.name}</title></circle>;
         })}
         {sites.map(s => {
           const { x, y } = toXY(s.lat, s.lng);
           return (
             <g key={s.id}>
-              <circle cx={x} cy={y} r={6} fill="#1f5fa8" stroke="#fff" strokeWidth={2}><title>{s.name}</title></circle>
+              <circle cx={x} cy={y} r={6} style={{ fill: 'var(--brand)', stroke: '#fff' }} strokeWidth={2}><title>{s.name}</title></circle>
             </g>
           );
         })}
-        {pickXY && <circle cx={pickXY.x} cy={pickXY.y} r={8} fill="#f0822a" stroke="#fff" strokeWidth={2.5} />}
+        {pickXY && <circle cx={pickXY.x} cy={pickXY.y} r={8} style={{ fill: 'var(--accent-orange)', stroke: '#fff' }} strokeWidth={2.5} />}
       </svg>
       <figcaption className="form-note" style={{ marginTop: 6 }}>
         {t('Click the map to place the site. Blue dots are saved sites; orange is the new site. The outline is approximate, so check the exact spot against a street map.')}

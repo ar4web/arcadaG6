@@ -214,3 +214,17 @@ Gates: eslint 0; tsc OK; build OK; unit 73/73; API 75/75; smoke 50/50; risks 27/
 | ATT-08 | Attendance | Employee checked in could not check out after all sites were removed. | High | **Fixed** — check-out allowed with no sites, flagged; tests at unit and API level. |
 | UX-02 | Attendance | Check-in message repeated the action ("Checked out: Checked out"). | Low | **Fixed**. |
 | ATT-09 | Attendance | Records grow without limit; admin refresh loads the whole workspace every 15 s. | Medium | **Open** — add a records-only endpoint and a retention rule. |
+
+## Round: attendance log, location trust, hooks, CSP (2026-12-24, latest)
+
+| ID | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| ATT-09 | Attendance | Records grew without limit; admin refresh loaded the whole workspace every 15 s. | Medium | **Fixed** — punches move to `attendance-log.json` (server-only). Paged `GET /api/attendance/records` (`afterSeq`) and incremental polling every 15 s. Raw punches older than `ARCADA_ATTENDANCE_RETENTION_DAYS` (default 365) move to `archive/attendance-YYYY-MM.json`. Daily summaries are kept for payroll (`GET /api/attendance/summary`). |
+| LOC-01 | Attendance | GPS was treated as proof of location. | High | **Fixed** — accuracy over 25 m, impossible travel over 250 km/h, IP change within 30 min and new device are flagged `(needs review)`. Admin and Manager approve or reject once. Client sends a device ID. `ARCADA_TRUST_PROXY=1` is needed before `X-Forwarded-For` is used. |
+| A-09 | Arabic | Sample data English in Arabic mode. | Low | **Fixed** (previous round). Still server-side seed decision open. |
+| U-03 | Security | `'unsafe-inline'` in CSP. | Low | **Fixed** — CSP built in `server/config.mjs`: `style-src 'self'`, no inline styles or scripts. |
+| U-07 | UI | AI table clipped wide columns. | Low | **Verified fixed** — measured at 1024, 1280 and 1440 px: no sideways scroll, no clipped cells. |
+| HYG-01 | Repo | `artifacts/dashboard-*.png` diffs. | Low | **Fixed** — restored from HEAD. The visual audit rewrites them, so restore again after running it. |
+| CFG-01 | Hooks | Map tiles, National Address, ZATCA and brand config had no hooks. | Medium | **Hooks in place, features off** — `.env.example`; `ARCADA_MAP_TILE_URL` adds its host to `img-src` only; `ARCADA_SPL_KEY` is server-side and unused until the adapter exists; `ARCADA_ZATCA_MODE=off` (sandbox/production return 501 until built, admin only); `GET /api/config` exposes flags, never secrets. Brand map colours moved to `--map-*` tokens in `src/brand.css`. |
+
+Open after this round: the map tile renderer and National Address adapter are not built (features stay manual). The HTML theme colour and favicon cannot read CSS variables and must be updated by hand with `src/brand.css`. Live ZATCA steps need credentials and the Fatoora API documentation. The attendance site form still lacks address and city. The WPS column order and date format are unconfirmed against a bank or Mudad template.

@@ -18,6 +18,11 @@
   --accent-orange-tint: #fdf0e6;
   --accent-orange-line: #f7d3b3;
   --accent-orange-text: #9a4a0c;
+
+  /* Site map (Attendance page) */
+  --map-sea: #eef4fa;
+  --map-land: #dce8f5;
+  --map-city: #8a9bb0;
 }
 
 /* Logo on brand tiles: the hexagon is white and the cut-out takes the tile colour */

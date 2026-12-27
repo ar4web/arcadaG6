@@ -471,3 +471,14 @@ Audit of the attendance work, then fixes. Each bug has a test that failed before
 - Checked and found correct: client sync keys match the server pattern; the server refuses direct writes to the records key; cleanRules handles bad input; the record and session logic runs read-check-write without awaits in between, so two requests cannot both open a session.
 - Known and left open: check-in records grow without limit in the workspace file; the admin page refreshes the whole workspace every 15 s (should be a records-only endpoint); location comes from the device and can be spoofed (a control, not proof); the country map outline is approximate.
 - Gates: eslint 0; tsc OK; build OK; unit 83/83; API 81/81; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN and AR (1440 and 390 px) clean.
+
+## 2026-12-24: attendance log, location trust, configuration hooks
+
+- Attendance log: `server/attendance-log.mjs` (server-only punch log, summaries, monthly archive). Paged records endpoint, incremental 15 s polling, retention at startup and every 24 h. One-time move of old punches from workspace state.
+- Location trust: `evaluateCheck` flags weak GPS, impossible travel, IP change and new device. Flagged punches need Admin or Manager review (Approve or Reject, once).
+- Config: `server/config.mjs` builds the CSP from the environment (`style-src 'self'`, no inline). `GET /api/config` returns public flags only. `/api/zatca/*` is admin-only and returns 503 when off, 501 until live steps are built. `.env.example` documents every variable. `.env` is git-ignored. `npm start` loads `.env` if present.
+- Brand: map colours use `--map-*` tokens in `src/brand.css`.
+- WPS: `src/lib/wpsConfig.ts` holds the column order, decimal mark, date format and file settings. The defaults are unchanged from the HRSD spec and still unconfirmed with a bank.
+- Tests: unit 97/97 (config tests added), API 93/93, smoke 50, risks 27, employee 14, payroll 16. Visual audit: 34 pages in EN and 34 in AR, zero overflow, clipped cells, console errors or SAR text. ESLint over the whole project: 0. Build OK; tsc OK.
+- Live CSP header on `server/index.mjs` confirmed: `style-src 'self'`, `img-src 'self' data:`.
+- Next: visual check of the Attendance review UI and Saudi map at 390, 1024 and 1440 px in both languages; then commit and push.

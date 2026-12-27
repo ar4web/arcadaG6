@@ -91,7 +91,12 @@ const toMinutes = hhmm => {
  * `input` = { action: 'in' | 'out', lat, lng, accuracy, reason }.
  * `records` = all attendance records; only this employee's records for the same Riyadh date count.
  */
-export function evaluateCheck({ employeeId, input, sites, rules, records, now, id }) {
+// Location is a signal, not proof. Suspicious punches are kept and marked for HR review (never silently trusted).
+const WEAK_GPS_M = 25;            // accuracy worse than this is flagged (still accepted up to the rule limit)
+const MAX_TRAVEL_KMH = 250;       // faster than this between two punches is flagged as impossible travel
+const IP_WINDOW_MIN = 30;         // an IP change within this many minutes is flagged
+
+export function evaluateCheck({ employeeId, input, sites, rules, records, now, id, ip = null, deviceId = null }) {
   const action = input?.action;
   if (action !== 'in' && action !== 'out') return { ok: false, status: 400, error: 'Choose check in or check out.' };
   const cleanedSites = cleanSites(sites);
@@ -135,12 +140,27 @@ export function evaluateCheck({ employeeId, input, sites, rules, records, now, i
     };
   }
 
+  // Trust signals, from the punch and from the employee's previous punch.
+  const flags = [];
+  if (accuracy > WEAK_GPS_M) flags.push('weak-gps');
+  const prev = (records ?? []).filter(r => r.employeeId === employeeId).sort((a, b) => a.at.localeCompare(b.at)).pop();
+  if (prev) {
+    const minutes = (now.getTime() - Date.parse(prev.at)) / 60000;
+    if (Number.isFinite(prev.lat) && Number.isFinite(prev.lng) && minutes > 0) {
+      const km = haversineMeters(lat, lng, prev.lat, prev.lng) / 1000;
+      if (km > 1 && (km / (minutes / 60)) > MAX_TRAVEL_KMH) flags.push('impossible-travel');
+    }
+    if (prev.deviceId && deviceId && prev.deviceId !== deviceId) flags.push('new-device');
+    if (prev.ip && ip && prev.ip !== ip && minutes < IP_WINDOW_MIN) flags.push('ip-changed');
+  }
+
   let status;
   if (action === 'out') status = 'Checked out';
   else if (clock.minutes > toMinutes(cleanedRules.workStart) + cleanedRules.graceMinutes) status = 'Late';
   else status = 'On time';
   if (noSites) status = `${status}, no site set (flagged)`;
   else if (!inside) status = `${status}, outside area (flagged)`;
+  if (flags.length) status = `${status} (needs review)`;
 
   return {
     ok: true,
@@ -153,6 +173,12 @@ export function evaluateCheck({ employeeId, input, sites, rules, records, now, i
       siteId: noSites ? '' : nearest.site.id,
       distanceM: noSites ? null : Math.round(nearest.distanceM),
       accuracyM: Math.round(accuracy),
+      lat: Math.round(lat * 1e5) / 1e5,
+      lng: Math.round(lng * 1e5) / 1e5,
+      deviceId: deviceId ? String(deviceId).slice(0, 64) : null,
+      ip: ip ? String(ip).slice(0, 64) : null,
+      flags,
+      review: flags.length ? 'pending' : 'none',
       status,
       reason: inside ? '' : (noSites ? 'No check-in site set' : reason),
     },

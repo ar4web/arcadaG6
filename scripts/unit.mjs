@@ -557,5 +557,114 @@ check('attendance: check-in is still refused when no sites are set', () => {
   assert.equal(r.ok, false);
 });
 
+// Location trust: flags on suspicious punches. They are kept and marked for review, not silently trusted.
+const TRUST_SITE = { id: 'S1', name: 'Head office', address: 'Olaya Street, Riyadh', city: 'Riyadh', lat: 24.7136, lng: 46.6753, radiusM: 150 };
+const trustRun = (input, records, now, extra = {}) => evaluateCheck({ employeeId: 'EMP-1', input, sites: [TRUST_SITE], rules: {}, records, now, id: 'T' + (records?.length ?? 0), ...extra });
+check('trust: a clean punch has no flags and no review is needed', () => {
+  const r = trustRun({ action: 'in', lat: 24.7137, lng: 46.6754, accuracy: 10 }, [], ATT_NOW, { deviceId: 'dev-a', ip: '10.0.0.1' });
+  assert.equal(r.ok, true); assert.deepEqual(r.record.flags, []); assert.equal(r.record.review, 'none');
+  assert.equal(r.record.deviceId, 'dev-a'); assert.equal(r.record.ip, '10.0.0.1');
+});
+check('trust: weak GPS (accuracy above 25 m) is accepted but flagged for review', () => {
+  const r = trustRun({ action: 'in', lat: 24.7137, lng: 46.6754, accuracy: 40 }, [], ATT_NOW);
+  assert.equal(r.ok, true); assert.ok(r.record.flags.includes('weak-gps')); assert.equal(r.record.review, 'pending');
+  assert.match(r.record.status, /\(needs review\)$/);
+});
+check('trust: a new device since the last punch is flagged', () => {
+  const prev = { id: 'P', employeeId: 'EMP-1', date: '2026-12-24', type: 'out', at: new Date(ATT_NOW.getTime() - 3600000).toISOString(), lat: 24.7137, lng: 46.6754, deviceId: 'dev-a', status: 'Checked out' };
+  const r = trustRun({ action: 'in', lat: 24.7137, lng: 46.6754, accuracy: 10 }, [prev], ATT_NOW, { deviceId: 'dev-b' });
+  assert.ok(r.record.flags.includes('new-device'));
+});
+check('trust: an IP change within 30 minutes is flagged; after 30 minutes it is not', () => {
+  const prev = { id: 'P', employeeId: 'EMP-1', date: '2026-12-24', type: 'out', at: new Date(ATT_NOW.getTime() - 10 * 60000).toISOString(), lat: 24.7137, lng: 46.6754, ip: '10.0.0.1', status: 'Checked out' };
+  const soon = trustRun({ action: 'in', lat: 24.7137, lng: 46.6754, accuracy: 10 }, [prev], ATT_NOW, { ip: '10.9.9.9' });
+  assert.ok(soon.record.flags.includes('ip-changed'));
+  const late = { ...prev, at: new Date(ATT_NOW.getTime() - 60 * 60000).toISOString() };
+  const after = trustRun({ action: 'in', lat: 24.7137, lng: 46.6754, accuracy: 10 }, [late], ATT_NOW, { ip: '10.9.9.9' });
+  assert.ok(!after.record.flags.includes('ip-changed'));
+});
+check('trust: a jump of 300 km in 20 minutes is flagged as impossible travel', () => {
+  // Riyadh to Tabuk is about 1,000 km; 20 minutes earlier at Riyadh.
+  const prev = { id: 'P', employeeId: 'EMP-1', date: '2026-12-24', type: 'out', at: new Date(ATT_NOW.getTime() - 20 * 60000).toISOString(), lat: 24.7136, lng: 46.6753, status: 'Checked out' };
+  const sites = [TRUST_SITE, { id: 'TUB', name: 'Tabuk', address: 'Industrial area', city: 'Tabuk', lat: 28.3838, lng: 36.555, radiusM: 500 }];
+  const r = evaluateCheck({ employeeId: 'EMP-1', input: { action: 'in', lat: 28.3838, lng: 36.555, accuracy: 10 }, sites, rules: {}, records: [prev], now: ATT_NOW, id: 'TRAVEL' });
+  assert.equal(r.ok, true); assert.ok(r.record.flags.includes('impossible-travel'));
+});
+check('trust: a normal drive between two sites over hours is not flagged', () => {
+  const prev = { id: 'P', employeeId: 'EMP-1', date: '2026-12-24', type: 'out', at: new Date(ATT_NOW.getTime() - 8 * 3600000).toISOString(), lat: 24.7136, lng: 46.6753, status: 'Checked out' };
+  const r = trustRun({ action: 'in', lat: 24.7137, lng: 46.6754, accuracy: 10 }, [prev], ATT_NOW);
+  assert.ok(!r.record.flags.includes('impossible-travel'));
+});
+
+// Attendance log: raw punches separate from the shared state, summaries for payroll, archiving by retention.
+import { createAttendanceLog, summarizeDay } from '../server/attendance-log.mjs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as pathJoin } from 'node:path';
+check('attendance log: a day summary pairs check-ins with check-outs and counts flags', () => {
+  const day = [
+    { id: 'a', employeeId: 'E1', date: '2026-11-02', type: 'in', at: '2026-11-02T05:00:00.000Z', status: 'Late', review: 'none' },
+    { id: 'b', employeeId: 'E1', date: '2026-11-02', type: 'out', at: '2026-11-02T13:30:00.000Z', status: 'Checked out', review: 'pending' },
+  ];
+  const s = summarizeDay(day);
+  assert.equal(s.minutesWorked, 510); assert.equal(s.sessions, 1); assert.equal(s.lateCount, 1); assert.equal(s.flagged, 1); assert.equal(s.openSession, false);
+});
+check('attendance log: punches are stored with sequence numbers, paged, and summarised per day', () => {
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'alog-unit-'));
+  try {
+    const log = createAttendanceLog({ dir, retentionDays: 365 });
+    const a = log.append({ id: 'x1', employeeId: 'E1', date: '2026-11-02', type: 'in', at: '2026-11-02T05:00:00.000Z', status: 'On time', review: 'none' });
+    log.append({ id: 'x2', employeeId: 'E1', date: '2026-11-02', type: 'out', at: '2026-11-02T13:00:00.000Z', status: 'Checked out', review: 'none' });
+    assert.equal(a.seq, 1);
+    const page = log.page({ afterSeq: 1, limit: 10 });
+    assert.deepEqual(page.records.map(r => r.id), ['x2']);
+    assert.equal(log.summaries('2026-11')[0].minutesWorked, 480);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+check('attendance log: only pending punches can be reviewed; decisions are kept', () => {
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'alog-unit-'));
+  try {
+    const log = createAttendanceLog({ dir, retentionDays: 365 });
+    log.append({ id: 'f1', employeeId: 'E1', date: '2026-11-02', type: 'in', at: '2026-11-02T05:00:00.000Z', status: 'On time (needs review)', review: 'pending' });
+    const done = log.setReview('f1', { review: 'approved', note: 'Client visit confirmed', reviewer: 'HR' });
+    assert.equal(done.review, 'approved'); assert.equal(done.reviewedBy, 'HR');
+    assert.equal(log.setReview('f1', { review: 'rejected' }), null);
+    assert.equal(log.summaries('2026-11')[0].flagged, 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+check('attendance log: archiving moves old raw punches out and keeps their summaries', () => {
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'alog-unit-'));
+  try {
+    const log = createAttendanceLog({ dir, retentionDays: 30 });
+    log.append({ id: 'o1', employeeId: 'E1', date: '2026-01-05', type: 'in', at: '2026-01-05T05:00:00.000Z', status: 'On time', review: 'none' });
+    log.append({ id: 'n1', employeeId: 'E1', date: '2026-12-20', type: 'in', at: '2026-12-20T05:00:00.000Z', status: 'On time', review: 'none' });
+    const moved = log.archiveOld('2026-12-24');
+    assert.equal(moved, 1);
+    assert.deepEqual(log.latest(10).records.map(r => r.id), ['n1']);
+    assert.equal(log.summaries('2026-01').length, 1, 'summary kept after archive');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Runtime settings: the content policy stays strict; the map tile host is added only when configured.
+import { buildCsp, tileOrigin, zatcaMode } from '../server/config.mjs';
+check('config: the content policy has no inline styles or scripts', () => {
+  const csp = buildCsp({});
+  assert.match(csp, /style-src 'self'(;|$)/); assert.match(csp, /script-src 'self'(;|$)/);
+  assert.ok(!/unsafe-inline|unsafe-eval/.test(csp));
+});
+check('config: the map tile host is allowed in img-src only when configured', () => {
+  assert.ok(!buildCsp({}).includes('tiles.example.com'));
+  const csp = buildCsp({ ARCADA_MAP_TILE_URL: 'https://tiles.example.com/{z}/{x}/{y}.png' });
+  assert.match(csp, /img-src 'self' data: https:\/\/tiles\.example\.com/);
+});
+check('config: a tile URL without https is refused', () => {
+  assert.equal(tileOrigin('http://tiles.example.com/{z}/{x}/{y}.png'), null);
+  assert.equal(tileOrigin('not a url'), null);
+  assert.equal(tileOrigin(''), null);
+});
+check('config: ZATCA is off unless a known mode is set', () => {
+  assert.equal(zatcaMode({}), 'off'); assert.equal(zatcaMode({ ARCADA_ZATCA_MODE: 'SANDBOX' }), 'sandbox'); assert.equal(zatcaMode({ ARCADA_ZATCA_MODE: 'whatever' }), 'off');
+});
+
 console.log(results.join('\n'));
 console.log(`\n${results.filter(r => r.startsWith('PASS')).length} of ${results.length} unit checks passed.`);

@@ -8,7 +8,8 @@ const b = await chromium.launch({headless:true}); const report = [];
 try {
   for (const [w,name] of [[1440,'desktop'],[390,'mobile']]) {
     const ctx = await b.newContext({viewport:{width:w,height:900}}); const p = await ctx.newPage();
-    const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+    // Page errors and browser console errors (including Content Security Policy violations) both count.
+    const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{ if (m.type()==='error') errs.push(m.text()); });
     await p.goto(`${BASE}/`); await p.waitForTimeout(700);
     // Sign in first: the workspace is not rendered on the sign-in screen, so audit results would be meaningless otherwise.
     if (await p.locator('input[name="email"]').count()) {

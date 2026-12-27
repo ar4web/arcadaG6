@@ -7,3 +7,6 @@ artifacts/visual-audit/pages-*/
 artifacts/visual-audit/*-desktop.png
 artifacts/visual-audit/*-mobile.png
 artifacts/visual-audit/*.png
+
+# Local settings and secrets (copy .env.example)
+.env

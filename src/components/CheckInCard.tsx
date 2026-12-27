@@ -5,6 +5,14 @@ import { t } from '../lib/i18n';
 
 type Att = { today: string; checkedIn: boolean; sitesReady: boolean; records: { id: string; type: 'in' | 'out'; at: string; status: string; distanceM: number }[] };
 
+// A random ID kept on this device (not synced). A change of device is flagged for review.
+function deviceId(): string {
+  const key = 'arcada-device-id';
+  let id = localStorage.getItem(key);
+  if (!id) { id = crypto.randomUUID(); localStorage.setItem(key, id); }
+  return id;
+}
+
 function clockTime(iso: string) {
   return new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' });
 }
@@ -40,7 +48,7 @@ export default function CheckInCard() {
     let pos: GeolocationPosition;
     try { pos = await readPosition(); }
     catch { setBusy(false); setMessage(t('Allow location access on this device, then try again.')); return; }
-    const body: Record<string, unknown> = { action, lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+    const body: Record<string, unknown> = { action, lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, deviceId: deviceId() };
     if (needsReason && reason.trim()) body.reason = reason.trim();
     const res = await fetch('/api/me/attendance', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const json = await res.json().catch(() => ({})) as { error?: string; requiresReason?: boolean; record?: { status: string; at: string } };

@@ -7,6 +7,23 @@ import { fileURLToPath } from 'node:url';
 import { STAFF_WRITE_ROLES, PAYROLL_KEYS, PAYROLL_ROLES, redactStateFor, linkedEmployee, employeeProfile, employeePayslips, employeeLeave, validateLeave, newLeaveRequest } from './access.mjs';
 import { randomUUID } from 'node:crypto';
 import { ATTENDANCE_RECORDS_KEY, ATTENDANCE_SETTINGS_KEY, evaluateCheck, cleanSites, riyadhClock } from './attendance.mjs';
+import { createAttendanceLog } from './attendance-log.mjs';
+import { buildCsp, zatcaMode, publicConfig } from './config.mjs';
+
+// Content Security Policy, built once from the environment (adds the map tile host only when configured).
+const CSP = buildCsp();
+
+// Who may see and review attendance, and who may read monthly summaries for payroll.
+const ATTENDANCE_STAFF = ['Admin', 'Manager'];
+const ATTENDANCE_SUMMARY_ROLES = ['Admin', 'Manager', 'Finance'];
+// Behind a reverse proxy, set ARCADA_TRUST_PROXY=1 so the real client address is read from X-Forwarded-For.
+function clientIp(req) {
+  if (process.env.ARCADA_TRUST_PROXY === '1') {
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (forwarded) return forwarded;
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
 import { ROLES, hashPassword, verifyPassword, validEmail, validPassword, createUserStore, createSessions, createLoginLimiter, newTotpSecret, matchTotp, otpauthUri } from './auth.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -47,6 +64,28 @@ const writeState = state => {
   writeFileSync(tmp, JSON.stringify(state));
   renameSync(tmp, STATE_FILE);
 };
+
+// Attendance punches live in their own server-only log (see server/attendance-log.mjs).
+const attendanceLog = createAttendanceLog({ dir: dataDir, retentionDays: Number(process.env.ARCADA_ATTENDANCE_RETENTION_DAYS) || 365 });
+// Punches saved in the shared state by earlier versions are moved to the log once. Nothing is dropped.
+function moveAttendanceFromState() {
+  const state = readState();
+  if (!Array.isArray(state[ATTENDANCE_RECORDS_KEY])) return 0;
+  const moved = attendanceLog.importRecords(state[ATTENDANCE_RECORDS_KEY]);
+  delete state[ATTENDANCE_RECORDS_KEY];
+  if (state[REVISIONS]) delete state[REVISIONS][ATTENDANCE_RECORDS_KEY];
+  writeState(state);
+  return moved;
+}
+const movedPunches = moveAttendanceFromState();
+if (movedPunches) console.log(`Moved ${movedPunches} attendance punches from the shared state to the attendance log.`);
+// Retention: raw punches older than ARCADA_ATTENDANCE_RETENTION_DAYS (default 365) are archived; summaries stay.
+const runRetention = () => {
+  const archived = attendanceLog.archiveOld(riyadhClock(new Date()).date);
+  if (archived) console.log(`Archived ${archived} raw attendance punches (summaries kept).`);
+};
+runRetention();
+setInterval(runRetention, 24 * 60 * 60 * 1000).unref();
 
 // Demo data: on the first start with no saved state, load the demo workspace (server/demo-data.json).
 // It is written once and never overwrites saved data. Set ARCADA_DEMO_DATA=0 to start empty.
@@ -152,6 +191,15 @@ async function api(req, res, url) {
     return send(res, 200, { profile: employeeProfile(employee), leave: employeeLeave(state, employee.id), payslips });
   }
 
+  // Optional services: public flags only (no secrets). Features stay off until built and configured.
+  if (path === '/api/config' && req.method === 'GET') return send(res, 200, publicConfig());
+  // ZATCA: live steps (CSID onboarding, signing, clearance) stay behind the mode gate until credentials exist.
+  if (path.startsWith('/api/zatca/')) {
+    if (session.role !== 'Admin') return send(res, 403, { error: 'Only administrators can use e-invoicing.' });
+    if (req.method === 'GET' && path === '/api/zatca/status') return send(res, 200, { mode: zatcaMode(), live: false });
+    if (zatcaMode() === 'off') return send(res, 503, { error: 'E-invoicing is off. Add ZATCA credentials and set ARCADA_ZATCA_MODE to sandbox to turn it on.' });
+    return send(res, 501, { error: 'Live e-invoicing steps are not built yet. They need the Fatoora API documentation and your credentials.' });
+  }
   // Attendance: an employee checks in or out from their own device. The server decides (geofence,
   // accuracy, Riyadh clock, one open session at a time). Read the state after the body (see leave).
   if (path === '/api/me/attendance' && req.method === 'POST') {
@@ -160,19 +208,20 @@ async function api(req, res, url) {
     const state = readState();
     const employee = linkedEmployee(state, session.employeeId);
     if (!employee) return send(res, 403, { error: 'No employee record is linked to this account.' });
-    const records = Array.isArray(state[ATTENDANCE_RECORDS_KEY]) ? state[ATTENDANCE_RECORDS_KEY] : [];
     const result = evaluateCheck({
       employeeId: employee.id,
       input: body,
       sites: state[ATTENDANCE_SETTINGS_KEY]?.sites,
       rules: state[ATTENDANCE_SETTINGS_KEY]?.rules,
-      records,
+      records: attendanceLog.forEmployee(employee.id, 50),
       now: new Date(),
       id: randomUUID(),
+      ip: clientIp(req),
+      deviceId: typeof body.deviceId === 'string' ? body.deviceId : null,
     });
     if (!result.ok) return send(res, result.status, { error: result.error, requiresReason: Boolean(result.requiresReason) });
-    saveValue(ATTENDANCE_RECORDS_KEY, [...records, result.record], undefined, true);
-    return send(res, 201, { ok: true, record: result.record });
+    const saved = attendanceLog.append(result.record);
+    return send(res, 201, { ok: true, record: saved });
   }
   if (path === '/api/me/attendance' && req.method === 'GET') {
     if (session.role !== 'Employee') return send(res, 403, { error: 'Employees only.' });
@@ -180,9 +229,36 @@ async function api(req, res, url) {
     const employee = linkedEmployee(state, session.employeeId);
     if (!employee) return send(res, 403, { error: 'No employee record is linked to this account.' });
     const today = riyadhClock(new Date()).date;
-    const mine = (Array.isArray(state[ATTENDANCE_RECORDS_KEY]) ? state[ATTENDANCE_RECORDS_KEY] : []).filter(r => r.employeeId === employee.id);
-    const todays = mine.filter(r => r.date === today).sort((a, b) => a.at.localeCompare(b.at));
-    return send(res, 200, { today, records: mine.slice(-60), checkedIn: todays[todays.length - 1]?.type === 'in', sitesReady: cleanSites(state[ATTENDANCE_SETTINGS_KEY]?.sites).length > 0 });
+    const mine = attendanceLog.forEmployee(employee.id, 60);
+    const todays = mine.filter(r => r.date === today);
+    return send(res, 200, { today, records: mine, checkedIn: todays[todays.length - 1]?.type === 'in', sitesReady: cleanSites(state[ATTENDANCE_SETTINGS_KEY]?.sites).length > 0 });
+  }
+  // Staff view: pages of punches. First load is the newest page; afterSeq returns only new punches (polling).
+  if (path === '/api/attendance/records' && req.method === 'GET') {
+    if (!ATTENDANCE_STAFF.includes(session.role)) return send(res, 403, { error: 'Only managers and administrators can see attendance.' });
+    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 50));
+    const afterParam = url.searchParams.get('afterSeq');
+    const page = afterParam !== null
+      ? attendanceLog.page({ afterSeq: Math.max(0, Number(afterParam) || 0), limit })
+      : attendanceLog.latest(limit);
+    return send(res, 200, page);
+  }
+  // Staff decision on a flagged punch: approve or reject. Only pending punches can be decided.
+  const reviewMatch = path.match(/^\/api\/attendance\/records\/([^/]+)$/);
+  if (reviewMatch && req.method === 'PATCH') {
+    if (!ATTENDANCE_STAFF.includes(session.role)) return send(res, 403, { error: 'Only managers and administrators can review attendance.' });
+    const body = await readJson(req, 4 * 1024);
+    if (body.review !== 'approved' && body.review !== 'rejected') return send(res, 400, { error: 'Choose approved or rejected.' });
+    const row = attendanceLog.setReview(decodeURIComponent(reviewMatch[1]), { review: body.review, note: body.note, reviewer: publicUser(session).name });
+    if (!row) return send(res, 404, { error: 'Record not found, or it has already been reviewed.' });
+    return send(res, 200, { ok: true, record: row });
+  }
+  // Monthly employee-day summaries (payroll reads these; raw punches may be archived).
+  if (path === '/api/attendance/summary' && req.method === 'GET') {
+    if (!ATTENDANCE_SUMMARY_ROLES.includes(session.role)) return send(res, 403, { error: 'Not allowed to read attendance summaries.' });
+    const month = url.searchParams.get('month') || riyadhClock(new Date()).date.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(month)) return send(res, 400, { error: 'Month must look like 2026-12.' });
+    return send(res, 200, { month, summaries: attendanceLog.summaries(month) });
   }
   if (path === '/api/me/leave' && req.method === 'POST') {
     if (session.role !== 'Employee') return send(res, 403, { error: 'Employees only.' });
@@ -313,7 +389,7 @@ function serveStatic(req, res, url) {
   let file = join(dist, safe);
   if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = join(dist, 'index.html');
   const type = MIME[extname(file)] || 'application/octet-stream';
-  const headers = { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self'; connect-src 'self'; script-src 'self'" };
+  const headers = { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin', 'Content-Security-Policy': CSP };
   res.writeHead(200, headers);
   res.end(readFileSync(file));
 }

@@ -26,6 +26,12 @@ export type AttendanceRecord = {
   accuracyM: number;
   status: string;
   reason: string;
+  /** Sequence number from the server log; new punches have a higher number. */
+  seq?: number;
+  /** Trust signals: weak-gps, impossible-travel, new-device, ip-changed. */
+  flags?: string[];
+  review?: 'none' | 'pending' | 'approved' | 'rejected';
+  reviewNote?: string;
 };
 
 export const DEFAULT_RULES: AttendanceRules = {

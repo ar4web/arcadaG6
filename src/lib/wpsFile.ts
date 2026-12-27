@@ -1,6 +1,7 @@
 import type { Payslip } from './payroll.ts';
 import { payDate } from './payroll.ts';
 import { validSaudiIban } from './labour.ts';
+import { WPS_CONFIG } from './wpsConfig.ts';
 
 /**
  * Wage Protection System (WPS) wages file, Saudi Arabia, built from the HRSD "WPS Wages File
@@ -37,13 +38,13 @@ export type WpsFile = {
   total: string;
 };
 
-const HEADER = ['DEST-ID', 'ESTB-ID', 'BANK-ACC', '32A-CCY', '32A-VAL', '32A-AMT', 'D-DATE', 'FILE-REF', 'FILE-REJCDE', 'MOL-ESTBID'];
-const CONTENT = ['32B-AMT', '59-ACC', '59-NAME', '57-BANK', '70-DET', 'RET-CODE', 'MOL-BAS', 'MOL-HAL', 'MOL-OEA', 'MOL-DED', 'MOL-ID', 'TRN-REF', 'TRN-STATUS', 'TRN-DATE'];
+const HEADER = WPS_CONFIG.header;
+const CONTENT = WPS_CONFIG.content;
 
 const toCents = (amount: number) => Math.round(amount * 100);
 const fromCents = (cents: number) => (cents / 100).toFixed(2);
 /** SWIFT-style amount: comma decimal mark, two decimals, no thousands separator. */
-const swiftAmount = (cents: number) => fromCents(cents).replace('.', ',');
+const swiftAmount = (cents: number) => fromCents(cents).replace('.', WPS_CONFIG.decimalMark);
 /** Tabs and line breaks would break the file layout, so they are replaced by spaces. */
 const clean = (value: string) => value.replace(/[\t\r\n]+/g, ' ').trim();
 
@@ -60,7 +61,7 @@ export function wpsEmployerReady(employer: WpsEmployer): boolean {
 }
 
 /** YYYYMMDD from a YYYY-MM-DD string. */
-const compactDate = (iso: string) => iso.replace(/-/g, '');
+const compactDate = (iso: string) => (WPS_CONFIG.valueDateFormat === 'YYYYMMDD' ? iso.replace(/-/g, '') : iso);
 
 /**
  * Builds the wages file for the lines that are not blocked. `now` sets the file reference and the
@@ -70,7 +71,7 @@ export function buildWpsFile(lines: Payslip[], employer: WpsEmployer, month: str
   const ready = lines.filter(p => p.blocking.length === 0);
   const valueDate = compactDate(payDate(month));
 
-  const local = new Date(now.getTime() + 3 * 60 * 60 * 1000).toISOString();
+  const local = new Date(now.getTime() + WPS_CONFIG.utcOffsetHours * 60 * 60 * 1000).toISOString();
   const stamp = `${local.slice(0, 4)}${local.slice(5, 7)}${local.slice(8, 10)}${local.slice(11, 13)}${local.slice(14, 16)}${local.slice(17, 19)}`;
 
   let totalCents = 0;
@@ -89,7 +90,7 @@ export function buildWpsFile(lines: Payslip[], employer: WpsEmployer, month: str
       '59-ACC': iban,
       '59-NAME': clean(p.name),
       '57-BANK': saudiBankCode(iban),
-      '70-DET': clean(`Salary ${month}`),
+      '70-DET': clean(WPS_CONFIG.description.replace('{month}', month)),
       'RET-CODE': '',
       'MOL-BAS': swiftAmount(basic),
       'MOL-HAL': swiftAmount(housing),
@@ -107,20 +108,20 @@ export function buildWpsFile(lines: Payslip[], employer: WpsEmployer, month: str
     'DEST-ID': employer.bankSarieId.trim().toUpperCase(),
     'ESTB-ID': employer.bankClientId.trim(),
     'BANK-ACC': employer.companyIban.replace(/\s+/g, '').toUpperCase(),
-    '32A-CCY': 'SAR',
+    '32A-CCY': WPS_CONFIG.currency,
     '32A-VAL': valueDate,
     '32A-AMT': swiftAmount(totalCents),
     'D-DATE': '',
-    'FILE-REF': `WPS${stamp.slice(2)}`,
+    'FILE-REF': `${WPS_CONFIG.fileRefPrefix}${stamp.slice(2)}`,
     'FILE-REJCDE': '',
     'MOL-ESTBID': employer.establishmentId.trim(),
   };
   const header = HEADER.map(tag => headerValues[tag]).join('\t');
 
-  const filename = `WPS_${employer.establishmentId.trim()}_${stamp}.txt`;
+  const filename = WPS_CONFIG.fileNameTemplate.replace('{establishmentId}', employer.establishmentId.trim()).replace('{stamp}', stamp);
   return {
     filename,
-    text: [header, ...rows, '-'].join('\r\n') + '\r\n',
+    text: [header, ...rows, WPS_CONFIG.endLine].join(WPS_CONFIG.lineEnding) + WPS_CONFIG.lineEnding,
     count: ready.length,
     total: swiftAmount(totalCents),
   };
