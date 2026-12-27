@@ -14,7 +14,7 @@ import { WPS_CONFIG } from './wpsConfig.ts';
  * SWIFT-style comma decimal mark with two decimals, as the specification's ",12" format says.
  *
  * Points the bank or Mudad must confirm before a real upload (see docs/WPS.md):
- *  - the decimal mark (comma, per the specification) and the value date format (YYYYMMDD);
+ *  - the decimal mark (comma, per the specification) and the value date format (YYYY-MM-DD by default, set in wpsConfig.ts);
  *  - whether [57-BANK] takes the SAMA 2-digit bank code from the IBAN or the bank's SARIE ID;
  *  - the file name and the rules for the [FILE-REF] reference.
  * The bank digitally signs the file and sends it on, so the employer uploads only the content.

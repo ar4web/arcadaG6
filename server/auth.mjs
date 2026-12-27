@@ -1,6 +1,6 @@
 // Password hashing, two-step sign-in, sessions and user storage for the Arcada server. Node built-ins only.
 import { randomBytes, scryptSync, timingSafeEqual, randomUUID, createHmac } from 'node:crypto';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 export const ROLES = ['Admin', 'Manager', 'Viewer', 'Finance', 'Employee', 'Vendor'];
@@ -85,9 +85,12 @@ export function otpauthUri(email, secret) {
 /** User store kept in a JSON file. Passwords are stored only as scrypt hashes. */
 export function createUserStore(file) {
   const load = () => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : []);
+  // Written to a temporary file first, then renamed over the old file. A crash mid-write leaves the old file intact.
   const save = users => {
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, JSON.stringify(users, null, 2), { mode: 0o600 });
+    const tmp = `${file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(users, null, 2), { mode: 0o600 });
+    renameSync(tmp, file);
   };
   const publicView = ({ passwordHash, totpSecret, totpPending, totpLastStep, ...rest }) => ({ ...rest, twoFactor: Boolean(totpSecret) });
   return {

@@ -45,7 +45,7 @@ Everything the server keeps lives under `ARCADA_DATA_DIR` (default: `./data` ins
 | `archive/attendance-YYYY-MM.json` | Raw punches older than the retention period, moved out by month |
 | `client-portal.json` | Client (Vendor) timesheet decisions and incident or replacement requests |
 
-`state.json`, the attendance files and `client-portal.json` are written through a temporary file that is then renamed into place. `users.json` is written directly. Sessions are held in memory, so a server restart signs everyone out.
+`state.json`, the attendance files and `client-portal.json` are written through a temporary file that is then renamed into place. `users.json` uses the same pattern (temporary file, then rename), so an account file is never left half-written. Sessions are held in memory, so a server restart signs everyone out.
 
 Workspace data is saved through `PUT /api/state/:key` with a revision check. A save from a browser that is out of date returns `409`, and the app asks the user which version to keep.
 
@@ -164,7 +164,7 @@ Rules that apply by default:
 - **Overtime is excluded from the GOSI contributory wage by default.** Whether to include it is an employer choice and defaults to "no". There is no toggle to change this in the current build.
 - Overtime follows Article 107 of the Labour Law.
 
-The bank file layout is marked as a draft in the UI until your bank confirms the column layout and date format (see [Roadmap](#roadmap-and-open-items)). The file is generated in the browser from the payroll run and downloaded.
+The bank file layout is marked as a draft in the UI until your bank confirms the column layout (see [Roadmap](#roadmap-and-open-items)). The file is generated in the browser from the payroll run and downloaded.
 
 ### Placeholder hooks (not live)
 
@@ -268,7 +268,7 @@ Run `npm run build` before the browser and visual checks, because they serve `di
 |---|---|---|
 | `npm run lint` | ESLint across the project | Nothing |
 | `npm run build` | TypeScript (`tsc -b`) and the Vite production build | Nothing |
-| `npm run test:unit` | Pure logic and server modules: Saudi rules, payroll maths, WPS file, attendance geofence and summaries, client assignment history, test-account rules, password and email checks (107 checks) | Nothing (no server) |
+| `npm run test:unit` | Pure logic and server modules: Saudi rules, payroll maths, WPS file, attendance geofence and summaries, client assignment history, test-account rules, password and email checks, the WPS date format, and atomic account saves (109 checks) | Nothing (no server) |
 | `npm run test:api` | HTTP API: sign-in, sessions, roles, workspace saves and conflicts, attendance, address lookup, ZATCA gate, account security (93 checks) | Starts its own server |
 | `npm run test:rbac` | Client (Vendor) role and staff boundaries: the Vendor sees only its own workers and days, no forbidden fields in any response, decisions and requests, the staff inbox, account creation, and reassignment history (60 checks) | Starts its own server on a temporary data directory |
 | `npm run test:accounts` | Test accounts: sign-in for each role, survival after a workspace reset and after `users.json` is removed, production refusal, flag off (13 checks) | Starts its own server on a temporary data directory |
@@ -312,7 +312,7 @@ These are known gaps, grouped by what blocks them.
 
 **Waiting for a decision or information from you**
 
-- **WPS bank file: date format and column layout.** The layout follows the Saudi TAB specification, but the bank has not confirmed its column order or date format. The UI labels the file as a draft. The code still uses `YYYYMMDD` (`valueDateFormat` in `src/lib/wpsConfig.ts`); the recorded decision was `YYYY-MM-DD`, and that change is not yet made. Changing it is one line, once you confirm.
+- **WPS bank file: column layout.** The value date uses `YYYY-MM-DD`, the confirmed format (`valueDateFormat` in `src/lib/wpsConfig.ts`). The column order still needs your bank's confirmation, and the UI labels the file as a draft until then. If the bank requires `YYYYMMDD`, it is a one-line change.
 - **Working-hour rules (Articles 99 and 100).** Recorded in `docs/SAUDI_RULES.md` as needing Ministry decisions. Not implemented.
 
 **Waiting for credentials or approval**

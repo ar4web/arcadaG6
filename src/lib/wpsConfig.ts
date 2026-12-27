@@ -11,8 +11,8 @@ export const WPS_CONFIG = {
   content: ['32B-AMT', '59-ACC', '59-NAME', '57-BANK', '70-DET', 'RET-CODE', 'MOL-BAS', 'MOL-HAL', 'MOL-OEA', 'MOL-DED', 'MOL-ID', 'TRN-REF', 'TRN-STATUS', 'TRN-DATE'],
   /** Amount decimal mark: ',' per the specification's ",12" format. Confirm with the bank. */
   decimalMark: ',',
-  /** Value-date format: 'YYYYMMDD' (specification) or 'YYYY-MM-DD'. Confirm with the bank. */
-  valueDateFormat: 'YYYYMMDD' as 'YYYYMMDD' | 'YYYY-MM-DD',
+  /** Value-date format. 'YYYY-MM-DD' is the confirmed default. 'YYYYMMDD' (the HRSD example) is kept as an option if the bank requires it. Confirm with the bank. */
+  valueDateFormat: 'YYYY-MM-DD' as 'YYYYMMDD' | 'YYYY-MM-DD',
   /** Currency code written in the header (WPS is SAR only). */
   currency: 'SAR',
   /** Line ending between rows. */

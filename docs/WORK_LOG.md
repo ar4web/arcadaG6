@@ -531,3 +531,10 @@ Audit of the attendance work, then fixes. Each bug has a test that failed before
 - Vendor timesheets, decisions, and totals include a day only if the worker was assigned to that client on that day. Old clients keep their historical days and can still decide on them. The new client sees days from the change date.
 - Tests: `scripts/rbac.mjs` 60/60 (reassignment checks added). Unit 107/107, API 93/93, accounts 13/13, language 16/16, smoke 50/50, risks 27/27, employee, payroll, lint, and tsc pass.
 - Confirmed by the user: client, contract, and billing shapes for v1; `clientId` as the current assignment with history kept by period; horizontal scroll for mobile vendor tables.
+
+## 2026-12-24: WPS date format and account file atomic writes
+
+- `src/lib/wpsConfig.ts`: default value-date format is `YYYY-MM-DD` (the confirmed decision). `YYYYMMDD` stays as a one-line option.
+- `server/auth.mjs`: `users.json` is saved through a temporary file and renamed into place, like the state, attendance and client files.
+- Tests: unit 109/109 (WPS default and value date check; atomic account save check); API 93/93; accounts 13/13; RBAC 60/60; language 16/16; employee and payroll pass; smoke 50/50; risks 27/27; lint and build pass; typecheck passes.
+- Open: the bank has not confirmed the column layout; the UI keeps the draft label.
