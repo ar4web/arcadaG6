@@ -400,3 +400,9 @@ Full report: `docs/AUDIT_REPORT.md`.
 - Brand: blue primary and orange accent (`src/brand.css`). Teal-grey neutrals remapped to slate blue (244 replacements, 126 colours). No green-dominant colours remain in `src/`, `public/` or `index.html`. Theme colour `#1f5fa8`.
 - Gates: eslint 0; tsc OK; build OK; unit 56/56; API 60/60; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16 (after clearing a stale server on port 3361); visual audit exit 0, zero overflow, clipping, SAR text or page errors.
 - Open: seed-data `tr()` wrapping, sign-in keys `code`, `email`, `password`, AI table 1024 px overflow (about 70 px), `docs/BRAND.md`, Help translations. Authenticated dashboard colours not yet confirmed visually.
+
+## Round: demo data on the server
+
+- `scripts/build-demo-data.mjs` writes `server/demo-data.json` from the client seed data (261 employees, 9 leave requests, 12 candidates, 496 documents, 3 transfers).
+- `server/index.mjs` loads that demo workspace once, on the first start with no saved state. It never overwrites saved data. `ARCADA_DEMO_DATA=0` starts empty.
+- Checks: `scripts/api.mjs` 61/61 (new check: a fresh workspace loads the demo employees). Smoke 50/50, payroll 16/16, employee 14/14, risks 27/27. Browser check: dashboard shows 248 active people.

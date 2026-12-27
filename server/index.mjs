@@ -46,6 +46,14 @@ const writeState = state => {
   renameSync(tmp, STATE_FILE);
 };
 
+// Demo data: on the first start with no saved state, load the demo workspace (server/demo-data.json).
+// It is written once and never overwrites saved data. Set ARCADA_DEMO_DATA=0 to start empty.
+if (process.env.ARCADA_DEMO_DATA !== '0' && !existsSync(STATE_FILE)) {
+  const demo = JSON.parse(readFileSync(join(here, 'demo-data.json'), 'utf8'));
+  writeState(demo);
+  console.log('Loaded the demo workspace (set ARCADA_DEMO_DATA=0 to start empty).');
+}
+
 function send(res, status, body, headers = {}) {
   const payload = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
   res.writeHead(status, { 'Content-Type': typeof body === 'object' && !Buffer.isBuffer(body) ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', ...headers });

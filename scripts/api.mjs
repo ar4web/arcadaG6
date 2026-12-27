@@ -127,6 +127,8 @@ try {
     { id: 'EMP-1', name: 'Nadia Saud', email: 'nadia@test.example', department: 'Ops', title: 'Analyst', location: 'Riyadh', status: 'Active', startDate: '2021-03-01', engagement: 3, performance: 3, leaveBalance: 21, nationality: 'Saudi', salary: 12000, allowances: 1000, bankIban: 'SA0380000000608010167519' },
     { id: 'EMP-2', name: 'Omar Hadi', email: 'omar@test.example', department: 'Sales', title: 'Rep', location: 'Jeddah', status: 'Active', startDate: '2022-01-10', engagement: 3, performance: 3, leaveBalance: 10, nationality: 'Expat', salary: 9000, allowances: 0, bankIban: 'SA0380000000608010000001' },
   ];
+  const freshState = await call('GET', '/api/state', undefined, admin);
+  check(Array.isArray(freshState.json['arcada-people-v1']) && freshState.json['arcada-people-v1'].length > 200, 'a fresh workspace loads the demo employees');
   r = await call('PUT', '/api/state/arcada-people-v1', { value: people, base: 0 }, admin);
   check(r.status === 200, 'admin saves the people list');
   const payrollRun = { id: 'PR-1', month: '2026-11', ramadan: false, status: 'Approved', adjustments: {}, createdAt: '2026-11-30T00:00:00Z', snapshot: [
