@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { summarizeDay } from './attendance-log.mjs';
 
 export const VENDOR_DECISIONS = ['approved', 'disputed'];
-export const REQUEST_KINDS = ['incident', 'replacement'];
+export const REQUEST_KINDS = ['incident', 'replacement', 'transfer'];
 const MONTH = /^\d{4}-\d{2}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -144,7 +144,7 @@ export function vendorPortal({ state, clientId, month, recordsFor, decisions, re
 }
 
 export function publicRequest(r) {
-  return { id: r.id, kind: r.kind, employeeId: r.employeeId ?? '', details: r.details, status: r.status, createdAt: r.createdAt, resolution: r.resolution ?? '' };
+  return { id: r.id, kind: r.kind, employeeId: r.employeeId ?? '', siteId: r.siteId ?? '', details: r.details, status: r.status, createdAt: r.createdAt, resolution: r.resolution ?? '' };
 }
 
 /** Check a timesheet decision from the client. Returns { ok, error } and the cleaned values. */
@@ -164,15 +164,22 @@ export function checkDecision(body, { workers, recordsFor, isAssigned }) {
 }
 
 /** Check an incident or replacement request from the client. */
-export function checkRequest(body, { workers }) {
+export function checkRequest(body, { workers, client }) {
   const kind = body?.kind;
-  if (!REQUEST_KINDS.includes(kind)) return { ok: false, status: 400, error: 'Choose incident or replacement.' };
+  if (!REQUEST_KINDS.includes(kind)) return { ok: false, status: 400, error: 'Choose incident, replacement, or transfer.' };
   const details = String(body?.details ?? '').trim().slice(0, 1000);
   if (details.length < 5) return { ok: false, status: 400, error: 'Describe the request (at least 5 characters).' };
   const employeeId = String(body?.employeeId ?? '');
   if (kind === 'replacement' && !employeeId) return { ok: false, status: 400, error: 'Choose the worker to replace.' };
   if (employeeId && !workers.some(w => w.id === employeeId)) return { ok: false, status: 403, error: 'That worker is not assigned to your company.' };
-  return { ok: true, kind, details, employeeId };
+  // A transfer asks to move one of your workers to another of your own sites. You cannot choose another company.
+  let siteId = '';
+  if (kind === 'transfer') {
+    if (!employeeId) return { ok: false, status: 400, error: 'Choose the worker to move.' };
+    siteId = String(body?.siteId ?? '');
+    if (!(client?.sites ?? []).some(x => x.id === siteId)) return { ok: false, status: 400, error: 'Choose one of your company sites.' };
+  }
+  return { ok: true, kind, details, employeeId, siteId };
 }
 
 /**
@@ -204,9 +211,9 @@ export function createClientPortalStore(dir) {
       save(data);
       return data.decisions[`${employeeId}|${date}`];
     },
-    addRequest({ clientId, kind, employeeId, details, by }) {
+    addRequest({ clientId, kind, employeeId, siteId, details, by }) {
       const data = load();
-      const row = { id: `REQ-${randomUUID().slice(0, 8).toUpperCase()}`, clientId, kind, employeeId: employeeId || '', details, status: 'open', createdAt: new Date().toISOString(), by, resolution: '' };
+      const row = { id: `REQ-${randomUUID().slice(0, 8).toUpperCase()}`, clientId, kind, employeeId: employeeId || '', siteId: siteId || '', details, status: 'open', createdAt: new Date().toISOString(), by, resolution: '' };
       data.requests.push(row);
       save(data);
       return row;

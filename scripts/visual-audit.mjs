@@ -42,6 +42,34 @@ try {
       await p.screenshot({path:`${dir}/${pg}-${name}.png`, fullPage:true});
       if (!r.hasMain) throw new Error(`${LANG} ${name} ${pg}: workspace did not render`);
       report.push(`${LANG} ${name} ${pg}: docOver=${r.docOver} clipped=${r.clipped} tableScrollers=${r.scrollers} SAR=${r.sar} main=${r.hasMain} errs=${errs.length}`);
+      if (pg === 'employees') {
+        // Reassignment surfaces: client-requests inbox, batch selection, the transfer form and its preview, and the profile timeline.
+        const line = (label, m) => report.push(`${LANG} ${name} ${label}: docOver=${m.docOver} clipped=${m.clipped} tableScrollers=${m.scrollers} SAR=${m.sar} main=${m.hasMain} errs=${errs.length}`);
+        if (await p.locator('.client-requests').count()) line('employees-inbox', await p.evaluate(measure, '.client-requests'));
+        const boxes = p.locator('.directory-card tbody input[type="checkbox"]:not([disabled])');
+        if (await boxes.count() >= 2) { await boxes.nth(0).check(); await boxes.nth(1).check(); }
+        if (await p.locator('.batch-bar').count()) {
+          line('employees-batch', await p.evaluate(measure, '.batch-bar'));
+          await p.locator('.batch-bar button.primary').click();
+          await p.waitForSelector('.transfer-form', { timeout: 15000 });
+          line('transfer-form', await p.evaluate(measure, '.modal'));
+          await p.screenshot({path:`${dir}/transfer-form-${name}.png`});
+          await p.fill('.transfer-form textarea', 'Visual audit: client request for cover');
+          await p.click('.transfer-form button[type="submit"]');
+          await p.waitForSelector('.transfer-preview', { timeout: 15000 }).catch(() => undefined);
+          if (await p.locator('.transfer-preview').count()) line('transfer-preview', await p.evaluate(measure, '.modal'));
+          await p.screenshot({path:`${dir}/transfer-preview-${name}.png`});
+          await p.keyboard.press('Escape');
+          await p.waitForTimeout(300);
+        }
+        if (await p.locator('.person-cell').count()) {
+          await p.locator('.person-cell').first().click();
+          await p.waitForSelector('.worker-timeline', { timeout: 15000 }).catch(() => undefined);
+          if (await p.locator('.worker-timeline').count()) line('profile-timeline', await p.evaluate(measure, '.modal'));
+          await p.screenshot({path:`${dir}/profile-timeline-${name}.png`});
+          await p.keyboard.press('Escape');
+        }
+      }
     }
     await ctx.close();
 

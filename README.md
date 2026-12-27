@@ -93,13 +93,22 @@ A Vendor account is linked to one client company (`clientId`), in the same way a
 
 - `GET /api/vendor/portal?month=YYYY-MM`: the whole portal view for one client and month
 - `POST /api/vendor/decisions`: approve or dispute one worker's day (`{employeeId, date, decision, note}`)
-- `POST /api/vendor/requests`: incident or replacement request (`{kind, employeeId, details}`)
+- `POST /api/vendor/requests`: incident, replacement, or transfer request (`{kind, employeeId, details}`; a transfer also takes `siteId`, one of the company's own sites)
 
 The server checks every request: a Vendor can act only on workers assigned to its company on the day in question. Responses are filtered in code; the test suite scans every client response for forbidden fields (bank, salary, GPS, IP, device, review notes, passwords, and similar).
 
 Staff (Admin and Manager) read and resolve client requests in the client-portal inbox:
 
 - `GET /api/client-portal/inbox`
+
+Worker reassignment and transfer (Admin and Manager only; every other role gets 403):
+
+- `GET /api/client-assignments`: the directory for the transfer form (client companies with sites, every worker with today's client and site, and today's date in `Asia/Riyadh`)
+- `GET /api/client-assignments/:employeeId`: one worker's timeline, past, current and upcoming, with rate, shift and reason
+- `POST /api/client-assignments/preview`: checks a transfer and returns each worker's old and new period without saving
+- `POST /api/client-assignments/transfer`: applies it. A worker with an approved or disputed decision for another client on or after the effective date blocks the whole batch (409)
+
+The effective date may be backdated up to 31 days or scheduled up to 365 days ahead. The old period closes the day before the effective date. Timesheets and decisions before that date stay with the client that was responsible. The state response omits the assignment history for every role except Admin and Manager, because it holds billing rates and internal reasons.
 - `PATCH /api/client-portal/requests/:id` (a written resolution of at least 3 characters)
 
 ### Who can write what
@@ -322,9 +331,6 @@ These are known gaps, grouped by what blocks them.
 - **Map tiles.** The tile renderer is not built. It waits for an approved tile provider. `MAP_TILE_URL` is accepted and allowed in the content policy, but nothing renders tiles yet.
 - **Other integrations** (phase 2 and later) will be built once you supply their credentials.
 
-**Planned next**
-
-- **Worker reassignment screen.** Assignment history is recorded on every people save, but there is no screen for moving a worker to another client yet. Reassignment works today through a workspace save such as an import.
 **Accepted for now**
 
 - Sessions are held in memory, so a server restart signs everyone out. Users sign in again after a restart.

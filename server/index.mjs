@@ -12,6 +12,7 @@ import { buildCsp, zatcaMode, publicConfig } from './config.mjs';
 import { createAddressLookup } from './addressLookup.mjs';
 import { ensureTestAccounts } from './test-accounts.mjs';
 import { vendorPortal, checkDecision, checkRequest, createClientPortalStore, clientWorkers, clientRecord, publicRequest, MONTH, ASSIGNMENTS_KEY, assignmentHistory, effectiveHistory, isAssignedOn, recordAssignments, clientTimesheetWorkers } from './vendor.mjs';
+import { ASSIGN_ROLES, checkTransferInput, planTransfer, applyTransfer, syncPeopleToToday, timelineFor, todayRiyadh } from './assignments.mjs';
 
 const addressLookup = createAddressLookup();
 
@@ -133,6 +134,15 @@ const publicUser = user => ({ email: user.email, name: user.name, role: user.rol
 const maskIban = iban => (iban ? `•••• ${String(iban).replace(/\s+/g, '').slice(-4)}` : '');
 
 /** Save a value only if the client saw the latest revision (or forces the save). Returns a result object. */
+// Keep people.clientId and siteId equal to the assignment that applies today, so a scheduled transfer takes effect on its date.
+function syncAssignments() {
+  const state = readState();
+  const people = Array.isArray(state['arcada-people-v1']) ? state['arcada-people-v1'] : null;
+  if (!people) return;
+  const sync = syncPeopleToToday(people, effectiveHistory(assignmentHistory(state), people), todayRiyadh(new Date()));
+  if (sync.changed) saveValue('arcada-people-v1', sync.people, undefined, true);
+}
+
 function saveValue(key, value, base, force) {
   const state = readState();
   const revisions = state[REVISIONS] || {};
@@ -184,8 +194,56 @@ async function api(req, res, url) {
   if (!session) return send(res, 401, { error: 'Sign in first.' });
 
   // Client (vendor) portal: a client company sees and acts only on its own workers. Nothing else is reachable.
+  // Worker reassignment and transfer: Admin and Manager only. The timeline holds billing rates and reasons,
+  // so no other role receives it.
+  if (path.startsWith('/api/client-assignments')) {
+    if (!ASSIGN_ROLES.includes(session.role)) return send(res, 403, { error: 'Only managers and administrators can reassign workers.', code: 'forbidden' });
+    syncAssignments();
+    const state = readState();
+    const people = Array.isArray(state['arcada-people-v1']) ? state['arcada-people-v1'] : [];
+    const clients = Array.isArray(state['arcada-clients-v1']) ? state['arcada-clients-v1'] : [];
+    const today = todayRiyadh(new Date());
+    const history = effectiveHistory(assignmentHistory(state), people);
+    if (path === '/api/client-assignments' && req.method === 'GET') {
+      // Directory for the transfer form: client companies with their sites, and every worker with the client and site they are on today.
+      const clientsOut = clients.map(c => ({ id: c.id, name: c.name, sites: (c.sites ?? []).map(x => ({ id: x.id, name: x.name, city: x.city ?? '' })) }));
+      const names = Object.fromEntries(clients.map(c => [c.id, c.name]));
+      const siteNames = Object.fromEntries(clients.flatMap(c => (c.sites ?? []).map(x => [x.id, x.name])));
+      const workers = people.map(p => ({ id: p.id, name: p.name, title: p.title ?? '', status: p.status ?? '', clientId: p.clientId ?? '', clientName: names[p.clientId] ?? '', siteId: p.siteId ?? '', siteName: siteNames[p.siteId] ?? '' }));
+      return send(res, 200, { today, clients: clientsOut, workers });
+    }
+    const timelineMatch = path.match(/^\/api\/client-assignments\/([^/]+)$/);
+    if (timelineMatch && req.method === 'GET') {
+      const id = decodeURIComponent(timelineMatch[1]);
+      if (!people.some(p => p.id === id)) return send(res, 404, { error: 'Worker not found.', code: 'unknown_worker' });
+      return send(res, 200, { employeeId: id, today, timeline: timelineFor(history, id, today, clients) });
+    }
+    const isPreview = path === '/api/client-assignments/preview';
+    const isTransfer = path === '/api/client-assignments/transfer';
+    if ((isPreview || isTransfer) && req.method === 'POST') {
+      const body = await readJson(req, 16 * 1024);
+      const check = checkTransferInput(body, { clients, today });
+      if (!check.ok) return send(res, check.status, { error: check.error, code: check.code });
+      const value = check.value;
+      const rows = planTransfer({ people, history, decisions: clientStore.decisions(), value, today });
+      if (isPreview) {
+        return send(res, 200, { effectiveDate: value.effective, today, rows, ready: rows.some(r => r.status === 'change') && !rows.some(r => r.status === 'blocked') });
+      }
+      if (rows.some(r => r.status === 'blocked')) return send(res, 409, { error: 'Some workers cannot be moved yet. Nothing was saved.', code: 'blocked', rows });
+      const changes = rows.filter(r => r.status === 'change');
+      if (changes.length === 0) return send(res, 200, { ok: true, applied: 0, rows });
+      const nextHistory = applyTransfer({ history, plan: rows, value, at: new Date().toISOString(), by: session.name });
+      saveValue(ASSIGNMENTS_KEY, nextHistory, undefined, true);
+      const sync = syncPeopleToToday(people, nextHistory, today);
+      if (sync.changed) saveValue('arcada-people-v1', sync.people, undefined, true);
+      return send(res, 200, { ok: true, applied: changes.length, rows });
+    }
+    return send(res, 404, { error: 'Not found.', code: 'not_found' });
+  }
+
   if (path.startsWith('/api/vendor/')) {
     if (session.role !== 'Vendor') return send(res, 403, { error: 'Client accounts only.' });
+    syncAssignments();
     const state = readState();
     const clientId = session.clientId;
     if (!clientRecord(state, clientId)) return send(res, 403, { error: 'This account is not linked to a client company.' });
@@ -208,9 +266,9 @@ async function api(req, res, url) {
     }
     if (path === '/api/vendor/requests' && req.method === 'POST') {
       const body = await readJson(req, 8 * 1024);
-      const check = checkRequest(body, { workers });
+      const check = checkRequest(body, { workers, client: clientRecord(state, clientId) });
       if (!check.ok) return send(res, check.status, { error: check.error });
-      const row = clientStore.addRequest({ clientId, kind: check.kind, employeeId: check.employeeId, details: check.details, by: session.name });
+      const row = clientStore.addRequest({ clientId, kind: check.kind, employeeId: check.employeeId, siteId: check.siteId, details: check.details, by: session.name });
       return send(res, 201, { request: publicRequest(row) });
     }
     return send(res, 404, { error: 'Not found.' });
@@ -220,7 +278,7 @@ async function api(req, res, url) {
   if (path === '/api/client-portal/inbox' && req.method === 'GET') {
     if (!ATTENDANCE_STAFF.includes(session.role)) return send(res, 403, { error: 'Only managers and administrators can see client requests.' });
     const names = Object.fromEntries((readState()['arcada-clients-v1'] ?? []).map(c => [c.id, c.name]));
-    const requests = clientStore.requests().map(r => ({ ...publicRequest(r), clientName: names[r.clientId] ?? r.clientId, by: r.by })).reverse();
+    const requests = clientStore.requests().map(r => ({ ...publicRequest(r), clientId: r.clientId, clientName: names[r.clientId] ?? r.clientId, by: r.by })).reverse();
     const disputes = Object.values(clientStore.decisions())
       .filter(d => d.status === 'disputed')
       .map(d => ({ employeeId: d.employeeId, date: d.date, note: d.note, at: d.at, by: d.by, clientName: names[d.clientId] ?? d.clientId }))
@@ -251,7 +309,11 @@ async function api(req, res, url) {
     // Employees use /api/me. Other roles get only the keys and fields their role may see.
     if (session.role === 'Employee') return send(res, 403, { error: 'Employees see only their own records.' });
     if (session.role === 'Vendor') return send(res, 403, { error: 'Client accounts see only their own portal.' });
-    return send(res, 200, redactStateFor(session.role, readState()));
+    syncAssignments();
+    const out = redactStateFor(session.role, readState());
+    // Assignment rows carry billing rates and internal reasons: only Admin and Manager receive them.
+    if (!ASSIGN_ROLES.includes(session.role)) { delete out[ASSIGNMENTS_KEY]; if (out[REVISIONS]) delete out[REVISIONS][ASSIGNMENTS_KEY]; }
+    return send(res, 200, out);
   }
 
   // Employee self-service: the linked employee's own profile, payslips and leave. Nothing about anyone else.

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 const PORT = 3391, base = `http://127.0.0.1:${PORT}`;
 const dir = mkdtempSync(join(tmpdir(), 'arc-rbac-'));
 const PW = 'rbac-password-12345';
+const addOne = iso => new Date(Date.parse(iso + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
 const ADMIN = 'admin@rbac.example', ADMIN_PW = 'rbac-admin-password-1';
 const out = [];
 const check = (ok, m) => out.push(`${ok ? 'PASS' : 'FAIL'} ${m}`);
@@ -214,6 +215,50 @@ try {
 
   // 8. Staff roles never receive the Vendor role's pages by mistake
   check((await api('POST', '/api/vendor/decisions', manager, { employeeId: 'EMP-1001', date: '2026-12-10', decision: 'approved' })).status === 403, 'manager: the vendor decision endpoint is not open to staff');
+  // 9. Worker reassignment and transfer: Admin and Manager only; the other roles get 403 on every route
+  const riyadhToday = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const inSevenDays = new Date(Date.parse(riyadhToday + 'T00:00:00Z') + 7 * 86400000).toISOString().slice(0, 10);
+  const clientsNow = (await api('GET', '/api/state', admin)).json?.['arcada-clients-v1'] ?? [];
+  const gulfSite = (clientsNow.find(c => c.id === 'CLI-1001')?.sites ?? [])[0]?.id ?? '';
+  const easternSite = (clientsNow.find(c => c.id === 'CLI-1002')?.sites ?? [])[0]?.id ?? '';
+  const livePeople = (await api('GET', '/api/state', admin)).json?.['arcada-people-v1'] ?? [];
+  const movedWorker = livePeople.find(p => p.id === 'EMP-1002');
+  const toClient = movedWorker?.clientId === 'CLI-1002' ? 'CLI-1001' : 'CLI-1002';
+  const toSite = toClient === 'CLI-1001' ? gulfSite : easternSite;
+  const gulfWorker = livePeople.find(p => p.clientId === 'CLI-1001' && p.status !== 'Exited')?.id ?? '';
+  const transferBody = { employeeIds: ['EMP-1002'], clientId: toClient, siteId: toSite, effectiveDate: inSevenDays, reason: 'RBAC transfer check' };
+  for (const [name, session] of [['employee', employee], ['viewer', viewer], ['finance', finance], ['vendor', vendor]]) {
+    const pv = await api('POST', '/api/client-assignments/preview', session, transferBody);
+    const tr = await api('POST', '/api/client-assignments/transfer', session, transferBody);
+    const tl = await api('GET', '/api/client-assignments/EMP-1002', session);
+    check(pv.status === 403 && tr.status === 403 && tl.status === 403, `${name}: preview, transfer and timeline are refused with 403 (got ${pv.status}, ${tr.status}, ${tl.status})`);
+    const st = await api('GET', '/api/state', session);
+    const leaked = st.json && Object.prototype.hasOwnProperty.call(st.json, 'arcada-client-assignments-v1');
+    check(!leaked, `${name}: the state response does not carry the assignment history (rates and reasons)`);
+  }
+  check((await api('GET', '/api/state', manager)).json?.['arcada-client-assignments-v1'] !== undefined, 'manager: the state response carries the assignment history');
+  const pvOk = await api('POST', '/api/client-assignments/preview', manager, transferBody);
+  check(pvOk.status === 200 && pvOk.json?.ready === true && pvOk.json?.rows?.[0]?.status === 'change', `manager: preview shows the change (got ${pvOk.status})`);
+  check(pvOk.json?.rows?.[0]?.closesOn === new Date(Date.parse(inSevenDays + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10), 'manager: preview shows the old period closing the day before the effective date');
+  const badDate = await api('POST', '/api/client-assignments/preview', manager, { ...transferBody, effectiveDate: '2026-02-30' });
+  check(badDate.status === 400 && badDate.json?.code === 'bad_date', `manager: an impossible date is refused (got ${badDate.status})`);
+  const tlMgr = await api('GET', '/api/client-assignments/EMP-1002', manager);
+  check(tlMgr.status === 200 && Array.isArray(tlMgr.json?.timeline), `manager: timeline is readable (got ${tlMgr.status})`);
+  const tlNone = await api('GET', '/api/client-assignments/EMP-9999', manager);
+  check(tlNone.status === 404, `manager: timeline for an unknown worker is 404 (got ${tlNone.status})`);
+  const applied = await api('POST', '/api/client-assignments/transfer', admin, transferBody);
+  check(applied.status === 200 && applied.json?.applied === 1, `admin: a scheduled transfer is applied (got ${applied.status})`);
+  const again = await api('POST', '/api/client-assignments/transfer', admin, transferBody);
+  check(again.status === 200 && again.json?.applied === 0, `admin: repeating the same transfer changes nothing (got ${again.status}, applied ${again.json?.applied})`);
+  const vendorOK = await api('POST', '/api/vendor/requests', vendor, { kind: 'transfer', employeeId: gulfWorker, siteId: gulfSite, details: 'Please move this worker to our Riyadh site' });
+  check(vendorOK.status === 201 && vendorOK.json?.request?.kind === 'transfer', `vendor: sends a transfer request to its own site (got ${vendorOK.status})`);
+  const vendorForeign = await api('POST', '/api/vendor/requests', vendor, { kind: 'transfer', employeeId: gulfWorker, siteId: easternSite, details: 'Move to a site of another company' });
+  check(vendorForeign.status === 400, `vendor: a transfer request cannot name another company's site (got ${vendorForeign.status})`);
+  const vendorNoWorker = await api('POST', '/api/vendor/requests', vendor, { kind: 'transfer', siteId: gulfSite, details: 'Transfer without naming a worker' });
+  check(vendorNoWorker.status === 400, `vendor: a transfer request needs a worker (got ${vendorNoWorker.status})`);
+  const vendorView = await api('GET', '/api/vendor/portal', vendor);
+  const txt = JSON.stringify(vendorView.json ?? {});
+  check(!txt.includes('RBAC transfer check') && !txt.includes('"reason"') && !txt.includes('arcada-client-assignments'), 'vendor: the portal never shows transfer reasons, rates, or the assignment history');
 } catch (e) {
   out.push(`FAIL harness error: ${e.message}`);
 } finally {

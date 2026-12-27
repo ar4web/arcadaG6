@@ -291,3 +291,17 @@ Gates: rbac 60/60; unit 107/107; API 93/93; accounts 13/13; language 16/16; smok
 | DATA-02 | Accounts | `users.json` was written directly, so a crash mid-write could corrupt accounts. Now temp file plus rename. | **Fixed** (unit check added) |
 
 Gates: lint 0; typecheck OK; build OK; unit 109/109; API 93/93; accounts 13/13; RBAC 60/60; language 16/16; employee and payroll pass; smoke 50/50; risks 27/27.
+
+## Round: worker reassignment and transfer UI (2026-12-24)
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| RA-01 | Feature | No screen for moving a worker to another client company or site; reassignment only happened through a workspace save. | **Fixed.** Transfer modal (single and batch), preview, timeline, and inbox shortcut. |
+| RA-02 | Validation | `Date.parse` accepted `2026-02-30` as a valid date and rolled it over to March. | **Fixed** with a round-trip check (unit check added). |
+| RA-03 | Integrity | A transfer could move a worker while another client held approved or disputed decisions on or after the effective date. | **Fixed.** The whole batch is refused with 409 and nothing is saved. |
+| RA-04 | RBAC | The assignment history (rates and internal reasons) was visible in the workspace state response to every role that could read state. | **Fixed.** Only Admin and Manager receive it. RBAC checks cover Employee, Viewer, Finance and Vendor (403 on preview, transfer and timeline). |
+| RA-05 | Vendor | A Vendor's transfer request could name a site of another company. | **Fixed.** The site must belong to the requesting company (API check). |
+| RA-06 | Localisation | 85 new strings for the transfer, timeline and inbox had no Arabic. | **Fixed.** EN and AR (RTL) checked by the language suite and the visual audit. |
+
+Gates: unit 118/118; RBAC 80/80; API 93/93; accounts 13/13; language 16/16; smoke 50/50; risks 27/27; employee and payroll pass; lint and `tsc -b` clean; visual audit EN and AR 69/69 lines clean at 390, 1024 and 1440 px, including the transfer form, preview, batch bar, inbox and profile timeline.
+

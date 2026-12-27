@@ -16,7 +16,7 @@ type Row = {
 };
 type Contract = { id: string; kind: string; title: string; status: string; startDate: string; endDate: string; value: number };
 type Invoice = { id: string; number: string; period: string; issuedOn: string; dueOn: string; amount: number; vat: number; total: number; status: string };
-type Req = { id: string; kind: 'incident' | 'replacement'; employeeId: string; details: string; status: string; createdAt: string; resolution: string };
+type Req = { id: string; kind: 'incident' | 'replacement' | 'transfer'; employeeId: string; siteId?: string; details: string; status: string; createdAt: string; resolution: string };
 type Portal = {
   client: { id: string; name: string; sites: Array<{ id: string; name: string; city: string }> };
   month: string; workers: Worker[]; timesheets: Row[]; contracts: Contract[]; billing: Invoice[]; requests: Req[];
@@ -28,6 +28,7 @@ export default function VendorPortal({ user, onSignOut }: { user: SessionUser; o
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [data, setData] = useState<Portal | null>(null);
   const [error, setError] = useState('');
+  const [requestKind, setRequestKind] = useState<'incident' | 'replacement' | 'transfer'>('incident');
   const [notice, setNotice] = useState('');
   const [disputing, setDisputing] = useState<string>('');
   const [disputeNote, setDisputeNote] = useState('');
@@ -67,13 +68,14 @@ export default function VendorPortal({ user, onSignOut }: { user: SessionUser; o
   async function submitRequest(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const r = await post('/api/vendor/requests', { kind: String(f.get('kind') ?? ''), employeeId: String(f.get('employeeId') ?? ''), details: String(f.get('details') ?? '') });
+    const r = await post('/api/vendor/requests', { kind: String(f.get('kind') ?? ''), employeeId: String(f.get('employeeId') ?? ''), siteId: String(f.get('siteId') ?? ''), details: String(f.get('details') ?? '') });
     if (!r.ok) { setError(r.json.error || t('Could not send your request.')); return; }
-    setError(''); setNotice(t('Request sent.')); e.currentTarget.reset();
+    setError(''); setNotice(t('Request sent.')); e.currentTarget.reset(); setRequestKind('incident');
     load();
   }
 
   const name = (id: string) => data?.workers.find(w => w.id === id)?.name ?? id;
+  const siteName = (id: string) => data?.client.sites.find(x => x.id === id)?.name ?? id;
 
   return (
     <main className="vendor-portal">
@@ -148,14 +150,15 @@ export default function VendorPortal({ user, onSignOut }: { user: SessionUser; o
         <section className="card vendor-card">
           <CardHeader title={t('Incident and replacement requests')} subtitle={t('Requests go to the agency account manager.')} />
           <form className="vendor-request" onSubmit={submitRequest}>
-            <label className="form-label">{t('Request type')}<select name="kind" defaultValue="incident" required><option value="incident">{t('Incident')}</option><option value="replacement">{t('Replacement')}</option></select></label>
+            <label className="form-label">{t('Request type')}<select name="kind" value={requestKind} onChange={e => setRequestKind(e.target.value as 'incident' | 'replacement' | 'transfer')} required><option value="incident">{t('Incident')}</option><option value="replacement">{t('Replacement')}</option><option value="transfer">{t('Replacement / Transfer')}</option></select></label>
             <label className="form-label">{t('Worker (optional for incidents)')}<select name="employeeId" defaultValue=""><option value="">{t('No specific worker')}</option>{data.workers.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+            {requestKind === 'transfer' && <label className="form-label">{t('Move to site (one of your sites)')}<select name="siteId" defaultValue="" required><option value="" disabled>{t('Choose a site')}</option>{data.client.sites.map(x => <option key={x.id} value={x.id}>{x.name}{x.city ? ` · ${x.city}` : ''}</option>)}</select></label>}
             <label className="form-label vendor-wide">{t('Details')}<textarea name="details" required minLength={5} maxLength={1000} rows={3} /></label>
             <button className="button" type="submit">{t('Send request')}</button>
           </form>
           {data.requests.length > 0 && (
             <div className="table-scroll"><table><thead><tr><th>{t('Type')}</th><th>{t('Worker')}</th><th>{t('Details')}</th><th>{t('Status')}</th><th>{t('Sent')}</th></tr></thead>
-              <tbody>{data.requests.map(r => <tr key={r.id}><td>{t(r.kind === 'incident' ? 'Incident' : 'Replacement')}</td><td>{r.employeeId ? name(r.employeeId) : '—'}</td><td>{r.details}{r.resolution && <div className="muted">{r.resolution}</div>}</td><td><Badge>{t(r.status)}</Badge></td><td>{r.createdAt.slice(0, 10)}</td></tr>)}</tbody></table></div>
+              <tbody>{data.requests.map(r => <tr key={r.id}><td>{t(r.kind === 'incident' ? 'Incident' : r.kind === 'transfer' ? 'Replacement / Transfer' : 'Replacement')}{r.kind === 'transfer' && r.siteId && <div className="muted">{siteName(r.siteId)}</div>}</td><td>{r.employeeId ? name(r.employeeId) : '—'}</td><td>{r.details}{r.resolution && <div className="muted">{r.resolution}</div>}</td><td><Badge>{t(r.status)}</Badge></td><td>{r.createdAt.slice(0, 10)}</td></tr>)}</tbody></table></div>
           )}
         </section>
       </>)}
