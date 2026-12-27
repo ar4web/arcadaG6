@@ -706,6 +706,140 @@ check('config: ZATCA is off unless a known mode is set', () => {
   assert.equal(zatcaMode({}), 'off'); assert.equal(zatcaMode({ ARCADA_ZATCA_MODE: 'SANDBOX' }), 'sandbox'); assert.equal(zatcaMode({ ARCADA_ZATCA_MODE: 'whatever' }), 'off');
 });
 
+// Worker reassignment: split at the effective date, Riyadh dates, batch, scheduled and backdated transfers, decision
+// conflicts, validation, timeline, and historical timesheet isolation.
+import { addDays, rowActiveOn, checkTransferInput, planTransfer, applyTransfer, syncPeopleToToday, timelineFor, todayRiyadh } from '../server/assignments.mjs';
+import { effectiveHistory as effHist, isAssignedOn as assignedOn, timesheetRows as tsRows } from '../server/vendor.mjs';
+const TODAY = '2026-12-24';
+const CLIENTS = [
+  { id: 'CLI-1001', name: 'Gulf Logistics Co.', sites: [{ id: 'SITE-RUH-1', name: 'Riyadh warehouse' }, { id: 'SITE-JED-1', name: 'Jeddah hub' }] },
+  { id: 'CLI-1002', name: 'Eastern Hospitality Group', sites: [{ id: 'SITE-DMM-1', name: 'Dammam hotel' }] },
+];
+const PEOPLE = [
+  { id: 'EMP-1002', name: 'Jonas', status: 'Active', clientId: 'CLI-1001', siteId: 'SITE-JED-1' },
+  { id: 'EMP-1003', name: 'Amal', status: 'Active', clientId: 'CLI-1002', siteId: 'SITE-DMM-1' },
+  { id: 'EMP-1009', name: 'Left', status: 'Exited', clientId: '', siteId: '' },
+];
+const valueFor = (body) => { const r = checkTransferInput(body, { clients: CLIENTS, today: TODAY }); if (!r.ok) throw new Error(r.error); return r.value; };
+const base = { employeeIds: ['EMP-1002'], clientId: 'CLI-1002', siteId: 'SITE-DMM-1', effectiveDate: '2026-12-20', reason: 'Client request for Dammam cover' };
+
+check('transfer: Riyadh calendar date rolls over at 21:00 UTC and day arithmetic crosses months and leap days', () => {
+  assert.equal(todayRiyadh(new Date('2026-12-24T20:59:00Z')), '2026-12-24');
+  assert.equal(todayRiyadh(new Date('2026-12-24T21:00:00Z')), '2026-12-25');
+  assert.equal(addDays('2026-03-01', -1), '2026-02-28');
+  assert.equal(addDays('2028-02-28', 1), '2028-02-29');
+});
+
+check('transfer: the old period ends the day before the effective date and the new one starts on it', () => {
+  const history = effHist([], PEOPLE);
+  const value = valueFor(base);
+  const plan = planTransfer({ people: PEOPLE, history, decisions: {}, value, today: TODAY });
+  assert.equal(plan[0].status, 'change');
+  assert.equal(plan[0].closesOn, '2026-12-19');
+  assert.equal(plan[0].opensOn, '2026-12-20');
+  const next = applyTransfer({ history, plan, value, at: '2026-12-24T08:00:00Z', by: 'Manager' });
+  assert.equal(assignedOn(next, 'EMP-1002', 'CLI-1001', '2026-12-19'), true, 'old client keeps the day before');
+  assert.equal(assignedOn(next, 'EMP-1002', 'CLI-1002', '2026-12-19'), false);
+  assert.equal(assignedOn(next, 'EMP-1002', 'CLI-1001', '2026-12-20'), false, 'old client loses the effective day');
+  assert.equal(assignedOn(next, 'EMP-1002', 'CLI-1002', '2026-12-20'), true, 'new client has the effective day');
+  const row = next.find(a => a.clientId === 'CLI-1002' && a.employeeId === 'EMP-1002');
+  assert.equal(row.by, 'Manager'); assert.equal(row.reason, 'Client request for Dammam cover');
+});
+
+check('transfer: batch moves only the workers that change; a worker already there is unchanged', () => {
+  const history = effHist([], PEOPLE);
+  const value = valueFor({ ...base, employeeIds: ['EMP-1002', 'EMP-1003'], clientId: 'CLI-1002', siteId: 'SITE-DMM-1' });
+  const plan = planTransfer({ people: PEOPLE, history, decisions: {}, value, today: TODAY });
+  assert.deepEqual(plan.map(r => r.status), ['change', 'unchanged']);
+  assert.equal(plan[1].code, 'already_assigned');
+  const next = applyTransfer({ history, plan, value, at: 'x', by: 'Manager' });
+  assert.equal(next.filter(a => a.employeeId === 'EMP-1003').length, history.filter(a => a.employeeId === 'EMP-1003').length, 'unchanged worker is not rewritten');
+});
+
+check('transfer: a scheduled future transfer changes people only when its date arrives', () => {
+  const history = effHist([], PEOPLE);
+  const value = valueFor({ ...base, effectiveDate: '2027-01-05' });
+  const plan = planTransfer({ people: PEOPLE, history, decisions: {}, value, today: TODAY });
+  assert.equal(plan[0].scheduled, true);
+  const next = applyTransfer({ history, plan, value, at: 'x', by: 'Manager' });
+  assert.equal(syncPeopleToToday(PEOPLE, next, TODAY).changed, false, 'today still belongs to Gulf');
+  const onDay = syncPeopleToToday(PEOPLE, next, '2027-01-05');
+  assert.equal(onDay.people.find(p => p.id === 'EMP-1002').clientId, 'CLI-1002');
+  assert.equal(onDay.people.find(p => p.id === 'EMP-1002').siteId, 'SITE-DMM-1');
+});
+
+check('transfer: a backdated transfer is allowed when no decision exists on or after the date, and refused when one does', () => {
+  const history = effHist([], PEOPLE);
+  const value = valueFor({ ...base, effectiveDate: '2026-12-20' });
+  const clear = planTransfer({ people: PEOPLE, history, decisions: {}, value, today: TODAY });
+  assert.equal(clear[0].status, 'change'); assert.equal(clear[0].backdated, true);
+  const decided = { 'EMP-1002|2026-12-22': { employeeId: 'EMP-1002', date: '2026-12-22', clientId: 'CLI-1001', status: 'approved' } };
+  const blocked = planTransfer({ people: PEOPLE, history, decisions: decided, value, today: TODAY });
+  assert.equal(blocked[0].status, 'blocked');
+  assert.equal(blocked[0].code, 'decisions_exist');
+  assert.deepEqual(blocked[0].conflicts.map(c => c.date), ['2026-12-22']);
+  const earlier = { 'EMP-1002|2026-12-18': { employeeId: 'EMP-1002', date: '2026-12-18', clientId: 'CLI-1001', status: 'approved' } };
+  assert.equal(planTransfer({ people: PEOPLE, history, decisions: earlier, value, today: TODAY })[0].status, 'change', 'decisions before the date are not touched');
+});
+
+check('transfer: exited and unknown workers are blocked; validation refuses bad input with a code', () => {
+  const history = effHist([], PEOPLE);
+  const value = valueFor({ ...base, employeeIds: ['EMP-1009', 'EMP-9999'] });
+  const plan = planTransfer({ people: PEOPLE, history, decisions: {}, value, today: TODAY });
+  assert.deepEqual(plan.map(r => r.code), ['worker_exited', 'unknown_worker']);
+  const codes = b => checkTransferInput(b, { clients: CLIENTS, today: TODAY }).code;
+  assert.equal(codes({ ...base, employeeIds: [] }), 'no_workers');
+  assert.equal(codes({ ...base, clientId: 'CLI-9999' }), 'unknown_client');
+  assert.equal(codes({ ...base, siteId: 'SITE-JED-1' }), 'unknown_site', 'a site must belong to the chosen client');
+  assert.equal(codes({ ...base, effectiveDate: '2026-02-30' }), 'bad_date');
+  assert.equal(codes({ ...base, effectiveDate: addDays(TODAY, -40) }), 'date_too_early');
+  assert.equal(codes({ ...base, effectiveDate: addDays(TODAY, 400) }), 'date_too_late');
+  assert.equal(codes({ ...base, reason: 'no' }), 'reason_short');
+  assert.equal(codes({ ...base, rate: -5 }), 'bad_rate');
+  assert.equal(codes({ ...base, shiftStart: '08:00' }), 'bad_shift', 'both shift times or none');
+  assert.equal(checkTransferInput({ ...base, effectiveDate: undefined }, { clients: CLIENTS, today: TODAY }).value.effective, TODAY, 'defaults to today');
+});
+
+check('transfer: the timeline is inclusive, labels past, current and upcoming periods, and is empty for unknown workers', () => {
+  const history = effHist([], PEOPLE);
+  const value = valueFor({ ...base, effectiveDate: '2027-01-05', rate: 120, shiftStart: '07:00', shiftEnd: '15:00' });
+  const plan = planTransfer({ people: PEOPLE, history, decisions: {}, value, today: TODAY });
+  const next = applyTransfer({ history, plan, value, at: 'x', by: 'Manager' });
+  const tl = timelineFor(next, 'EMP-1002', TODAY, CLIENTS);
+  assert.deepEqual(tl.map(t => t.status), ['current', 'upcoming']);
+  assert.equal(tl[0].from, null, 'implicit start is shown as no date');
+  assert.equal(tl[0].to, '2027-01-04', 'the last day of Gulf is the day before the effective date');
+  assert.equal(tl[1].from, '2027-01-05');
+  assert.equal(tl[1].rate, 120); assert.equal(tl[1].siteName, 'Dammam hotel');
+  assert.deepEqual(timelineFor(next, 'EMP-1002', '2027-02-01', CLIENTS).map(t => t.status), ['past', 'current']);
+});
+
+check('transfer: a worker already at the target with no scheduled changes is unchanged, and rows that end the day before do not count', () => {
+  const history = effHist([], PEOPLE);
+  const value = valueFor({ ...base, employeeIds: ['EMP-1003'], clientId: 'CLI-1002', siteId: 'SITE-DMM-1', effectiveDate: TODAY });
+  assert.equal(planTransfer({ people: PEOPLE, history, decisions: {}, value, today: TODAY })[0].status, 'unchanged');
+  assert.equal(rowActiveOn(history, 'EMP-1002', '2026-12-23').clientId, 'CLI-1001');
+});
+
+check('transfer: historical timesheets stay with the client that was responsible on each day', () => {
+  const history = effHist([], PEOPLE);
+  const value = valueFor(base);
+  const plan = planTransfer({ people: PEOPLE, history, decisions: {}, value, today: TODAY });
+  const next = applyTransfer({ history, plan, value, at: 'x', by: 'Manager' });
+  const records = [
+    { employeeId: 'EMP-1002', date: '2026-12-19', type: 'in', at: '2026-12-19T05:00:00Z', status: 'On time' },
+    { employeeId: 'EMP-1002', date: '2026-12-19', type: 'out', at: '2026-12-19T14:00:00Z', status: 'On time' },
+    { employeeId: 'EMP-1002', date: '2026-12-21', type: 'in', at: '2026-12-21T05:00:00Z', status: 'On time' },
+    { employeeId: 'EMP-1002', date: '2026-12-21', type: 'out', at: '2026-12-21T14:00:00Z', status: 'On time' },
+  ];
+  const recordsFor = id => records.filter(r => r.employeeId === id);
+  const worker = { id: 'EMP-1002', name: 'Jonas', siteName: 'x' };
+  const gulf = tsRows({ workers: [worker], month: '2026-12', recordsFor, decisions: {}, clientId: 'CLI-1001', history: next });
+  const eastern = tsRows({ workers: [worker], month: '2026-12', recordsFor, decisions: {}, clientId: 'CLI-1002', history: next });
+  assert.deepEqual(gulf.map(r => r.date), ['2026-12-19'], 'Gulf keeps its day, and does not see the day after the move');
+  assert.deepEqual(eastern.map(r => r.date), ['2026-12-21'], 'Eastern sees only days from the move onward');
+});
+
 // User accounts are saved through a temporary file, so users.json is never left half-written.
 import { createUserStore as createAtomicStore } from '../server/auth.mjs';
 check('users.json: saved through a temporary file that is renamed into place, with no leftover .tmp', () => {

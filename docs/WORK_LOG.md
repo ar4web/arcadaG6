@@ -538,3 +538,17 @@ Audit of the attendance work, then fixes. Each bug has a test that failed before
 - `server/auth.mjs`: `users.json` is saved through a temporary file and renamed into place, like the state, attendance and client files.
 - Tests: unit 109/109 (WPS default and value date check; atomic account save check); API 93/93; accounts 13/13; RBAC 60/60; language 16/16; employee and payroll pass; smoke 50/50; risks 27/27; lint and build pass; typecheck passes.
 - Open: the bank has not confirmed the column layout; the UI keeps the draft label.
+
+## 2026-12-24: worker reassignment and transfer UI
+
+- `server/assignments.mjs`: pure rules for the transfer. Validation (Riyadh dates, backdate 31 days, schedule 365 days), plan (old period closes the day before the effective date, new period starts on it), apply, sync of `people.clientId` and `siteId` to today, and the timeline.
+- `server/index.mjs`: `/api/client-assignments` (directory, timeline, preview, transfer). Admin and Manager only. The state response omits the assignment history for other roles. Transfer requests from Vendor take a `siteId` that must belong to the company.
+- `src/components/TransferWorker.tsx`: single and batch transfer form, preview, 409 handling, and the apply step. After a save the page reloads so this browser reads the server copy.
+- `src/components/WorkerTimeline.tsx`: chronological history on the profile (past, current, upcoming).
+- `src/components/ClientRequests.tsx`: staff inbox for client requests and disputed timesheets. A transfer request opens the form pre-filled and resolves the request when applied.
+- `src/pages/People.tsx`: batch selection, reassign action per row, profile timeline. `src/pages/VendorPortal.tsx`: transfer request type with a site selector.
+- Tests: unit 118/118 (split at the effective date, Riyadh dates, batch, scheduled and backdated transfers, decision conflicts, validation, timeline, historical timesheet isolation); RBAC 80/80 (403 for Employee, Viewer, Finance and Vendor; Vendor site rules; state redaction).
+- Found while testing: `Date.parse` accepted impossible dates. Fixed with a round-trip check.
+- Visual audit: new states added to `scripts/visual-audit.mjs`; EN and AR clean at 390, 1024 and 1440 px.
+- Open: none for this feature. Live ZATCA and National Address remain gated on credentials.
+
