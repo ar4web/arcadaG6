@@ -29,3 +29,14 @@ Status: the connection layer is built. No live connection is made, because crede
 ## Not built yet
 - The server proxy that holds the credentials and makes the calls. It needs the credentials and the provider specs to be written correctly.
 - The live payload builders for each connector. They depend on the official formats.
+
+## Placeholder hooks (not live)
+
+| Hook | Current behaviour | To make it live |
+|---|---|---|
+| **National Address** (`server/addressLookup.mjs`, `GET /api/address/search`, staff only) | `NATIONAL_ADDRESS_API_KEY` unset: manual entry. Set to `mock`: clearly labelled sample results, not real addresses. Any other value: manual entry with a notice that live lookup is not connected | Build the live adapter behind the same interface. No screen changes are needed |
+| **Map tiles** (`MAP_TILE_URL`) | Off by default. The map uses the built-in Saudi outline, which needs no external service. `publicConfig.mapTiles` stays `false` until the tile renderer exists | Build the renderer, approve a tile provider, set `MAP_TILE_URL` (https) and `MAP_TILE_ATTRIBUTION` |
+| **ZATCA e-invoicing** (`ARCADA_ZATCA_MODE`, `/api/zatca/*`, Admin only) | `off` (default): `503`, "E-invoicing is off". `sandbox` or `production` with no live steps built: `501`, "Live e-invoicing steps are not built yet". `GET /api/zatca/status` reports the mode | Credentials and the Fatoora API documentation, then the live steps |
+
+Integrations are built only when their credentials are supplied. Nothing calls an external service today.
+

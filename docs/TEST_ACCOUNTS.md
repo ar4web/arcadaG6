@@ -57,3 +57,9 @@ Run `npm run test:rbac` for the role checks (50 checks).
 - `npm run test:accounts`: end-to-end (sign-in per role, reset survival, production refusal, flag off).
 - `scripts/unit.mjs`: creation, production refusal, missing password, repair of changed accounts.
 - `npm run test:rbac`: Vendor scope, staff-only routes, timesheet decisions, requests, and account creation.
+
+## Password and reset behaviour
+
+Permanent sign-in accounts are created on every start when `ARCADA_TEST_ACCOUNTS=1`, so a workspace reset does not remove them.
+
+The password is the value of `ARCADA_TEST_PASSWORD` in that environment's `.env`. It is never written into the repository. A changed password is kept on later starts. The role and link are reset to the values in the table on every start.

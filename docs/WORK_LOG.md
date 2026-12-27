@@ -583,3 +583,26 @@ Owner confirmations recorded in `docs/OPERATIONS.md` (section "Owner confirmatio
 Correction to the earlier draft: the runaway section said Admin could correct a filing manually. No such path exists, so that sentence was removed.
 
 Shipped in PR #8 (operations modules).
+
+---
+
+## Roadmap and open items
+
+These are known gaps, grouped by what blocks them.
+
+**Waiting for a decision or information from you**
+
+- **WPS bank file: column layout.** The value date uses `YYYY-MM-DD`, the confirmed format (`valueDateFormat` in `src/lib/wpsConfig.ts`). The column order still needs your bank's confirmation, and the UI labels the file as a draft until then. If the bank requires `YYYYMMDD`, it is a one-line change.
+- **Working-hour rules (Articles 99 and 100).** Recorded in `docs/SAUDI_RULES.md` as needing Ministry decisions. Not implemented.
+
+**Waiting for credentials or approval**
+
+- **ZATCA e-invoicing.** The mode gate and status are in place. Live steps need Fatoora credentials and the API documentation.
+- **National Address lookup.** The adapter interface is in place with manual and mock modes. The live adapter needs `NATIONAL_ADDRESS_API_KEY` and its provider's documentation. No screen changes are needed.
+- **Map tiles.** The tile renderer is not built. It waits for an approved tile provider. `MAP_TILE_URL` is accepted and allowed in the content policy, but nothing renders tiles yet.
+- **Other integrations** (phase 2 and later) will be built once you supply their credentials.
+
+**Accepted for now**
+
+- On phones, wide tables in the client portal scroll sideways inside their card. This matches the staff tables.
+- Existing data directories created before the client portal do not receive the demo client records automatically. Reset the workspace to load them.
