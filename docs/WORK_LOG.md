@@ -1,0 +1,503 @@
+# Work log
+
+Chronological record of changes to this repository. Each entry: date (UTC), what was done, the commit, and how it was verified.
+
+## 2026-12-25 — Full audit and fix pass
+
+**Baseline before this pass** — commit `6d3a46f`, branch `arena/3f5a772e-arcadag6`.
+- `npm run build`: passes.
+- `npm run lint`: passes.
+- `scripts/smoke.mjs`: 50/50 checks pass.
+- `scripts/risks.mjs`: 27/27 checks pass.
+- No unit-test runner exists; calculation logic is covered only through the browser checks.
+- Findings are recorded in `docs/AUDIT.md`.
+
+**Changes, in order**
+1. Dependencies: `npm audit fix` (0 vulnerabilities); removed unused `framer-motion` and `react-router-dom` (S-01, S-02).
+2. Removed unused Vite template assets (S-04).
+3. Calculation engine (`src/lib/ksa.ts`) corrected to published rules: overtime under Article 107, GOSI tracks and SAR 45,000 cap, EOSB Article 85 bands, Base64 TLV (C-01 to C-05).
+4. Compliance UI, Reports GOSI, and smoke expectations updated to the corrected engine (C-06, C-07). Smoke: rest-day overtime SAR 450 (was 600); Ramadan SAR 600 (was 800); Saudi GOSI SAR 2,580 (was 2,400); expat SAR 240 and EOSB SAR 42,000 unchanged.
+5. Storage: `recordMigration()` for leave, candidates, documents, transfers and audit (S-03).
+6. Dashboard periods and footer date now follow today; Charts caps the current month at today (D-04).
+7. Record IDs via `newId()` (D-03).
+8. Unit checks added: `scripts/unit.mjs`, `npm run test:unit` (T-01).
+9. DEPLOYMENT_NOTES.md updated to the corrected rules and the new check commands.
+
+**Verification (final)**
+- `npm run build`: passes (includes `tsc -b`).
+- `npm run lint`: passes.
+- `npm run test:unit`: 26 of 26.
+- `node scripts/smoke.mjs`: 50 of 50.
+- `node scripts/risks.mjs`: 27 of 27.
+- Browser suites needed `LD_LIBRARY_PATH` pointing at Chromium's system libraries in this sandbox (T-02). The smoke run regenerated the screenshots in `artifacts/`.
+
+**Still open:** D-01 (allowances on the employee record), D-02 (sample-year leave calendar and chart), C-08 (overtime and EOSB base, follows D-01), L-01 (legal review of templates).
+
+## Follow-up pass — remaining bugs fixed and build verified
+
+**Changes, in order**
+1. Allowances (D-01, C-08): `allowances` on `Employee`, default 0 for older rows; employee form input; `totalWage()` in `src/lib/data.ts`. Reports payroll, GOSI, leave liability, Nitaqat, WPS and Lifecycle EOSB now use basic plus allowances. The exit CSV keeps the basic-salary column.
+2. Calendar (D-02): the team calendar is built from today's month (first weekday, length, today marker, title).
+3. Headcount chart (D-02): 12 months; year-to-date, current quarter to date, or current month; future months not plotted. Labels use the current year.
+4. Unit runner (T-03): `data.ts` now imports `./ksa.ts`, so `scripts/unit.mjs` can load the employee migration.
+5. Unit checks (T-01): three new checks (totalWage, employee migration of allowances, record migration). 29 of 29.
+6. Docs: `docs/AUDIT.md` statuses and `DEPLOYMENT_NOTES.md` updated to match.
+
+**Verification**
+- `npm run build`: passes.
+- `npm run lint`: passes.
+- `npm run test:unit`: 29 of 29.
+- `node scripts/smoke.mjs`: 50 of 50 (needs `LD_LIBRARY_PATH=/tmp/al2023/lib` in this sandbox; see T-02).
+- `node scripts/risks.mjs`: 27 of 27.
+
+**Still open:** L-01 (legal review of the templates and statute figures; a product and legal decision, not a code defect). Sample seed data stays dated 2026 by design.
+
+## Visual, colour and theme audit
+
+**Method:** production build served locally; 15 pages captured at 1440 px and 390 px (`artifacts/visual-audit/`); browser measurements of font size, text contrast, and horizontal overflow on every visible text node. Findings V-01 to V-07 in `docs/AUDIT.md`.
+
+**Changes, in order**
+1. Font sizes: every `font-size` below 11px raised to 11px in `src/index.css` (338 declarations); `small` set to 11px (V-01).
+2. Text colours: each `color:#hex` declaration darkened to at least 4.6:1 on white and the page background, then to 5.0:1 (222 declarations); `--muted` token darkened; primary button fill darkened to `#a7633a`; avatar text fitted per fill (V-02, V-06).
+3. Sidebar promo illustration reduced and moved; title reserves space (V-03).
+4. Analytics section-icon selector limited to `:first-child`, so the badge is no longer squeezed; header wraps safely (V-04).
+5. Range inputs use the brand accent (V-05).
+6. Temporary audit scripts removed after use; the method is recorded above.
+
+**Verification**
+- Contrast pass: 0 text nodes below 4.5:1 on all 15 pages (was 113).
+- Horizontal overflow: 0 on all pages at 1440 px and 390 px (was 21–40 px on Analytics).
+- `npm run build`, `npm run lint`: pass.
+- `npm run test:unit`: 29 of 29.
+- `node scripts/smoke.mjs`: 50 of 50. `node scripts/risks.mjs`: 27 of 27.
+
+**Known, accepted:** console errors from blocked external requests (V-07).
+
+## Theme, Saudi rules, landing page (this pass)
+
+**Research (sources in `docs/SAUDI_RULES.md`):** probation (Art. 53–54, 180-day cap), annual leave (Art. 109–111), sick leave (Art. 117), working hours (Art. 98–104), overtime (Art. 107), WPS and Mudad, IBAN format. Conflicts recorded.
+
+**Changes, in order**
+1. Theme: hue remap of all colours (CSS, TSX, TS). First attempt made reds green; rebuilt from the pre-theme snapshot with reds kept red.
+2. Contrast pass re-run (5.0:1 target for text). Primary button and accent set to `#1d7a56`. Status badges: amber `orange`, red `red` for expired.
+3. `src/lib/labour.ts`: annual leave, unused-leave payout, sick leave, probation, working hours, IBAN.
+4. `src/pages/LabourRules.tsx` and a new Compliance tab "Leave & hours".
+5. Landing page `src/pages/Landing.tsx` at `#home`, routed by `src/Root.tsx`. Product screenshot in `public/product-dashboard.png`.
+6. Lint fix: `Root.tsx` split from `main.tsx`.
+7. `docs/SAUDI_RULES.md`, `docs/AUDIT.md` and this log updated.
+
+**Verification**
+- `npm run build`: passes. `npm run lint`: passes.
+- `npm run test:unit`: 36 of 36 (was 29; seven new labour-rule checks).
+- `node scripts/smoke.mjs`: 50 of 50. `node scripts/risks.mjs`: 27 of 27.
+- Contrast and overflow pass on 16 views (15 pages + landing) at 1440 px and 390 px: 0 text issues, no horizontal overflow.
+- Visual checks: dashboard and Lifecycle reviewed after the theme change; landing page reviewed (logo and button fixes applied afterwards and re-checked by the automated pass).
+
+## Document templates: field format and direct fill
+
+1. Placeholders now read `Label [ Label ]` in both languages (31 field definitions), for example `Date [ Date ]` and `Company Name [ Company Name ]`.
+2. Removed the "English / العربية" header row from the table and from the HTML export; removed the matching search hint wording.
+3. Replaced the separate "Fill in the fields" form with inline inputs inside the document. `buildSegmentRows()` and `toSegments()` in `src/lib/templates.ts` keep field keys so the table can render inputs. Shared values: one entry updates every place the field appears.
+4. Unit expectations updated for the new placeholder text (36 of 36).
+
+**Verification**
+- Build and lint pass. Unit 36/36. Smoke 50/50. Risks 27/27.
+- Browser check: 20 inline fields rendered; placeholders show when empty; typing in one "Date" updates the other "Date" in the same document; no form section; no table header row.
+- The only page error during the check was the platform telemetry beacon ("Failed to fetch"), which the smoke suite already ignores.
+
+
+## Templates layout: fill card removed
+
+- Removed the "Fill in the document" card. Its Clear fields and Download HTML buttons, and the "N of M filled" count, now sit in the document card header.
+- Removed the unused `.tpl-fields` CSS and the stray indentation in the table markup.
+- Checked at 1440, 1024 and 390 px: no horizontal overflow, the header sits on one row, and the action buttons stay inside the card.
+- Build OK, lint OK.
+
+## Templates: heading alignment (proper fix)
+
+- Cause: `.card-heading` adds 21px side padding inside `.compliance-card`, which already pads 20px. Card titles sat about 21px in from the table and the search box.
+- Fix: `.compliance-card .card-heading{padding:0;margin-bottom:0}` in `src/index.css`. Titles, search, and table now share one left edge.
+- Measured at 1440, 1024 and 390 px: headings and table start at the same offset, no horizontal overflow, action buttons inside the card.
+- Build OK, unit 36/36.
+
+## Visual audit: dashboard, Analytics, contrast, smoke
+
+- Promo: body text in the sidebar promo now clears the leaf art (`.sidebar-promo p{padding-right:64px}`).
+- Analytics: no horizontal overflow at any width; the earlier 21px overflow no longer reproduces.
+- Contrast and font sizes: re-checked 16 pages at 1440 and 390 px (5,180 text elements). 0 below the required ratio; minimum font 11px.
+- Overflow: 16 pages at 1440, 1024 and 390 px. None.
+- `--muted`: one declaration (`#61656c`); the value in use is unchanged.
+- Temporary check scripts removed from the repo; the check was written in /tmp and not committed.
+- Verified: build OK, lint OK, unit 36/36, smoke 50/50, risks 27/27.
+- Open: console errors (V-07) need a decision on the `index.html` recording and telemetry scripts.
+
+
+## Labour rules tab (Compliance > Leave & hours)
+
+- `src/pages/LabourRules.tsx` is wired into Compliance as the "Leave & hours" tab (already in `src/pages/Compliance.tsx`).
+- Covers annual leave and unused-leave payout (Arts. 109, 111), sick leave (Art. 117), probation with the 180-day cap (Art. 53), working hours (Arts. 98, 101, 104, 107, including Ramadan), and the Saudi IBAN check for WPS.
+- Browser check at 1440 and 390 px: tab selects, all sections render, no horizontal overflow. The only page error is the telemetry "Failed to fetch".
+- Unit tests for the module: 7 checks within the 36/36 suite.
+
+## Saudi SaaS: first build (landing page and report)
+
+- Added `landing.html` and `src/landing/` (Landing.tsx, landing.css, main.tsx) as a second Vite entry, configured in `vite.config.ts`. The app entry is unchanged.
+- Added `docs/SAUDI_SAAS_REPORT.md`: compliance coverage table, research notes with sources, known gaps and next steps.
+- Checks: build OK (two entries), lint OK, unit 36/36. Landing page at 1440 and 390 px: no overflow, no text below 11px, no contrast issues, no page errors. App still loads with 16 nav links.
+- Not done yet: pricing and sign-up, real contact address, the Saudi feature build beyond the existing modules, and an end-to-end report export.
+
+## Landing page: no pricing, no contact
+
+- Owner instruction: no pricing and no contact number.
+- `src/pages/Landing.tsx` (`#home`, the SaaS landing page): removed the Pricing section, its nav link and the plans data. No demo request or contact details.
+- Removed the duplicate standalone `landing.html` and `src/landing/`, and restored `vite.config.ts` to a single entry, so there is one landing page.
+- `docs/SAUDI_SAAS_REPORT.md` updated to match.
+- Checks: `#home` at 1440 and 390 px has no overflow, no pricing or contact text, and no errors other than the telemetry fetch. Lint OK, unit 36/36, smoke 50/50, risks 27/27.
+
+## Phase 1: storage migration (M-01)
+
+- Added `src/lib/migrations.ts` with `financeMigration`, `usersMigration` and the users seed. Finance and Settings now pass them to `useStoredState`.
+- Finance: a section that is present keeps its rows; a section that is missing falls back to the seed rows; a non-object value is not repaired.
+- Unit checks 36 to 38 (two new migration checks). Build OK, lint OK, smoke 50/50.
+- Phase 1 remaining (phases 2 and later): integrations (need credentials), report exports beyond the CSV downloads, counsel review, and the owner decisions on colour and the telemetry scripts.
+
+## Phase 2: reports, bank data, integration layer (P2-01 to P2-04)
+
+- Compliance pack: `src/lib/compliancePack.ts` (pure builder and printable HTML). Reports button downloads it. Browser check: 8 sections, no NaN or undefined.
+- Employee IBAN: optional `bankIban` on the record, validated on save. Reports WPS readiness now uses it.
+- Integration layer: `src/lib/integrations.ts` (five connectors, dry-run GOSI and WPS previews, `submitted: false`). Guide in `docs/INTEGRATIONS.md`.
+- Layout regression fixed: Reports header wraps on narrow screens (smoke caught it).
+- Verified: lint OK, unit 41/41, smoke 50/50, risks 27/27.
+- Not browser-tested: the IBAN field in the employee form (validation covered by unit checks on the same validator). Check it once in the browser.
+- Not built: the server proxy and live connector calls (need your credentials and API specs).
+
+## Phase 3a: backend and sign-in (B-01 to B-06)
+
+- `server/index.mjs` (HTTP server, API, static files) and `server/auth.mjs` (scrypt passwords, sessions, user store, rate limit). Node built-ins only.
+- Client: `src/lib/session.ts` (session check, sign-in, workspace load, queued saves), `src/pages/SignIn.tsx`, `src/Root.tsx` (sign-in gate; landing stays public). `store.ts` sends each save to the server when signed in.
+- curl checks: sign-in ok and wrong password refused; form posts refused (415); state needs sign-in (401); Viewer write refused (403); non-Admin user list refused (403); duplicate user (409); rate limit after 10 attempts (429); path traversal serves the app shell, not files; no plain-text passwords in users.json.
+- Browser end-to-end on the server: sign-in, wrong-password message, a Settings change saved to the server, survived reload, sign-out cleared the browser copy, landing public at #home. No page errors except the telemetry fetch.
+- Regression: lint OK, build OK, unit 42/42, smoke 50/50 (static, local mode), risks 27/27.
+- Added `data/` to `.gitignore`. Added `npm start`.
+- Next phases (not started): payroll run with payslips and bank file (phase 3b), Arabic interface with right-to-left layout (phase 3c).
+
+## Phase 3c: Arabic interface, first slice (A-01 to A-03)
+
+- `src/lib/i18n.ts`: `t()` returns the Arabic entry for an English source string, or English when none exists. `applyDocumentLanguage()` sets `lang` and `dir` on the page.
+- Language stored as `arcada-language-v1` through the normal store (superseded: now per user, see the latest round in AUDIT.md).
+- `src/App.tsx`: navigation labels, group labels, page titles, top bar, search, drawer and help labels go through `t()`. Language switch added to the top bar.
+- `src/index.css`: right-to-left rules (sidebar, page margin, promo art, sign-out button, drawer on phones, LTR inputs for email, password, IBAN and numbers).
+- Checks: lint OK, unit 42/42, smoke 50/50 (English), risks 27/27. Arabic checked in the browser at 390, 767, 1024 and 1440 px: direction, navigation labels, no overflow.
+- Not done: page bodies, forms, sign-in, and landing (about 800 strings). Continue page by page; each page's strings go into the dictionary.
+
+## Phase 3c: Dashboard translation (A-02, in progress)
+
+- Added about 80 Dashboard strings to `src/lib/i18n.ts`: titles, tab labels, card titles, department names, filter and aria labels, and the period and insight descriptions.
+- `src/pages/Dashboard.tsx`: visible strings go through `tr()` (aliased, because the page already uses `t` as a loop variable). Tab names are compared in code, so they are translated only at display.
+- Dashboard in Arabic: heading, tabs, card titles and department names are Arabic. 74 English text runs remain: longer descriptions, tooltip text, and sample names and dates (sample data is left as is).
+- Checks: build OK, lint OK, unit 42/42, smoke 50/50 (English).
+- Not started: Employees, Leave, and the remaining 12 pages, sign-in, and the landing page.
+
+## Phase 3c: Employees, Leave, Recruitment, Performance; all-page check
+
+- `src/pages/People.tsx`: about 80 new dictionary entries; 90 visible strings wrapped with `tr()` (labels, descriptions, tooltips, search and filter labels, buttons).
+- Settings and Help in the bottom sidebar are now translated.
+- Checks: build OK, lint OK, smoke 50/50, unit 42/42 (English).
+- All-page check in Arabic (1440 px, latin text runs left, horizontal overflow, page errors):
+
+| Page | Latin runs left | Overflow | Notes |
+|---|---|---|---|
+| Dashboard | 74 | 0 | descriptions, tooltips, sample data |
+| Employees | 69 | 0 | some buttons and descriptions in App.tsx and People.tsx |
+| Leave & attendance | 51 | 0 | page title and some text still English |
+| Recruitment | 66 | 0 | sample data and descriptions |
+| Analytics | 108 | 0 | long descriptions and chart labels |
+| Performance | 15 | 0 | nearly complete |
+| Lifecycle | 333 | 0 | largest page: onboarding, transfers, offboarding |
+| Reports & insights | 172 | 0 | |
+| Document templates | 62 | 0 | template content stays English by design (bilingual documents) |
+| AI connections | 94 | 0 | |
+| Compliance | 45 | 0 | calculator labels and statute text |
+| Payroll | 24 | 0 | |
+| Expenses | 27 | 0 | |
+| Invoicing | 27 | 0 | |
+| Settings | 27 | 0 | |
+| Help & resources | 14 | 0 | |
+
+- No page overflows in Arabic. No new page errors.
+- Not started: sign-in and the landing page. Remaining work is the long tail on the pages above.
+
+
+## Phase 3c — Arabic long tail: Lifecycle, Reports, Analytics, AI connections
+
+- **Lifecycle** (`src/pages/Lifecycle.tsx`): tabs, document register, onboarding and offboarding checklists, transfers, EOSB card, add-document and transfer dialogs, status and toast messages translated. About 110 dictionary entries added.
+- **Reports** (`src/pages/Reports.tsx`): headings, mini-stats, Nitaqat panel, document control, payroll and WPS readiness, leave liability, exits, and the two long methodology and note paragraphs. CSV headers stay English (data). About 45 entries added.
+- **Analytics** (`src/components/AdvancedAnalytics.tsx`): funnel, cohort retention, and scenario planner translated; `tr` import added.
+- **AI connections** (`src/pages/AI.tsx`): setup dialog, provider table, capability list, data-sharing controls, status labels and notices translated. Provider and model names stay English (identifiers). `tr` import added.
+- **Phone top bar** (`src/index.css`): on widths up to 560 px the page title truncates with an ellipsis. The AI page title in Arabic had pushed the search and profile controls off screen (overflow 411 px at 390 px).
+- Checks: `tsc -b` OK, `eslint src` OK, build OK, unit 42/42, smoke 50/50, risks 27/27 (run with `LD_LIBRARY_PATH=/tmp/al2023/lib`).
+- Browser check (Arabic, then English) on Dashboard, Lifecycle, Reports and AI at 390, 1024 and 1440 px: no horizontal overflow, no page errors, direction correct (`rtl` / `ltr`).
+- Latin text runs left after this round (mostly sample data: names, dates, department and document names, Qiwa/GOSI product names): Lifecycle 180, Reports 81, AI connections 29, Dashboard 97 (not in this round).
+- Known visual issue, open: the sidebar promo card ("Good people. Great possibilities.") shows its English punctuation on the wrong side in Arabic. Fix in the next round by isolating the English promo text with `dir="ltr"` or a translated copy.
+- Screenshots: `artifacts/visual-audit/arabic-lifecycle-desktop.png`, `arabic-reports-desktop.png`, `arabic-ai-desktop.png` (1440 px).
+
+## Sidebar promo card removed
+
+- Removed the "Good people. Great possibilities." promo card and its "Explore your workspace" button from the sidebar (`src/App.tsx`). The Arabic punctuation issue (A-07) no longer applies.
+- Checks: type check, lint, build, smoke 50/50, risks 27/27, unit 42/42.
+
+## Audit and fixes (sync, sign-in, dead CSS)
+
+Scope: repository audit. Checks run: lint (whole repo), type check, dependency audit (0 vulnerabilities, production), unit 42/42, smoke 50/50, risks 27/27, browser test of save recovery and session expiry.
+
+Findings and fixes:
+- **B-07 Saves lost silently.** A failed save (network error, or the 8-hour session ended) was only logged to the console, so changes could disappear without warning. Fixed in `src/lib/session.ts`: failed saves stay queued and retry every 3 s; on an expired session the app returns to sign-in, and changes still queued are sent after the next sign-in, before the server copy is reloaded. Sign-out discards the queue. Verified in a browser: a blocked save reached the server once the block lifted; an expired session showed the sign-in screen.
+- **B-08 Account probing by timing.** Sign-in for an unknown email skipped the password hash, so it returned faster than for a real account. Fixed in `server/index.mjs`: an unknown email is checked against a placeholder hash, so both paths do the same work (about 45–60 ms each on the test server).
+- **P-01 Dead CSS.** Styles for the removed sidebar promo card were removed from `src/index.css`; only comments changed otherwise.
+
+Still open (unchanged): B-06 (no password reset or two-factor; one workspace per server; last write wins), A-03 (server error messages are English), V-07 (console errors from blocked external requests).
+
+## Open items closed: 2-step sign-in, password management, save conflicts, Arabic server messages, privacy cleanup
+
+Scope: the three items left open in the register (B-06, A-03, V-07), plus the findings from reviewing them.
+
+**Server (`server/auth.mjs`, `server/index.mjs`)**
+- Two-step sign-in with an authenticator app (RFC 6238, 6 digits, 30 s). Verified against the RFC test vectors (287082 and 081804). A code is accepted once, with one step of clock drift either side.
+- Users change their own password (all their sessions end). Admins set a new password for an account (no email is available, so there is no emailed reset link) and can turn off two-step sign-in for an account.
+- Save conflicts: each key has a revision. A save based on an older revision returns 409 with the latest value. Forced saves are allowed after the user chooses.
+- The unknown-email path now runs the same hash check as the known one (B-08 follow-up).
+
+**Browser (`src/lib/session.ts`, `src/Root.tsx`, `src/pages/SignIn.tsx`, `src/components/AccountSecurity.tsx`, `src/pages/Settings.tsx`)**
+- Sign-in asks for the code when the server requires it.
+- A conflict shows a banner: "Keep my changes" overwrites the server copy; "Use the latest version" reloads the server copy. Nothing is overwritten until the user chooses.
+- Settings "Accounts" tab (server mode): own password, two-step set-up and turn-off, and for admins the account list with reset and add.
+- The sign-in screen follows the saved language. Server messages are translated (about 76 new Arabic entries).
+
+**Privacy and performance (`index.html`, `src/index.css`, `server/index.mjs`)**
+- Removed the session recorder (rrweb from a CDN, recording everything on screen) and the page-view tracker (sending to an outside service). Both came with the original upload. The element picker is kept: it is the preview's editing tool and makes no network calls.
+- Fonts are self-hosted (`@fontsource-variable/inter`, `manrope`, `noto-sans-arabic`). The content security policy no longer lists Google.
+
+**Tests**
+- New `scripts/api.mjs` (`npm run test:api`): starts the real server on a temporary folder and runs 30 checks (sign-in, codes, replay refusal, password change and reset, session end, conflicts, admin actions).
+- Browser check (temporary script, removed): code step on sign-in, conflict banner and "Keep my changes", Accounts tab. All passed; no page errors.
+- Full set: type check, lint, build, unit 42/42, API 30/30, smoke 50/50, risks 27/27.
+
+**Still open:** one workspace per server (B-06, architecture). Script-level inline code remains for the element picker (see BACKEND.md).
+
+## Payroll run, Arabic pass 3b–3c, deployment notes
+
+**Payroll (`src/lib/payroll.ts`, `src/pages/Payroll.tsx`)**
+- Monthly run per pay month. Inputs per employee: weekday and rest-day overtime hours, unpaid days, bonus, loan repayment, other deductions. Ramadan mode is per run.
+- Overtime uses Article 107 (`overtimePay`): rest-day 6 h at SAR 12,000 = SAR 450; Ramadan 6 h = SAR 600.
+- GOSI employee share by start-date track; expat 0% employee, 2% employer.
+- Unpaid days deduct one thirtieth of (basic + allowances) per day.
+- Approval refuses while any line is blocking (missing IBAN, invalid Saudi IBAN, negative net). Approval freezes a snapshot; Mark as paid after the bank upload.
+- Bank file: CSV, file name ends `-DRAFT.csv`. Column layout is an internal draft pending the bank's and Mudad's WPS specification.
+- Payslips: one HTML page per employee, English labels with Arabic column.
+- Checks: 9 new unit checks (51/51 total). Browser run (temporary script, removed): blocked before IBANs, approval refused, approved run locked, bank file and payslips download, marked paid, no page errors.
+- Expenses and Invoicing moved to SAR; the old payroll rows in the finance store are no longer used.
+
+**Arabic (A-02)**: wrapped and translated Finance (Expenses, Invoicing), Settings (including Help FAQs, which were rewritten to match the current server), Compliance, Labour rules, Landing and Templates text. Settings timezone and retention options keep their English values for storage. Arabic layout checked at 390, 1024 and 1440 px: `dir=rtl` and no horizontal overflow on all ten pages. Payroll stat values were kept on one line.
+
+**Deployment notes**: placeholder format corrected to `Label [ Label ]` (`ID/Iqama [ ID/Iqama ]`, `Amount [ Amount ]`), pricing wording removed, backend boundary updated.
+
+**Tests run**: tsc, eslint, build, unit 51/51, API 30/30, smoke 50/50, risks 27/27, payroll browser flow (temporary).
+
+**Open**: bank file format (not confirmed with bank/Mudad). GOSI contributory wage is basic + allowances in this build; confirm against the contract definition. Sidebar workspace labels still English.
+
+
+## Self-service and payroll access (priority 4)
+
+**Employee self-service**: new `Employee` role tied to one people record (`employeeId` on the account). Employees sign in to *My space* (`src/pages/MySpace.tsx`) and see only their own profile (bank account masked to the last 4 digits, no salary fields), leave balance, leave requests, and payslips from approved or paid runs (HTML download). They cannot read or write the shared workspace (`GET /api/state` returns 403). Rules are in `server/access.mjs`: Friday and Saturday are the weekend; overlapping non-declined leave is refused; annual leave is capped at balance minus pending annual requests.
+
+**Server access fixes found during testing**: payroll keys can now only be written by Admin and Finance (a Manager could previously overwrite them). `GET /api/state` redacts per role.
+
+**UI fixes**: the role preview picker is hidden in server mode and the profile shows the signed-in name. The leave form no longer loses its success message (the form was read after `await`). The employee language switch now re-renders the screen. The leave form stacks on phones and the fixed Sign out button no longer covers the last rows.
+
+**Visual check (390 and 1440 px, EN and AR)**: Payroll (EN 1440, AR 1440, AR 390) and My space (EN and AR 390) captured in `artifacts/visual-audit/`. Payroll and My space AR pages are right-to-left with no page errors.
+
+**Tests run**: tsc, eslint, build, unit 51/51, API 58/58 (self-service and payroll write checks included), smoke 50/50, risks 27/27, employee browser flow 14/14 (new, `scripts/employee.mjs`). The payroll browser run from the earlier session was not re-run; its script had been removed and was not rebuilt.
+
+**Open**: the GOSI contributory wage still excludes overtime; this is a pre-go-live decision. Bank file layout is still a draft pending the user's WPS specification. Sign-in and Help copy are not yet translated to Arabic. Lint and tests were re-run after the final edits.
+
+## Reports polish and theme layer
+
+**Reports & insights**: removed the SAR code from on-screen figures (plain amounts), tiles lay out three per row on desktop, no clipped values at 1440 or 390 px. Document control now spans the full width, so status badges are no longer cut off. Exit reasons are translated to Arabic. Arabic and English pages checked for overflow and clipping.
+
+**Theme (`src/theme.css`, loaded after `index.css`, scoped to `.workspace-main`)**: one set of tokens; layered shadows and borders on cards, stat tiles and KPIs; divider under each card heading; tinted table headers, row rhythm and hover; pill badges with amber for pending; lit primary button and raised secondary; focus rings; deeper shadows on modals and popovers.
+
+**Audit**: 15 pages at 1440 and 390 px, in English and Arabic (temporary script, removed). No page-level overflow and no clipped text. Remaining horizontal scrolling is on wide tables on phones, by design.
+
+**Tests**: lint, typecheck, build, unit 51/51, smoke 50/50, risks 27/27, API 58/58, employee flow 14/14.
+
+**Open**: seed data (names, reasons, document types) is still English in Arabic mode. Visual review was done on Dashboard, Reports (both languages) and Employees; other pages were checked by the automated overflow and clipping audit only.
+
+
+## Audit and verification pass (2026-12-24)
+
+Full report: `docs/AUDIT_REPORT.md`.
+
+- Ran every suite on the current tree: lint 0 warnings, tsc, build, npm audit 0 (prod and dev), unit 51/51, API 59/59 (one new check), smoke 50/50, risks 27/27, employee browser 14/14, payroll browser 8/8 (rebuilt as `scripts/payroll.mjs`).
+- Visual audit of 16 pages at 1440 and 390 px in English and Arabic (`scripts/visual-audit.mjs`): no page overflow, no clipped text, no page errors.
+- Security probes against a live server: traversal is safe; unauthenticated requests get 401; malformed path now returns 400 instead of 500 (fixed); oversized and invalid bodies refused.
+- Open findings are listed in `docs/AUDIT_REPORT.md` section 3 (SAR on four pages, CSP `unsafe-inline`, Secure cookie default, proxy-aware rate limiting, GOSI overtime, WPS draft, legal review, Arabic copy).
+
+
+## SAR removal, element picker, CSP, GOSI overtime setting (2026-12-24)
+
+**Currency code removed everywhere**: money is shown as plain amounts (`sar()` in `src/lib/ksa.ts`), unit labels say "riyals", and Arabic keys and values follow. CSV export headers keep "(SAR)" by design. Only `BANK_FILE_HEADER` in `src/lib/payroll.ts` still says SAR, pending the WPS layout.
+
+**Element picker removed**: the inline `data-element-picker` script was deleted from `index.html`. The built page has one module script.
+
+**CSP tightened** (`server/index.mjs`): `script-src 'self'`; `font-src 'self' data:` added so the embedded fonts still load. `style-src` keeps `'unsafe-inline'` (still open). Checked on the live server: 0 CSP violations and 0 page errors on dashboard, compliance, payroll and reports.
+
+**GOSI overtime setting**: `computePayslip` and `buildRun` take `PayrollOptions { gosiIncludesOvertime }`, default false (unchanged until chosen). Stored in `arcada-payroll-settings-v1`, shown as a toggle on Payroll. Only Admin and Finance can change it (`PAYROLL_KEYS` in `server/access.mjs`). Two Arabic keys added. The user decides the value.
+
+**Tests added**: three GOSI-wage checks in `scripts/unit.mjs` (54 total); manager-denied PUT check in `scripts/api.mjs` (60 total).
+
+**Smoke fix**: browser expectations were `'SAR 50.00'` style; now they match the bare amount exactly (6 checks in `scripts/smoke.mjs`).
+
+**Tests run**: lint 0; tsc OK; build OK; unit 54/54; API 60/60; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit 32 page-viewport checks in both directions with no overflow, clipping, SAR text or page errors.
+
+**Open**: CSP `'unsafe-inline'` for styles; AI page desktop table scroller; sign-out button covering rows on phones; bank file (WPS) layout awaiting the user's letter; GOSI overtime value awaiting the user's choice; the user has not yet confirmed the colour theme.
+
+
+## One brand, open items closed (2026-12-24)
+
+**Brand**: one source for colour in `src/brand.css`. The favicon, `theme-color`, sidebar mark, landing mark and sign-in mark now share one logo and one green. The workspace tile shows the workspace's initial instead of a hard-coded "Q". Integration tiles use one brand colour with no vendor colours. Rules and sources in `docs/BRAND.md`.
+
+**CSP**: `style-src 'self'` (the `'unsafe-inline'` for styles is removed). Checked on the live server: no violations on eight pages. React applies inline styles through the CSSOM, which the policy does not block.
+
+**AI page**: the provider table wraps its descriptions. At 1440 px it fits in both directions (it scrolled sideways before). At 1024 px it still scrolls by about 70 px inside its card.
+
+**Phone sign-out**: the floating Sign out button no longer covers the last table rows. On phones the page has bottom padding while the button is present. Reports (49 rows) now covers 0 elements at the end of the scroll, down from 1.
+
+**Help and sign-in copy**: already in the Arabic dictionary; the earlier note saying they were untranslated was stale.
+
+**Tests**: lint 0; tsc OK; build OK; unit 54/54; API 60/60; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit 32/32 with no overflow, clipping or page errors (only phone tables scroll sideways, by design).
+
+**Environment**: the sandbox was re-provisioned. Local HEAD was reset to origin (`f7f939b`), and the browser was rebuilt under `/tmp` (not part of the repository).
+
+**Open**: sample seed data (names, reasons) is still English in Arabic mode; this is a product decision about sample data. The 1024 px AI table scroll. Bank file (WPS) layout awaits the user's letter. GOSI overtime value awaits the user's choice. The colour theme awaits the user's confirmation.
+
+
+## Open items built (2026-12-24)
+
+**AI page**: the provider table fits at 1024 and 1440 px in both directions (scroll width equals client width). At 1024 px the transport detail moves under the model name and its own column is hidden. The 1024 px scroll left from the previous round is closed.
+
+**Sample labels in Arabic**: 55 labels added (job titles, departments, locations, statuses, transfer reasons, onboarding and offboarding task names). Directory rows, the profile dialog and transfer rows now pass these labels through `tr()`. Verified in Arabic: department, title, location and status show in Arabic; Lifecycle shows no leftover English from the list.
+
+**Left as data**: person names in the sample directory stay English. They are sample records, not interface text.
+
+**Not built, waiting on the user**: the bank file (WPS) layout (needs the letter); the GOSI overtime value (needs the user's choice); colour theme confirmation.
+
+**Tests**: lint 0; tsc OK; build OK; unit 54/54; API 60/60; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit 32/32 (no overflow, clipping, SAR text or page errors; only phone tables scroll sideways).
+
+## Round: WPS bank file, GOSI default, brand colours
+
+- Bank file: `src/lib/wpsFile.ts` builds a `.sif` (EDR per payable employee, SCR last, CRLF, two-decimal amounts). Name `<establishmentId><YYMMDDHHMMSS>.sif`. Not yet validated against Mudad or bank specifications.
+- GOSI: overtime excluded from the contributory wage by default (no toggle). Payslips carry personal ID, fixed and variable pay. Blocking line added for a missing or invalid Iqama or national ID.
+- Brand: blue primary and orange accent (`src/brand.css`). Teal-grey neutrals remapped to slate blue (244 replacements, 126 colours). No green-dominant colours remain in `src/`, `public/` or `index.html`. Theme colour `#1f5fa8`.
+- Gates: eslint 0; tsc OK; build OK; unit 56/56; API 60/60; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16 (after clearing a stale server on port 3361); visual audit exit 0, zero overflow, clipping, SAR text or page errors.
+- Open: seed-data `tr()` wrapping, sign-in keys `code`, `email`, `password`, AI table 1024 px overflow (about 70 px), `docs/BRAND.md`, Help translations. Authenticated dashboard colours not yet confirmed visually.
+
+## Round: demo data on the server
+
+- `scripts/build-demo-data.mjs` writes `server/demo-data.json` from the client seed data (261 employees, 9 leave requests, 12 candidates, 496 documents, 3 transfers).
+- `server/index.mjs` loads that demo workspace once, on the first start with no saved state. It never overwrites saved data. `ARCADA_DEMO_DATA=0` starts empty.
+- Checks: `scripts/api.mjs` 61/61 (new check: a fresh workspace loads the demo employees). Smoke 50/50, payroll 16/16, employee 14/14, risks 27/27. Browser check: dashboard shows 248 active people.
+
+## Round: audit and fixes before PR
+
+- Fixed BUG-01: batch approval of annual leave now checks the total per employee.
+- Fixed BUG-02 by ordering: leave POST reads state after the body. Added a parallel-request test in `scripts/api.mjs` (guards against lost updates; it does not reproduce the race on the old code).
+- Updated `docs/AUDIT.md`: G-01 fixed per instruction, W-01 built but not validated, T-01 applied.
+- Gates: eslint 0; tsc OK; build OK; unit 56/56; API 62/62; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16.
+
+## Round: WPS bank file on the Saudi (HRSD) layout
+
+- Research: the earlier WPS build used the UAE SIF layout. The HRSD *WPS Wages File Technical Specification* describes a tab-separated text file with a header and one row per employee. Rebuilt `src/lib/wpsFile.ts` to that layout. Notes in `docs/WPS.md`.
+- Settings: replaced the 2-digit bank code with SARIE ID (4 letters), establishment ID at the bank (10 digits) and company IBAN (24). Arabic labels added.
+- Audit message no longer shows the SAR currency code.
+- Gates: eslint 0; tsc OK; build OK; unit 57/57; API 62/62; payroll 16/16; smoke 50/50; employee 14/14; risks 27/27.
+- Open: decimal mark, value-date format, 57-BANK code and file name need bank or Mudad confirmation.
+
+## Round: company address Riyadh, Saudi Arabia
+
+- New saved setting `arcada-company-address-v1` (default "Riyadh, Saudi Arabia"), editable in Settings > General under "Company address" (`src/lib/company.ts`).
+- Used in: template address field (starts with the company address), payslip header (Payroll and My space), compliance pack header (Reports).
+- Not changed: employee work locations (seed records keep their city values), and the ZATCA seller name on Compliance (a legal field; its QR code carries no address).
+- Gates: eslint 0; tsc OK; build OK; unit 57/57; API 62/62; smoke 50/50; payroll 16/16; employee 14/14; risks 27/27. Browser check: Settings shows "Riyadh, Saudi Arabia".
+
+## Round: attendance with geofence and settings
+
+- Server (`server/attendance.mjs`): haversine distance; nearest site decides "inside"; device accuracy limit (default 50 m); one open session per employee per Riyadh day; outside the radius needs a reason of 5+ characters, saved and flagged; Late after work start + grace (default 08:00, 10 min); Riyadh clock (UTC+3).
+- Routes: `POST` and `GET /api/me/attendance` (Employee role only; body read before state).
+- Write rules: nobody can PUT `arcada-attendance-v1` directly (records are server-only); only Admin can PUT `arcada-attendance-settings-v1` (sites and rules).
+- Employee UI: "Check in and out" card in My space (`src/components/CheckInCard.tsx`); reads device position with high accuracy and shows the server's decision; asks for a reason when needed.
+- Admin UI: Attendance page (`src/pages/Attendance.tsx`) with sites, radius, rules and today's log. Managers and others see it read-only. Stored under `arcada-attendance-settings-v1`.
+- Also: `scripts/payroll.mjs` WPS filename regex had doubled backslashes and never matched; fixed, so the payroll bank-file check now runs for real (16/16).
+- Visual: checkbox row aligned; buttons spaced from card edge; floating Sign out button now reserves bottom space on desktop, not only phones.
+- Arabic strings for all new attendance text added to `src/lib/i18n.ts`.
+- Gates: eslint 0; tsc OK; build OK; unit 73/73; API 75/75; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit (EN and AR, 1440 and 390 px) no overflow, clipping or console errors.
+- Open: attendance uses device-reported location (a control, not proof); not tested on real phones or GPS; site coordinates and work hours need the user's values.
+
+## Round: check-in sites anywhere in Saudi Arabia
+
+- Each check-in site now needs a name, an address and a city. Coordinates must be inside Saudi Arabia (`server/attendance.mjs` `cleanSites` and `inSaudiArabia`; the client copy is `src/lib/saudiPlaces.ts`). Sites outside are dropped when used.
+- Boundary: a rough national box plus an approximate eastern limit (blocks the UAE, Qatar and Bahrain coasts and most of Kuwait). Not a legal border check; a unit test compares client and server on a grid.
+- Admin form: City picker (20 cities with approximate centres, editable), address field, coordinates, radius. Table shows address and city.
+- Address search is not connected: it needs a mapping or National Address (SPL) key, which the user has not supplied. Until then, the admin picks a city, adjusts coordinates, or uses this device's location on site.
+- Fixed: attendance checkbox row alignment.
+- Gates: eslint 0; tsc OK; build OK; unit 78/78; API 78/78; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN and AR (1440 and 390 px) no overflow, clipping or errors.
+
+## Round: set check-in sites on a map
+
+- New map of Saudi Arabia drawn in the page (`src/components/SaudiMap.tsx`, projection and outline in `src/lib/saudiMap.ts`). No tiles and no outside requests, so the content policy is unchanged.
+- Admin clicks the map to set latitude and longitude; saved sites show as blue dots, the new site as orange; city centres as grey dots.
+- Browser check: clicking Tabuk set 28.4147, 36.5536 (about 3 km from the city centre at this country-wide scale).
+- The outline is hand-drawn and approximate. Street-level placement needs a street map, which means allowing a map tile host in the content policy. Not done; waiting for the user's decision.
+- Tests: unit 81/81 (projection round-trip, outline and cities inside the map area, points outside rejected).
+- Gates: eslint 0; tsc OK; build OK; visual audit EN no overflow, clipping or errors.
+
+## Round: audit and bug fixes (attendance)
+
+Audit of the attendance work, then fixes. Each bug has a test that failed before the fix.
+
+- BUG: admin "Today's check-ins" only refreshed at sign-in, so new check-ins did not appear. Fixed: the page reads records from the server on open and every 15 s. Verified in a browser: the check-in appeared on the open admin page within 16 s, no reload.
+- BUG: once every site was removed, an employee who was checked in could not check out. Fixed: check-out is allowed with no sites and is flagged "no site set"; check-in is still refused. Unit and API tests added.
+- UX: the employee check-in message read "Checked out: Checked out · 21:00". Fixed: shows the action and time, and the status only when it adds something (late, flagged).
+- Verified in a browser: employee check-out with a simulated device location, no page errors.
+- Checked and found correct: client sync keys match the server pattern; the server refuses direct writes to the records key; cleanRules handles bad input; the record and session logic runs read-check-write without awaits in between, so two requests cannot both open a session.
+- Known and left open: check-in records grow without limit in the workspace file; the admin page refreshes the whole workspace every 15 s (should be a records-only endpoint); location comes from the device and can be spoofed (a control, not proof); the country map outline is approximate.
+- Gates: eslint 0; tsc OK; build OK; unit 83/83; API 81/81; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN and AR (1440 and 390 px) clean.
+
+## 2026-12-24: attendance log, location trust, configuration hooks
+
+- Attendance log: `server/attendance-log.mjs` (server-only punch log, summaries, monthly archive). Paged records endpoint, incremental 15 s polling, retention at startup and every 24 h. One-time move of old punches from workspace state.
+- Location trust: `evaluateCheck` flags weak GPS, impossible travel, IP change and new device. Flagged punches need Admin or Manager review (Approve or Reject, once).
+- Config: `server/config.mjs` builds the CSP from the environment (`style-src 'self'`, no inline). `GET /api/config` returns public flags only. `/api/zatca/*` is admin-only and returns 503 when off, 501 until live steps are built. `.env.example` documents every variable. `.env` is git-ignored. `npm start` loads `.env` if present.
+- Brand: map colours use `--map-*` tokens in `src/brand.css`.
+- WPS: `src/lib/wpsConfig.ts` holds the column order, decimal mark, date format and file settings. The defaults are unchanged from the HRSD spec and still unconfirmed with a bank.
+- Tests: unit 97/97 (config tests added), API 93/93, smoke 50, risks 27, employee 14, payroll 16. Visual audit: 34 pages in EN and 34 in AR, zero overflow, clipped cells, console errors or SAR text. ESLint over the whole project: 0. Build OK; tsc OK.
+- Live CSP header on `server/index.mjs` confirmed: `style-src 'self'`, `img-src 'self' data:`.
+- Next: visual check of the Attendance review UI and Saudi map at 390, 1024 and 1440 px in both languages; then commit and push.
+
+## 2026-12-24: site defaults, address lookup, map config, Arabic verification
+
+- Sites: address and city optional. Each site has its own shift (08:00–17:00 default) and radius (150 m default), both editable via an Edit button. Late is judged against the nearest site's shift. Unit tests updated and extended.
+- Address lookup: `server/addressLookup.mjs` behind `NATIONAL_ADDRESS_API_KEY` (unset = manual, `mock` = sample results, other = manual with notice). `GET /api/address/search` for Admin and Manager. The site form has a search row that fills address, city and coordinates.
+- Map: `MAP_TILE_URL` (renamed from `ARCADA_MAP_TILE_URL`), off by default, with attribution config. `.env.example` documents the OpenStreetMap value. Tile renderer not built.
+- Brand: `docs/BRAND.md` rewritten; favicon orange accent; `theme-color` `#1f5fa8`.
+- Fixed: saves are flushed when the page is hidden or closing (`src/lib/session.ts`). Attendance tables use `table-scroll` (`table-wrap` had no CSS).
+- Fixed: visual audit now saves the language on the server, so the Arabic runs test Arabic.
+- Verified: attendance at 390, 1024 and 1440 px in EN and AR, zero overflow, clipping or console errors. Flagged check-in shows `Late (needs review)` with the Weak GPS flag and Approve and Reject buttons.
+- Gates: eslint 0; tsc OK; build OK; unit 102/102; API 93/93; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN 34/34 and AR 34/34 clean.
+- Not changed, awaiting decision: WPS format (TAB kept; see AUDIT WPS-01).
+
+## 2026-12-24: per-user language and final decisions
+
+- Language is saved per user: `PUT /api/me/language` (any signed-in role); `publicUser` and sessions carry `language`; the client applies it on sign-in (`src/Root.tsx`). Device default for the sign-in screen: `src/lib/language.ts` (`arcada.language`). Topbar toggle and MySpace switch both call `changeLanguage`.
+- Fixed while testing: employees (MySpace) did not receive their account language (applied in App only). Now applied in Root.
+- Decisions recorded: WPS stays Saudi TAB with `YYYY-MM-DD` dates in `wpsConfig.ts`; map tiles stay off (`MAP_TILE_URL` unset) and the Mercator renderer waits for an approved provider.
+- Tests: `scripts/language.mjs` (`npm run test:language`) 16/16, separate server and temp data directory. Other gates as in AUDIT.md.

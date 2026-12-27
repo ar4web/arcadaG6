@@ -1,0 +1,39 @@
+# Arcada brand
+
+Blue is the primary brand colour. Orange is the accent. Change a value in the source listed here and nowhere else.
+
+## Palette
+
+| Token | Value | Use |
+|---|---|---|
+| `--brand` | `#1f5fa8` | Primary blue: buttons, links, active states, logo |
+| `--brand-hover` | `#194e8a` | Hover on primary |
+| `--brand-strong` | `#163f70` | Logo accents, text on blue tints |
+| `--accent-orange` | `#f0822a` | Accent: wordmark period, heading dots, pending and attention |
+| `--accent-orange-text` | `#9a4a0c` | Text on orange tints |
+| `--map-sea`, `--map-land`, `--map-city` | `#eef4fa`, `#dce8f5`, `#8a9bb0` | Site map (Attendance) |
+
+Source: `src/brand.css`, loaded before every other stylesheet.
+
+## Where each element takes its colour
+
+| Element | Source | Value |
+|---|---|---|
+| Stylesheets | `src/brand.css` tokens | `var(--brand*)`, `var(--accent-orange*)` |
+| Site map | `src/brand.css` `--map-*` tokens | read by `src/components/SaudiMap.tsx` |
+| Logo mark (sidebar, landing, sign-in) | `src/components/UI.tsx` `Logo` | hexagon with cut-out |
+| Favicon | `public/favicon.svg` | blue tile `#1f5fa8`, white mark, orange dot `#f0822a` |
+| Browser theme colour | `index.html` `<meta name="theme-color">` | `#1f5fa8` |
+| Printed documents | `src/lib/compliancePack.ts`, `src/lib/templates.ts` | neutral print palette and navy headings `#1d417a`; no brand colour |
+
+## Manual update
+
+`index.html` and `public/favicon.svg` cannot read CSS variables. When the brand changes, update their literal values by hand so they match `--brand` and `--accent-orange`. Then run the visual audit and check the favicon in a browser tab.
+
+## Rules
+
+- Use `var(--brand*)` and `var(--accent-orange*)` in stylesheets. Do not add new literal brand colours.
+- Status badges use semantic tones (`green`, `orange`, `red`, `gray`). The `green` tone renders slate-blue, not green.
+- The integration cards use a letter in brand colour. They show no third-party logos or colours.
+- Keyboard focus uses `--brand-ring`; text selection uses `--brand-select`.
+- The product name is "Arcada". The sign-in and landing copy use the same name.

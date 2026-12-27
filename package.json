@@ -7,15 +7,23 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:unit": "node scripts/unit.mjs",
+    "test:api": "node scripts/api.mjs",
+    "start": "node --env-file-if-exists=.env server/index.mjs",
+    "test:payroll": "node scripts/payroll.mjs",
+    "test:employee": "node scripts/employee.mjs",
+    "audit:visual": "node scripts/visual-audit.mjs",
+    "test:language": "node scripts/language.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/noto-sans-arabic": "^6.0.0",
     "@tailwindcss/vite": "^4.2.1",
-    "framer-motion": "^12.35.0",
     "lucide-react": "^0.577.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.13.1",
     "tailwindcss": "^4.2.1"
   },
   "devDependencies": {
