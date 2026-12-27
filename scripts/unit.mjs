@@ -9,7 +9,7 @@ import { recordMigration } from '../src/lib/store.ts';
 import { hashPassword, verifyPassword, validPassword, validEmail, createSessions, createLoginLimiter } from '../server/auth.mjs';
 import { buildCompliancePack, packToHtml } from '../src/lib/compliancePack.ts';
 import { computePayslip, buildRun, runTotals, payDate, payslipsHtml, cleanAdjustments } from '../src/lib/payroll.ts';
-import { buildWpsFile, saudiBankCode } from '../src/lib/wpsFile.ts';
+import { buildWpsFile, saudiBankCode, wpsEmployerReady } from '../src/lib/wpsFile.ts';
 import { gosiPreview, wpsPreview, connectors, connectorState } from '../src/lib/integrations.ts';
 import { financeMigration, usersMigration, seedUsers } from '../src/lib/migrations.ts';
 import { annualLeaveEntitlement, unusedLeavePayout, sickLeave, probation, workingHours, validSaudiIban } from '../src/lib/labour.ts';
@@ -371,22 +371,41 @@ check('Payroll run: exited employees are left out; totals and bank rows match', 
   assert.equal(totals.net, 10830 + 10830);
   assert.equal(payDate('2026-02'), '2026-02-28');
 });
-check('WPS file: one EDR per ready employee, SCR last, CRLF, totals match', () => {
+check('WPS file (HRSD): tab-separated, header once, one row per ready employee, "-" end line', () => {
   const emps = [baseEmp, { ...baseEmp, id: 'E-2', personalId: '2000000002' }, { ...baseEmp, id: 'E-3', bankIban: '' }];
   const lines = buildRun(emps, { month: '2026-10', ramadan: false, adjustments: {} });
-  const file = buildWpsFile(lines, { establishmentId: '1234567890', bankCode: '80' }, '2026-10', new Date('2026-10-15T06:30:00Z'));
+  const employer = { establishmentId: '1234567890', bankClientId: '0123456789', bankSarieId: 'RJHI', companyIban: 'SA7380000000608010000001' };
+  assert.ok(wpsEmployerReady(employer));
+  const file = buildWpsFile(lines, employer, '2026-10', new Date('2026-10-15T06:30:00Z'));
   assert.equal(file.count, 2, 'blocked line is left out');
-  assert.equal(file.total, '21660.00');
+  assert.equal(file.total, '21660,00');
   const rows = file.text.split('\r\n');
-  assert.equal(rows.length, 4, 'two EDR lines, one SCR line, and the empty last split');
-  assert.equal(rows[3], '');
-  assert.ok(rows[0].startsWith('EDR,2000000001,80,SA0380000000608010167519,2026-10-01,2026-10-31,31,'));
-  assert.ok(rows[2].startsWith('SCR,1234567890,80,2026-10-15,0930,102026,2,21660.00,SAR,'), rows[2]);
-  assert.equal(file.filename, '1234567890261015093000.sif');
-  assert.equal(saudiBankCode('SA7380000000608010000001'), '80');
-  // EDR fixed and variable amounts add up to the SCR total
-  const sum = rows.slice(0, 2).reduce((a, r) => a + Number(r.split(',')[7]) + Number(r.split(',')[8]), 0);
+  assert.equal(rows.length, 5, 'header, two employee rows, end line, and the empty last split');
+  assert.equal(rows[3], '-');
+  assert.equal(rows[4], '');
+  const head = rows[0].split('\t');
+  assert.equal(head.length, 10);
+  assert.deepEqual(head.slice(0, 6), ['RJHI', '0123456789', 'SA7380000000608010000001', 'SAR', '20261031', '21660,00']);
+  assert.equal(head[9], '1234567890');
+  const cols = rows[1].split('\t');
+  assert.equal(cols.length, 14);
+  assert.equal(cols[0], '10830,00', 'net amount');
+  assert.equal(cols[1], 'SA0380000000608010167519');
+  assert.equal(cols[3], '80', 'SAMA bank code from the IBAN');
+  assert.equal(cols[6], '12000,00', 'basic');
+  assert.equal(cols[7], '0,00', 'housing (not split in the employee record)');
+  assert.equal(cols[10], '2000000001', 'national ID or Iqama');
+  // Net = basic + housing + other earnings - deductions, per row and in total
+  const sum = rows.slice(1, 3).reduce((a, r) => { const c = r.split('\t'); const n = x => Number(x.replace(',', '.')); assert.equal(Math.round((n(c[6]) + n(c[7]) + n(c[8]) - n(c[9])) * 100) / 100, n(c[0])); return a + n(c[0]); }, 0);
   assert.equal(Math.round(sum * 100) / 100, 21660);
+  assert.match(file.filename, /^WPS_1234567890_\d{14}\.txt$/);
+  assert.ok(file.text.split('\r\n')[0].includes('\t'));
+});
+check('WPS file: blocked for a bad SARIE ID, bank client ID, company IBAN or establishment number', () => {
+  assert.equal(wpsEmployerReady({ establishmentId: '1234567890', bankClientId: '0123456789', bankSarieId: 'RJ1', companyIban: 'SA7380000000608010000001' }), false);
+  assert.equal(wpsEmployerReady({ establishmentId: '1234567890', bankClientId: '12345', bankSarieId: 'RJHI', companyIban: 'SA7380000000608010000001' }), false);
+  assert.equal(wpsEmployerReady({ establishmentId: '1234567890', bankClientId: '0123456789', bankSarieId: 'RJHI', companyIban: 'SA0380000000608010000001' }), false);
+  assert.equal(wpsEmployerReady({ establishmentId: 'X', bankClientId: '0123456789', bankSarieId: 'RJHI', companyIban: 'SA7380000000608010000001' }), false);
 });
 check('Payroll payslips: escape names and print one page per employee', () => {
   const lines = buildRun([{ ...baseEmp, name: '<b>Eve</b>' }], { month: '2026-10', ramadan: false, adjustments: {} });

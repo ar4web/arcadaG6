@@ -413,3 +413,11 @@ Full report: `docs/AUDIT_REPORT.md`.
 - Fixed BUG-02 by ordering: leave POST reads state after the body. Added a parallel-request test in `scripts/api.mjs` (guards against lost updates; it does not reproduce the race on the old code).
 - Updated `docs/AUDIT.md`: G-01 fixed per instruction, W-01 built but not validated, T-01 applied.
 - Gates: eslint 0; tsc OK; build OK; unit 56/56; API 62/62; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16.
+
+## Round: WPS bank file on the Saudi (HRSD) layout
+
+- Research: the earlier WPS build used the UAE SIF layout. The HRSD *WPS Wages File Technical Specification* describes a tab-separated text file with a header and one row per employee. Rebuilt `src/lib/wpsFile.ts` to that layout. Notes in `docs/WPS.md`.
+- Settings: replaced the 2-digit bank code with SARIE ID (4 letters), establishment ID at the bank (10 digits) and company IBAN (24). Arabic labels added.
+- Audit message no longer shows the SAR currency code.
+- Gates: eslint 0; tsc OK; build OK; unit 57/57; API 62/62; payroll 16/16; smoke 50/50; employee 14/14; risks 27/27.
+- Open: decimal mark, value-date format, 57-BANK code and file name need bank or Mudad confirmation.

@@ -1,19 +1,33 @@
 import type { Payslip } from './payroll.ts';
+import { payDate } from './payroll.ts';
+import { validSaudiIban } from './labour.ts';
 
 /**
- * Wage Protection System (WPS) salary file, built in the common SIF record structure:
- * one EDR (employee detail record) per employee, then one SCR (salary control record) as the
- * last line. Lines end in CRLF. Amounts have two decimals and no thousands separators.
+ * Wage Protection System (WPS) wages file, Saudi Arabia, built from the HRSD "WPS Wages File
+ * Technical Specification" (2017). The file is a plain text file (.txt), UTF-8, values separated
+ * by TAB:
+ *   1. one header row (the header group, once, at the top), then
+ *   2. one row per employee (the content group), then
+ *   3. a line that starts with "-", which ends the file.
+ * Field tags follow the specification ([DEST-ID], [32B-AMT], [MOL-ID], ...). Amounts use the
+ * SWIFT-style comma decimal mark with two decimals, as the specification's ",12" format says.
  *
- * The field list follows the published WPS structure. Before a real upload, check it against the
- * current file-format guide from the employer's bank and Mudad; the employer must confirm it.
+ * Points the bank or Mudad must confirm before a real upload (see docs/WPS.md):
+ *  - the decimal mark (comma, per the specification) and the value date format (YYYYMMDD);
+ *  - whether [57-BANK] takes the SAMA 2-digit bank code from the IBAN or the bank's SARIE ID;
+ *  - the file name and the rules for the [FILE-REF] reference.
+ * The bank digitally signs the file and sends it on, so the employer uploads only the content.
  */
 
 export type WpsEmployer = {
-  /** Establishment number from Mudad. Digits only. */
+  /** [MOL-ESTBID] Establishment number from Mudad (labour office code and sequence). 2 to 15 digits. */
   establishmentId: string;
-  /** Two-digit Saudi bank code of the company's own bank. */
-  bankCode: string;
+  /** [ESTB-ID] The establishment's ID registered with its bank. 10 digits. */
+  bankClientId: string;
+  /** [DEST-ID] SARIE ID of the company's bank (4 letters). */
+  bankSarieId: string;
+  /** [BANK-ACC] The company account the salaries are debited from (Saudi IBAN, 24 characters). */
+  companyIban: string;
 };
 
 export type WpsFile = {
@@ -23,75 +37,91 @@ export type WpsFile = {
   total: string;
 };
 
+const HEADER = ['DEST-ID', 'ESTB-ID', 'BANK-ACC', '32A-CCY', '32A-VAL', '32A-AMT', 'D-DATE', 'FILE-REF', 'FILE-REJCDE', 'MOL-ESTBID'];
+const CONTENT = ['32B-AMT', '59-ACC', '59-NAME', '57-BANK', '70-DET', 'RET-CODE', 'MOL-BAS', 'MOL-HAL', 'MOL-OEA', 'MOL-DED', 'MOL-ID', 'TRN-REF', 'TRN-STATUS', 'TRN-DATE'];
+
 const toCents = (amount: number) => Math.round(amount * 100);
 const fromCents = (cents: number) => (cents / 100).toFixed(2);
+/** SWIFT-style amount: comma decimal mark, two decimals, no thousands separator. */
+const swiftAmount = (cents: number) => fromCents(cents).replace('.', ',');
+/** Tabs and line breaks would break the file layout, so they are replaced by spaces. */
+const clean = (value: string) => value.replace(/[\t\r\n]+/g, ' ').trim();
 
-/** The bank code of a Saudi IBAN: SA, two check digits, then the two-digit bank code. */
+/** The 2-digit SAMA bank code of a Saudi IBAN (positions 5 and 6). */
 export function saudiBankCode(iban: string): string {
   return iban.slice(4, 6);
 }
 
 export function wpsEmployerReady(employer: WpsEmployer): boolean {
-  return /^\d+$/.test(employer.establishmentId.trim()) && /^\d{2}$/.test(employer.bankCode.trim());
+  return /^\d{2,15}$/.test(employer.establishmentId.trim())
+    && /^\d{10}$/.test(employer.bankClientId.trim())
+    && /^[A-Z]{4}$/.test(employer.bankSarieId.trim().toUpperCase())
+    && validSaudiIban(employer.companyIban.replace(/\s+/g, '').toUpperCase());
 }
 
+/** YYYYMMDD from a YYYY-MM-DD string. */
+const compactDate = (iso: string) => iso.replace(/-/g, '');
+
 /**
- * Builds the salary file for the lines that are not blocked. `now` sets the creation date and time,
- * shown in Riyadh time (UTC+3), and is used in both the SCR record and the file name.
+ * Builds the wages file for the lines that are not blocked. `now` sets the file reference and the
+ * file name, in Riyadh time (UTC+3, no daylight saving).
  */
 export function buildWpsFile(lines: Payslip[], employer: WpsEmployer, month: string, now: Date): WpsFile {
   const ready = lines.filter(p => p.blocking.length === 0);
-  const [year, monthNumber] = month.split('-').map(Number);
-  const days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  const start = `${month}-01`;
-  const end = `${month}-${String(days).padStart(2, '0')}`;
+  const valueDate = compactDate(payDate(month));
 
-  // Riyadh has no daylight saving, so a fixed +3 hours gives the local creation time.
   const local = new Date(now.getTime() + 3 * 60 * 60 * 1000).toISOString();
-  const date = local.slice(0, 10);
-  const hh = local.slice(11, 13);
-  const mi = local.slice(14, 16);
-  const ss = local.slice(17, 19);
+  const stamp = `${local.slice(0, 4)}${local.slice(5, 7)}${local.slice(8, 10)}${local.slice(11, 13)}${local.slice(14, 16)}${local.slice(17, 19)}`;
 
   let totalCents = 0;
-  const edrLines = ready.map(p => {
-    const netCents = toCents(p.net);
-    // Fixed and variable add up to the net pay; see computePayslip.
-    const fixedCents = toCents(p.fixedPay);
-    const variableCents = netCents - fixedCents;
+  const rows = ready.map(p => {
+    // Content group: net = basic + housing + other earnings - deductions (the specification's rule).
+    // Housing is not split in the employee record, so it is sent as 0.00 and allowances go to other earnings.
+    const basic = toCents(p.basic);
+    const housing = 0;
+    const otherEarnings = toCents(p.allowances) + toCents(p.overtime) + toCents(p.bonus);
+    const deductions = toCents(p.unpaidDeduction) + toCents(p.gosiEmployee) + toCents(p.loan) + toCents(p.other);
+    const netCents = basic + housing + otherEarnings - deductions;
     totalCents += netCents;
-    return [
-      'EDR',
-      p.personalId,
-      saudiBankCode(p.iban),
-      p.iban,
-      start,
-      end,
-      String(days),
-      fromCents(fixedCents),
-      fromCents(variableCents),
-      String(p.unpaidDays),
-    ].join(',');
+    const iban = p.iban.replace(/\s+/g, '').toUpperCase();
+    const values: Record<string, string> = {
+      '32B-AMT': swiftAmount(netCents),
+      '59-ACC': iban,
+      '59-NAME': clean(p.name),
+      '57-BANK': saudiBankCode(iban),
+      '70-DET': clean(`Salary ${month}`),
+      'RET-CODE': '',
+      'MOL-BAS': swiftAmount(basic),
+      'MOL-HAL': swiftAmount(housing),
+      'MOL-OEA': swiftAmount(otherEarnings),
+      'MOL-DED': swiftAmount(deductions),
+      'MOL-ID': p.personalId,
+      'TRN-REF': '',
+      'TRN-STATUS': '',
+      'TRN-DATE': '',
+    };
+    return CONTENT.map(tag => values[tag]).join('\t');
   });
 
-  const scr = [
-    'SCR',
-    employer.establishmentId.trim(),
-    employer.bankCode.trim(),
-    date,
-    `${hh}${mi}`,
-    `${String(monthNumber).padStart(2, '0')}${year}`,
-    String(ready.length),
-    fromCents(totalCents),
-    'SAR',
-    '',
-  ].join(',');
+  const headerValues: Record<string, string> = {
+    'DEST-ID': employer.bankSarieId.trim().toUpperCase(),
+    'ESTB-ID': employer.bankClientId.trim(),
+    'BANK-ACC': employer.companyIban.replace(/\s+/g, '').toUpperCase(),
+    '32A-CCY': 'SAR',
+    '32A-VAL': valueDate,
+    '32A-AMT': swiftAmount(totalCents),
+    'D-DATE': '',
+    'FILE-REF': `WPS${stamp.slice(2)}`,
+    'FILE-REJCDE': '',
+    'MOL-ESTBID': employer.establishmentId.trim(),
+  };
+  const header = HEADER.map(tag => headerValues[tag]).join('\t');
 
-  const filename = `${employer.establishmentId.trim()}${date.slice(2, 4)}${date.slice(5, 7)}${date.slice(8, 10)}${hh}${mi}${ss}.sif`;
+  const filename = `WPS_${employer.establishmentId.trim()}_${stamp}.txt`;
   return {
     filename,
-    text: [...edrLines, scr].join('\r\n') + '\r\n',
+    text: [header, ...rows, '-'].join('\r\n') + '\r\n',
     count: ready.length,
-    total: fromCents(totalCents),
+    total: swiftAmount(totalCents),
   };
 }

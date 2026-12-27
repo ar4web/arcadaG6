@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { CalendarDays, Check, Download, FileText, LockKeyhole, Wallet } from 'lucide-react';
 import { Badge, CardHeader, EmptyState } from '../components/UI';
-import { buildWpsFile, wpsEmployerReady } from '../lib/wpsFile.ts';
+import { buildWpsFile, wpsEmployerReady, type WpsEmployer } from '../lib/wpsFile.ts';
+type WpsEmployerSettings = { establishmentId?: string; bankClientId?: string; bankSarieId?: string; companyIban?: string };
 import { newId, seedEmployees, migrateEmployees, type Employee, type Role } from '../lib/data';
 import { useStoredState } from '../lib/store';
 import { t } from '../lib/i18n';
@@ -24,8 +25,8 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
   const [runs, setRuns] = useStoredState<PayrollRun[]>('arcada-payroll-runs-v1', []);
   const [employees] = useStoredState<Employee[]>('arcada-people-v1', seedEmployees, migrateEmployees);
   const [ramadanSetting] = useStoredState('arcada-ramadan-v1', false);
-  const [payrollSettings, setPayrollSettings] = useStoredState<{ establishmentId?: string; bankCode?: string }>('arcada-payroll-settings-v1', { establishmentId: '', bankCode: '' });
-  const employer = { establishmentId: payrollSettings.establishmentId ?? '', bankCode: payrollSettings.bankCode ?? '' };
+  const [payrollSettings, setPayrollSettings] = useStoredState<WpsEmployerSettings>('arcada-payroll-settings-v1', { establishmentId: '', bankClientId: '', bankSarieId: '', companyIban: '' });
+  const employer: WpsEmployer = { establishmentId: payrollSettings.establishmentId ?? '', bankClientId: payrollSettings.bankClientId ?? '', bankSarieId: payrollSettings.bankSarieId ?? '', companyIban: payrollSettings.companyIban ?? '' };
   const [selectedId, setSelectedId] = useState<string>('');
   const [month, setMonth] = useState(currentMonth());
   const [error, setError] = useState('');
@@ -74,7 +75,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
 
   function downloadBankFile() {
     if (!selected || selected.status === 'Draft' || blockedLines.length > 0) return;
-    if (!wpsEmployerReady(employer)) { setError(t('Enter the establishment number and the company bank code before exporting the bank file.')); return; }
+    if (!wpsEmployerReady(employer)) { setError(t('Enter the establishment number, the bank details and the company IBAN before exporting the bank file.')); return; }
     const file = buildWpsFile(lines, employer, selected.month, new Date());
     if (file.count === 0) { setError(t('There are no transfers to put in the bank file.')); return; }
     const url = URL.createObjectURL(new Blob([file.text], { type: 'text/plain;charset=utf-8' }));
@@ -83,7 +84,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
     a.download = file.filename;
     a.click();
     URL.revokeObjectURL(url);
-    audit(`Bank file exported for ${selected.month} (${file.count} transfers, ${file.total} SAR)`);
+    audit(`Bank file exported for ${selected.month} (${file.count} transfers, ${file.total})`);
   }
 
   function downloadPayslips() {
@@ -115,7 +116,9 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
       </div>
       <div className="form-grid" style={{ marginTop: 14 }}>
         <label className="form-label">{t('Establishment number (Mudad)')}<input value={employer.establishmentId} inputMode="numeric" maxLength={20} disabled={!canRun} placeholder="1234567890" onChange={e => setPayrollSettings({ ...employer, establishmentId: e.target.value.replace(/\D/g, '') })}/></label>
-        <label className="form-label">{t('Company bank code (2 digits)')}<input value={employer.bankCode} inputMode="numeric" maxLength={2} disabled={!canRun} placeholder="80" onChange={e => setPayrollSettings({ ...employer, bankCode: e.target.value.replace(/\D/g, '').slice(0, 2) })}/></label>
+        <label className="form-label">{t('Establishment ID at the bank (10 digits)')}<input value={employer.bankClientId} inputMode="numeric" maxLength={10} disabled={!canRun} placeholder="0123456789" onChange={e => setPayrollSettings({ ...payrollSettings, bankClientId: e.target.value.replace(/\D/g, '').slice(0, 10) })}/></label>
+        <label className="form-label">{t('Bank SARIE ID (4 letters)')}<input value={employer.bankSarieId} maxLength={4} disabled={!canRun} placeholder="RJHI" onChange={e => setPayrollSettings({ ...payrollSettings, bankSarieId: e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) })}/></label>
+        <label className="form-label">{t('Company IBAN (SA, 24 characters)')}<input value={employer.companyIban} maxLength={34} disabled={!canRun} placeholder="SA" onChange={e => setPayrollSettings({ ...payrollSettings, companyIban: e.target.value.replace(/\s+/g, '').toUpperCase().slice(0, 24) })}/></label>
         <p className="form-note" style={{ gridColumn: '1 / -1' }}>{t('GOSI uses basic pay and wage-forming allowances. Overtime is excluded under the GOSI regulations.')}</p>
       </div>
       {error && <p className="signin-error" role="alert">{error}</p>}

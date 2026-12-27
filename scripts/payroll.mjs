@@ -42,10 +42,10 @@ try {
   await p.getByRole('button', { name: 'Start or open this month' }).click(); await p.waitForTimeout(600);
   await p.getByRole('button', { name: 'Approve and lock' }).click();
   await p.getByText('Payroll approved. The figures are now locked.').waitFor({ timeout: 8000 }).then(() => check(true, 'approval succeeds once blocked lines are fixed'), () => check(false, 'approval succeeds once blocked lines are fixed'));
-  await p.getByLabel('Establishment number (Mudad)').fill('1234567890'); await p.getByLabel('Company bank code (2 digits)').fill('80');
+  await p.getByLabel('Establishment number (Mudad)').fill('1234567890'); await p.getByLabel('Establishment ID at the bank (10 digits)').fill('0123456789'); await p.getByLabel('Bank SARIE ID (4 letters)').fill('RJHI'); await p.getByLabel('Company IBAN (SA, 24 characters)').fill('SA7380000000608010000001');
   const dl = p.waitForEvent('download', { timeout: 8000 });
   await p.getByRole('button', { name: 'Bank file (WPS)' }).click();
-  const bank = await dl.catch(() => null); if (!bank) { check(false, 'bank file download starts'); } else check(/^1234567890\d{12}\.sif$/.test(bank.suggestedFilename()), `bank file downloads as ${bank.suggestedFilename()}`);
+  const bank = await dl.catch(() => null); if (!bank) { check(false, 'bank file download starts'); } else check(/^WPS_1234567890_\d{14}\.txt$/.test(bank.suggestedFilename()), `bank file downloads as ${bank.suggestedFilename()}`);
   const dl2 = p.waitForEvent('download');
   await p.getByRole('button', { name: 'Payslips (printable)' }).click();
   const slips = await dl2; check(/\.html$/.test(slips.suggestedFilename()), `payslips download as ${slips.suggestedFilename()}`);
