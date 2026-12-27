@@ -379,3 +379,16 @@ Full report: `docs/AUDIT_REPORT.md`.
 **Environment**: the sandbox was re-provisioned. Local HEAD was reset to origin (`f7f939b`), and the browser was rebuilt under `/tmp` (not part of the repository).
 
 **Open**: sample seed data (names, reasons) is still English in Arabic mode; this is a product decision about sample data. The 1024 px AI table scroll. Bank file (WPS) layout awaits the user's letter. GOSI overtime value awaits the user's choice. The colour theme awaits the user's confirmation.
+
+
+## Open items built (2026-12-24)
+
+**AI page**: the provider table fits at 1024 and 1440 px in both directions (scroll width equals client width). At 1024 px the transport detail moves under the model name and its own column is hidden. The 1024 px scroll left from the previous round is closed.
+
+**Sample labels in Arabic**: 55 labels added (job titles, departments, locations, statuses, transfer reasons, onboarding and offboarding task names). Directory rows, the profile dialog and transfer rows now pass these labels through `tr()`. Verified in Arabic: department, title, location and status show in Arabic; Lifecycle shows no leftover English from the list.
+
+**Left as data**: person names in the sample directory stay English. They are sample records, not interface text.
+
+**Not built, waiting on the user**: the bank file (WPS) layout (needs the letter); the GOSI overtime value (needs the user's choice); colour theme confirmation.
+
+**Tests**: lint 0; tsc OK; build OK; unit 54/54; API 60/60; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit 32/32 (no overflow, clipping, SAR text or page errors; only phone tables scroll sideways).

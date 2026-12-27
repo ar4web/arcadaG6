@@ -170,6 +170,8 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 /* Provider table wraps its long descriptions instead of forcing a sideways scroll on desktop */
 .ai-provider-table th,.ai-provider-table td{white-space:normal}
 .ai-provider-table td:last-child{white-space:nowrap}
+.ai-inline-transport{display:none}
+@media(max-width:1200px){.ai-col-transport{display:none}.ai-inline-transport{display:block;color:var(--muted)}}
 /* On phones keep the last rows clear of the floating Sign out button */
 @media(max-width:767px){body:has(.signout-button){padding-bottom:88px}}
 

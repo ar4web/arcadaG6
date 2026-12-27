@@ -135,9 +135,9 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
         <CardHeader title={tr('Transfer requests')} subtitle={tr('Move people between departments with a recorded approval decision.')} action={<button className="button secondary compact" onClick={() => setShowTransfer(true)}><Plus size={14}/>{tr('New transfer')}</button>}/>
         <div className="table-scroll"><table><thead><tr><th>{tr('Employee')}</th><th>{tr('From → To')}</th><th>{tr('Effective')}</th><th>{tr('Reason')}</th><th>{tr('Status')}</th><th>{tr('Action')}</th></tr></thead><tbody>
           {transfers.map(t => { const e = employees.find(x => x.id === t.employeeId); return <tr key={t.id}>
-            <td><div className="person-cell"><Avatar name={e?.name ?? tr('Former employee')} index={0}/><span><strong>{e?.name ?? tr('Former employee')}</strong><small>{e?.title}</small></span></div></td>
-            <td><strong>{t.fromDepartment}</strong><small> → {t.toDepartment} · {t.toTitle}</small></td>
-            <td>{shortDate(t.effectiveDate)}</td><td>{t.reason}</td>
+            <td><div className="person-cell"><Avatar name={e?.name ?? tr('Former employee')} index={0}/><span><strong>{e?.name ?? tr('Former employee')}</strong><small>{e ? tr(e.title) : ''}</small></span></div></td>
+            <td><strong>{tr(t.fromDepartment)}</strong><small> → {tr(t.toDepartment)} · {tr(t.toTitle)}</small></td>
+            <td>{shortDate(t.effectiveDate)}</td><td>{tr(t.reason)}</td>
             <td><Badge tone={t.status === 'Approved' ? 'green' : t.status === 'Pending' ? 'orange' : 'gray'}>{t.status === 'Approved' && !t.applied && t.effectiveDate > workspaceToday() ? `${tr('Scheduled')} · ${shortDate(t.effectiveDate)}` : tr(t.status)}</Badge></td>
             <td>{t.status === 'Pending' ? <div className="table-actions"><button className="approve-button" title={tr('Approve transfer')} aria-label={`Approve transfer for ${e?.name}`} onClick={() => decideTransfer(t.id, 'Approved')}><Check size={16}/></button><button className="icon-button danger-hover" title={tr('Decline transfer')} aria-label={`Decline transfer for ${e?.name}`} onClick={() => decideTransfer(t.id, 'Declined')}><X size={16}/></button></div> : <span className="muted">{tr('Reviewed')}</span>}</td>
           </tr>; })}

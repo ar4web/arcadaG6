@@ -166,3 +166,13 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | U-07b | UI | Floating Sign out button covered the last rows on phones. | Medium | **Fixed** — bottom padding on phones while the button is present. |
 | A-08 | Arabic | Help and sign-in copy listed as untranslated. | Low | **Already done** — the dictionary has the entries; the note was stale. |
 | A-09 | Arabic | Sample seed data (names, reasons) is English in Arabic mode. | Low | **Open** — product decision on sample data. |
+
+## Round: open items (2026-12-24)
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| U-07c | UI | AI page table scrolled sideways at 1024 px. | **Fixed** — transport moves under the model name at ≤1200 px; no sideways scroll at 1024 or 1440 px. |
+| A-09 | Arabic | Sample labels (job titles, departments, locations, statuses, reasons, task names) showed in English in Arabic mode. | **Fixed** for the directory, profile, Lifecycle and task lists — 55 labels added. Person names remain English by design (sample records). |
+| W-01 | Payroll | Bank file (WPS) layout. | **Waiting on user** — needs the WPS specification letter. |
+| G-01 | Payroll | GOSI overtime inclusion default. | **Waiting on user** — user chooses in Payroll settings; not decided by the team. |
+| T-01 | Brand | Colour theme. | **Waiting on user** — confirmation. |
