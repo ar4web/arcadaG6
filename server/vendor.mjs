@@ -33,16 +33,75 @@ export function clientWorkers(state, clientId) {
   return people.filter(p => p.clientId === clientId).map(p => clientWorker(p, client.sites));
 }
 
+// ---- Assignment history --------------------------------------------------------------------------------------------
+// A worker's client can change. Each period a worker belonged to a client is kept as a row:
+// { employeeId, clientId, siteId, from, to }. "from" is inclusive, "to" is exclusive (null = still assigned).
+// Days before a change keep showing for the client that was responsible on that day.
+export const ASSIGNMENTS_KEY = 'arcada-client-assignments-v1';
+export const EARLIEST = '1970-01-01';
+
+export function assignmentHistory(state) {
+  return Array.isArray(state[ASSIGNMENTS_KEY]) ? state[ASSIGNMENTS_KEY] : [];
+}
+
 /**
- * Timesheet rows for every worker of this client in one month, from the punch log. Only the totals a client needs:
- * no coordinates, IP, device, or internal review notes.
+ * Workers that already had a client before any history was recorded are treated as assigned from the start.
+ * This is read-only: the stored history is only changed by recordAssignments on a people save.
  */
-export function timesheetRows({ workers, month, recordsFor, decisions }) {
+export function effectiveHistory(history, people) {
+  const out = [...history];
+  for (const p of people ?? []) {
+    if (p.clientId && !history.some(a => a.employeeId === p.id)) {
+      out.push({ employeeId: p.id, clientId: p.clientId, siteId: p.siteId ?? '', from: EARLIEST, to: null });
+    }
+  }
+  return out;
+}
+
+export function isAssignedOn(history, employeeId, clientId, date) {
+  return history.some(a => a.employeeId === employeeId && a.clientId === clientId && a.from <= date && (!a.to || date < a.to));
+}
+
+/**
+ * Work out the new history after a people save. Reassigning closes the previous period (the old client keeps
+ * those days) and opens a new one from the change date. Pure: returns a new array.
+ */
+export function recordAssignments(prevPeople, nextPeople, history, today) {
+  const out = history.map(a => ({ ...a }));
+  const prevBy = new Map((prevPeople ?? []).map(p => [p.id, p.clientId ?? '']));
+  for (const p of nextPeople ?? []) {
+    const next = p.clientId ?? '';
+    const site = p.siteId ?? '';
+    const prev = prevBy.has(p.id) ? prevBy.get(p.id) : null;
+    if (prev === next && (!next || out.some(a => a.employeeId === p.id && !a.to && a.siteId === site))) continue;
+    if (prev === null && !next) continue;
+    const open = out.find(a => a.employeeId === p.id && !a.to);
+    if (open) open.to = today;
+    if (next) out.push({ employeeId: p.id, clientId: next, siteId: site, from: today, to: null });
+  }
+  return out;
+}
+
+/** Workers shown on a client's timesheets: current workers plus anyone who worked for it before. */
+export function clientTimesheetWorkers(state, clientId, history) {
+  const client = clientRecord(state, clientId);
+  if (!client) return [];
+  const people = Array.isArray(state['arcada-people-v1']) ? state['arcada-people-v1'] : [];
+  const ids = new Set(history.filter(a => a.clientId === clientId).map(a => a.employeeId));
+  return people.filter(p => p.clientId === clientId || ids.has(p.id)).map(p => clientWorker(p, client.sites));
+}
+
+/**
+ * Timesheet rows for the workers of this client in one month, from the punch log. Only the totals a client needs:
+ * no coordinates, IP, device, or internal review notes. Only days on which the worker was assigned to this client.
+ */
+export function timesheetRows({ workers, month, recordsFor, decisions, clientId, history }) {
   const rows = [];
   for (const w of workers) {
     const byDate = new Map();
     for (const r of recordsFor(w.id)) {
       if (!r.date || !r.date.startsWith(`${month}-`)) continue;
+      if (!isAssignedOn(history, w.id, clientId, r.date)) continue;
       if (!byDate.has(r.date)) byDate.set(r.date, []);
       byDate.get(r.date).push(r);
     }
@@ -64,7 +123,9 @@ export function timesheetRows({ workers, month, recordsFor, decisions }) {
 export function vendorPortal({ state, clientId, month, recordsFor, decisions, requests }) {
   const client = clientRecord(state, clientId);
   if (!client) return null;
+  const history = effectiveHistory(assignmentHistory(state), state['arcada-people-v1']);
   const workers = clientWorkers(state, clientId);
+  const timesheetWorkers = clientTimesheetWorkers(state, clientId, history);
   const contracts = (Array.isArray(state['arcada-client-contracts-v1']) ? state['arcada-client-contracts-v1'] : [])
     .filter(c => c.clientId === clientId)
     .map(c => ({ id: c.id, kind: c.kind, title: c.title, status: c.status, startDate: c.startDate, endDate: c.endDate, value: c.value }));
@@ -75,7 +136,7 @@ export function vendorPortal({ state, clientId, month, recordsFor, decisions, re
     client: { id: client.id, name: client.name, sites: (client.sites ?? []).map(s => ({ id: s.id, name: s.name, city: s.city ?? '' })) },
     month,
     workers,
-    timesheets: timesheetRows({ workers, month, recordsFor, decisions }),
+    timesheets: timesheetRows({ workers: timesheetWorkers, month, recordsFor, decisions, clientId, history }),
     contracts,
     billing,
     requests: requests.filter(r => r.clientId === clientId).map(publicRequest),
@@ -87,7 +148,7 @@ export function publicRequest(r) {
 }
 
 /** Check a timesheet decision from the client. Returns { ok, error } and the cleaned values. */
-export function checkDecision(body, { workers, recordsFor }) {
+export function checkDecision(body, { workers, recordsFor, isAssigned }) {
   const decision = body?.decision;
   if (!VENDOR_DECISIONS.includes(decision)) return { ok: false, status: 400, error: 'Choose approve or dispute.' };
   const employeeId = String(body?.employeeId ?? '');
@@ -97,6 +158,7 @@ export function checkDecision(body, { workers, recordsFor }) {
   if (!DATE.test(date) || !recordsFor(employeeId).some(r => r.date === date)) {
     return { ok: false, status: 400, error: 'There is no attendance for that worker on that day.' };
   }
+  if (isAssigned && !isAssigned(employeeId, date)) return { ok: false, status: 403, error: 'That worker was not assigned to your company on that day.' };
   if (decision === 'disputed' && note.length < 5) return { ok: false, status: 400, error: 'Say what is wrong with this day (at least 5 characters).' };
   return { ok: true, employeeId, date, decision, note };
 }

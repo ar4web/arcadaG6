@@ -273,3 +273,12 @@ Verification: `scripts/language.mjs` (16 checks: API, then browser). Shows that 
 
 Gates at this round: eslint 0; tsc OK; build OK; unit 107/107; API 93/93; smoke 50/50; risks 27/27; employee OK; payroll OK; language 16/16; accounts 13/13; RBAC 50/50; visual EN 54/54 and AR 54/54 clean.
 Note: `test:smoke` and `test:risks` are run as `node scripts/smoke.mjs` and `node scripts/risks.mjs` (no npm script).
+
+## Round: client assignment history (2026-12-24)
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| VEN-06 | Data history | Reassigning a worker moved all past attendance to the new client. Fixed with period history; past days stay with the client that was responsible on that day. | **Fixed and verified** (`scripts/rbac.mjs` reassignment checks) |
+| VEN-07 | Integrity | The assignment history cannot be written by any client; it is recorded only on a people save. | **Verified** (403 check) |
+
+Gates: rbac 60/60; unit 107/107; API 93/93; accounts 13/13; language 16/16; smoke 50/50; risks 27/27; employee, payroll; lint and tsc clean.
