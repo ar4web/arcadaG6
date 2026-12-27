@@ -5,6 +5,8 @@ import { readFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSy
 import { join, extname, normalize, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STAFF_WRITE_ROLES, PAYROLL_KEYS, PAYROLL_ROLES, redactStateFor, linkedEmployee, employeeProfile, employeePayslips, employeeLeave, validateLeave, newLeaveRequest } from './access.mjs';
+import { randomUUID } from 'node:crypto';
+import { ATTENDANCE_RECORDS_KEY, ATTENDANCE_SETTINGS_KEY, evaluateCheck, cleanSites, riyadhClock } from './attendance.mjs';
 import { ROLES, hashPassword, verifyPassword, validEmail, validPassword, createUserStore, createSessions, createLoginLimiter, newTotpSecret, matchTotp, otpauthUri } from './auth.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -150,6 +152,38 @@ async function api(req, res, url) {
     return send(res, 200, { profile: employeeProfile(employee), leave: employeeLeave(state, employee.id), payslips });
   }
 
+  // Attendance: an employee checks in or out from their own device. The server decides (geofence,
+  // accuracy, Riyadh clock, one open session at a time). Read the state after the body (see leave).
+  if (path === '/api/me/attendance' && req.method === 'POST') {
+    if (session.role !== 'Employee') return send(res, 403, { error: 'Employees only.' });
+    const body = await readJson(req, 8 * 1024);
+    const state = readState();
+    const employee = linkedEmployee(state, session.employeeId);
+    if (!employee) return send(res, 403, { error: 'No employee record is linked to this account.' });
+    const records = Array.isArray(state[ATTENDANCE_RECORDS_KEY]) ? state[ATTENDANCE_RECORDS_KEY] : [];
+    const result = evaluateCheck({
+      employeeId: employee.id,
+      input: body,
+      sites: state[ATTENDANCE_SETTINGS_KEY]?.sites,
+      rules: state[ATTENDANCE_SETTINGS_KEY]?.rules,
+      records,
+      now: new Date(),
+      id: randomUUID(),
+    });
+    if (!result.ok) return send(res, result.status, { error: result.error, requiresReason: Boolean(result.requiresReason) });
+    saveValue(ATTENDANCE_RECORDS_KEY, [...records, result.record], undefined, true);
+    return send(res, 201, { ok: true, record: result.record });
+  }
+  if (path === '/api/me/attendance' && req.method === 'GET') {
+    if (session.role !== 'Employee') return send(res, 403, { error: 'Employees only.' });
+    const state = readState();
+    const employee = linkedEmployee(state, session.employeeId);
+    if (!employee) return send(res, 403, { error: 'No employee record is linked to this account.' });
+    const today = riyadhClock(new Date()).date;
+    const mine = (Array.isArray(state[ATTENDANCE_RECORDS_KEY]) ? state[ATTENDANCE_RECORDS_KEY] : []).filter(r => r.employeeId === employee.id);
+    const todays = mine.filter(r => r.date === today).sort((a, b) => a.at.localeCompare(b.at));
+    return send(res, 200, { today, records: mine.slice(-60), checkedIn: todays[todays.length - 1]?.type === 'in', sitesReady: cleanSites(state[ATTENDANCE_SETTINGS_KEY]?.sites).length > 0 });
+  }
   if (path === '/api/me/leave' && req.method === 'POST') {
     if (session.role !== 'Employee') return send(res, 403, { error: 'Employees only.' });
     // Read the body first, then the state: reading before the await could lose a request saved meanwhile.
@@ -172,6 +206,9 @@ async function api(req, res, url) {
     if (session.role === 'Viewer') return send(res, 403, { error: 'Viewers can read but not change the workspace.' });
     if (!STAFF_WRITE_ROLES.includes(session.role)) return send(res, 403, { error: 'Only staff roles can change the workspace.' });
     if (PAYROLL_KEYS.includes(key) && !PAYROLL_ROLES.includes(session.role)) return send(res, 403, { error: 'Only payroll roles can change payroll data.' });
+    // Check-in records are written only by the check-in route, so no one can edit a record by hand.
+    if (key === ATTENDANCE_RECORDS_KEY) return send(res, 403, { error: 'Attendance records are written by check-in only.' });
+    if (key === ATTENDANCE_SETTINGS_KEY && session.role !== 'Admin') return send(res, 403, { error: 'Only administrators can change check-in sites and rules.' });
     const body = await readJson(req, MAX_VALUE);
     if (!('value' in body)) return send(res, 400, { error: 'Missing value.' });
     const base = Number.isInteger(body.base) ? body.base : undefined;

@@ -428,3 +428,16 @@ Full report: `docs/AUDIT_REPORT.md`.
 - Used in: template address field (starts with the company address), payslip header (Payroll and My space), compliance pack header (Reports).
 - Not changed: employee work locations (seed records keep their city values), and the ZATCA seller name on Compliance (a legal field; its QR code carries no address).
 - Gates: eslint 0; tsc OK; build OK; unit 57/57; API 62/62; smoke 50/50; payroll 16/16; employee 14/14; risks 27/27. Browser check: Settings shows "Riyadh, Saudi Arabia".
+
+## Round: attendance with geofence and settings
+
+- Server (`server/attendance.mjs`): haversine distance; nearest site decides "inside"; device accuracy limit (default 50 m); one open session per employee per Riyadh day; outside the radius needs a reason of 5+ characters, saved and flagged; Late after work start + grace (default 08:00, 10 min); Riyadh clock (UTC+3).
+- Routes: `POST` and `GET /api/me/attendance` (Employee role only; body read before state).
+- Write rules: nobody can PUT `arcada-attendance-v1` directly (records are server-only); only Admin can PUT `arcada-attendance-settings-v1` (sites and rules).
+- Employee UI: "Check in and out" card in My space (`src/components/CheckInCard.tsx`); reads device position with high accuracy and shows the server's decision; asks for a reason when needed.
+- Admin UI: Attendance page (`src/pages/Attendance.tsx`) with sites, radius, rules and today's log. Managers and others see it read-only. Stored under `arcada-attendance-settings-v1`.
+- Also: `scripts/payroll.mjs` WPS filename regex had doubled backslashes and never matched; fixed, so the payroll bank-file check now runs for real (16/16).
+- Visual: checkbox row aligned; buttons spaced from card edge; floating Sign out button now reserves bottom space on desktop, not only phones.
+- Arabic strings for all new attendance text added to `src/lib/i18n.ts`.
+- Gates: eslint 0; tsc OK; build OK; unit 73/73; API 75/75; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit (EN and AR, 1440 and 390 px) no overflow, clipping or console errors.
+- Open: attendance uses device-reported location (a control, not proof); not tested on real phones or GPS; site coordinates and work hours need the user's values.

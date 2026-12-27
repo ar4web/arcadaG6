@@ -209,6 +209,36 @@ try {
   r = await call('GET', '/api/state', undefined, admin);
   check('arcada-payroll-runs-v1' in r.json, 'admin keeps full access to payroll data');
 
+  // Attendance: server-side geofence, accuracy, duplicate sessions, outside-area reason.
+  const attInside = { lat: 24.7137, lng: 46.6754, accuracy: 12 };
+  const attFar = { lat: 24.76, lng: 46.71, accuracy: 12 };
+  r = await call('POST', '/api/me/attendance', { action: 'in', ...attInside }, nadia);
+  check(r.status === 400 && /No check-in location/.test(r.json.error), 'attendance: check-in is refused before any site is set up');
+  r = await call('POST', '/api/me/attendance', { action: 'in', ...attInside }, admin);
+  check(r.status === 403, 'attendance: admin cannot check in from the employee endpoint');
+  r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [{ id: 'S-HQ', name: 'Head office', lat: 24.7136, lng: 46.6753, radiusM: 150 }], rules: {} }, base: 0 }, admin);
+  check(r.status === 200, 'attendance: admin saves a check-in site');
+  r = await call('POST', '/api/me/attendance', { action: 'in', ...attInside }, nadia);
+  check(r.status === 201 && r.json.record && r.json.record.siteId === 'S-HQ', 'attendance: check-in inside the site is accepted');
+  r = await call('POST', '/api/me/attendance', { action: 'in', ...attInside }, nadia);
+  check(r.status === 409, 'attendance: a second check-in while open is refused');
+  r = await call('POST', '/api/me/attendance', { action: 'out', ...attFar }, nadia);
+  check(r.status === 400 && r.json.requiresReason === true, 'attendance: check-out far from the site asks for a reason');
+  r = await call('POST', '/api/me/attendance', { action: 'out', ...attFar, reason: 'Client visit' }, nadia);
+  check(r.status === 201 && /outside area \(flagged\)/.test(r.json.record.status), 'attendance: check-out with a reason is accepted and flagged');
+  r = await call('POST', '/api/me/attendance', { action: 'in', lat: 24.7137, lng: 46.6754, accuracy: 900 }, nadia);
+  check(r.status === 400 && /not precise enough/.test(r.json.error), 'attendance: a poor-accuracy fix is refused');
+  r = await call('POST', '/api/me/attendance', { action: 'in', ...attInside }, nadia);
+  check(r.status === 201, 'attendance: check-in works again after a check-out');
+  r = await call('GET', '/api/me/attendance', undefined, nadia);
+  check(r.status === 200 && r.json.checkedIn === true && r.json.records.length >= 3 && r.json.sitesReady === true, 'attendance: employee sees own records and an open session');
+  r = await call('GET', '/api/state', undefined, admin);
+  check(Array.isArray(r.json['arcada-attendance-v1']) && r.json['arcada-attendance-v1'].length >= 3, 'attendance: admin sees the saved records');
+  r = await call('PUT', '/api/state/arcada-attendance-v1', { value: [], base: 0 }, admin);
+  check(r.status === 403, 'attendance: nobody can overwrite check-in records by hand, not even an admin');
+  r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [], rules: {} }, base: 0 }, managerCookie);
+  check(r.status === 403, 'attendance: a manager cannot change check-in sites or rules');
+
   const malformed = await fetch(`${base}/%E0%A4%A`);
   check(malformed.status === 400, 'malformed URL path returns 400, not 500');
 

@@ -415,5 +415,82 @@ check('Payroll payslips: escape names and print one page per employee', () => {
   assert.equal((html.match(/class="slip"/g) ?? []).length, 1);
 });
 
+// Attendance: geofence, accuracy, duplicate sessions, outside-area reasons, Riyadh clock.
+import { evaluateCheck, haversineMeters, riyadhClock } from '../server/attendance.mjs';
+const ATT_SITE = { id: 'S1', name: 'Head office', lat: 24.7136, lng: 46.6753, radiusM: 150 };
+const ATT_NOW = new Date('2026-12-24T04:50:00Z'); // 07:50 Riyadh, before the 08:00 start
+const attRun = (input, records = [], opts = {}) => evaluateCheck({ employeeId: 'EMP-1', input, sites: [ATT_SITE], rules: opts.rules ?? {}, records, now: opts.now ?? ATT_NOW, id: 'R' + records.length });
+const attInside = { lat: 24.7137, lng: 46.6754, accuracy: 12 };
+const attFar = { lat: 24.7600, lng: 46.7100, accuracy: 12 };
+check('attendance: haversine is near 845 km Riyadh to Jeddah', () => {
+  const d = haversineMeters(24.7136, 46.6753, 21.4858, 39.1925);
+  assert.ok(d > 840000 && d < 850000, String(d));
+});
+check('attendance: Riyadh clock is UTC+3 with the correct date at midnight', () => {
+  const c = riyadhClock(new Date('2026-12-23T22:30:00Z'));
+  assert.equal(c.date, '2026-12-24'); assert.equal(c.minutes, 90); /* 01:30 Riyadh */
+});
+check('attendance: inside the radius, on time, is accepted', () => {
+  const r = attRun({ action: 'in', ...attInside });
+  assert.equal(r.ok, true); assert.equal(r.record.status, 'On time'); assert.equal(r.record.reason, '');
+});
+check('attendance: check-in after work start plus grace is Late', () => {
+  const inGrace = attRun({ action: 'in', ...attInside }, [], { now: new Date('2026-12-24T05:05:00Z') /* 08:05, inside grace */ });
+  assert.equal(inGrace.ok, true); assert.equal(inGrace.record.status, 'On time');
+  const late = attRun({ action: 'in', ...attInside }, [], { now: new Date('2026-12-24T05:20:00Z') /* 08:20, after grace */ });
+  assert.equal(late.record.status, 'Late');
+});
+check('attendance: poor device accuracy is refused', () => {
+  const r = attRun({ action: 'in', lat: 24.7137, lng: 46.6754, accuracy: 400 });
+  assert.equal(r.ok, false); assert.equal(r.status, 400); assert.match(r.error, /not precise enough/);
+});
+check('attendance: missing accuracy is refused', () => {
+  const r = attRun({ action: 'in', lat: 24.7137, lng: 46.6754 });
+  assert.equal(r.ok, false);
+});
+check('attendance: a second check-in while open is refused (409)', () => {
+  const first = attRun({ action: 'in', ...attInside });
+  const second = attRun({ action: 'in', ...attInside }, [first.record]);
+  assert.equal(second.ok, false); assert.equal(second.status, 409);
+});
+check('attendance: check-out without an open session is refused (409)', () => {
+  const r = attRun({ action: 'out', ...attInside });
+  assert.equal(r.ok, false); assert.equal(r.status, 409);
+});
+check('attendance: check-out after check-in is accepted', () => {
+  const first = attRun({ action: 'in', ...attInside });
+  const out = attRun({ action: 'out', ...attInside }, [first.record]);
+  assert.equal(out.ok, true); assert.equal(out.record.status, 'Checked out');
+});
+check('attendance: outside the radius without a reason is refused and asks for one', () => {
+  const r = attRun({ action: 'in', ...attFar });
+  assert.equal(r.ok, false); assert.equal(r.requiresReason, true); assert.match(r.error, /Give a short reason/);
+});
+check('attendance: outside the radius with a reason is accepted and flagged', () => {
+  const r = attRun({ action: 'in', ...attFar, reason: 'Client site visit' });
+  assert.equal(r.ok, true); assert.match(r.record.status, /outside area \(flagged\)/); assert.equal(r.record.reason, 'Client site visit');
+});
+check('attendance: a reason shorter than 5 characters is not enough', () => {
+  const r = attRun({ action: 'in', ...attFar, reason: 'ok' });
+  assert.equal(r.ok, false);
+});
+check('attendance: outside-area reasons are refused when the rule is off', () => {
+  const r = attRun({ action: 'in', ...attFar, reason: 'Client site visit' }, [], { rules: { allowOutsideWithReason: false } });
+  assert.equal(r.ok, false); assert.equal(r.requiresReason, false);
+});
+check('attendance: a different employee open session does not block this one', () => {
+  const other = { id: 'X', employeeId: 'EMP-2', date: '2026-12-24', type: 'in', at: ATT_NOW.toISOString() };
+  const r = attRun({ action: 'in', ...attInside }, [other]);
+  assert.equal(r.ok, true);
+});
+check('attendance: no sites set up is refused with a clear message', () => {
+  const r = evaluateCheck({ employeeId: 'EMP-1', input: { action: 'in', ...attInside }, sites: [], rules: {}, records: [], now: ATT_NOW, id: 'R' });
+  assert.equal(r.ok, false); assert.match(r.error, /No check-in location/);
+});
+check('attendance: an invalid action is refused', () => {
+  const r = attRun({ action: 'lunch', ...attInside });
+  assert.equal(r.ok, false); assert.equal(r.status, 400);
+});
+
 console.log(results.join('\n'));
 console.log(`\n${results.filter(r => r.startsWith('PASS')).length} of ${results.length} unit checks passed.`);

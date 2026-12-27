@@ -1,0 +1,137 @@
+// Attendance with geofencing. The server makes every decision: it uses its own clock (Riyadh time,
+// UTC+3, no daylight saving) and the saved sites and rules, so a browser cannot change them.
+// The position comes from the device. A device can lie about its position, so the record
+// stores the distance and accuracy it reported; the rules stop check-ins that are imprecise or far away.
+
+export const ATTENDANCE_SETTINGS_KEY = 'arcada-attendance-settings-v1';
+export const ATTENDANCE_RECORDS_KEY = 'arcada-attendance-v1';
+const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
+const EARTH_RADIUS_M = 6371000;
+
+export const DEFAULT_ATTENDANCE_RULES = Object.freeze({
+  workStart: '08:00',       // check-ins after workStart + grace are marked Late
+  workEnd: '17:00',
+  graceMinutes: 10,
+  maxAccuracyM: 50,         // device-reported accuracy (metres) above this is refused
+  allowOutsideWithReason: true, // outside the radius only with a written reason, flagged for review
+});
+
+/** Great-circle distance in metres between two points given as degrees. */
+export function haversineMeters(lat1, lng1, lat2, lng2) {
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/** Clean saved sites: only valid coordinates and a radius from 20 to 2000 m. */
+export function cleanSites(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(s => s && typeof s === 'object')
+    .map(s => ({
+      id: String(s.id ?? ''),
+      name: String(s.name ?? '').slice(0, 80),
+      lat: Number(s.lat),
+      lng: Number(s.lng),
+      radiusM: Math.min(2000, Math.max(20, Number(s.radiusM) || 150)),
+    }))
+    .filter(s => s.id && Number.isFinite(s.lat) && Number.isFinite(s.lng) && Math.abs(s.lat) <= 90 && Math.abs(s.lng) <= 180);
+}
+
+export function cleanRules(raw) {
+  const r = { ...DEFAULT_ATTENDANCE_RULES, ...(raw && typeof raw === 'object' ? raw : {}) };
+  const hhmm = v => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? String(v) : null);
+  return {
+    workStart: hhmm(r.workStart) ?? DEFAULT_ATTENDANCE_RULES.workStart,
+    workEnd: hhmm(r.workEnd) ?? DEFAULT_ATTENDANCE_RULES.workEnd,
+    graceMinutes: Math.min(120, Math.max(0, Number(r.graceMinutes) || 0)),
+    maxAccuracyM: Math.min(1000, Math.max(5, Number(r.maxAccuracyM) || DEFAULT_ATTENDANCE_RULES.maxAccuracyM)),
+    allowOutsideWithReason: Boolean(r.allowOutsideWithReason),
+  };
+}
+
+/** Riyadh calendar date (YYYY-MM-DD) and minutes since midnight for a moment in time. */
+export function riyadhClock(date) {
+  const local = new Date(date.getTime() + RIYADH_OFFSET_MS);
+  return {
+    date: local.toISOString().slice(0, 10),
+    minutes: local.getUTCHours() * 60 + local.getUTCMinutes(),
+  };
+}
+
+const toMinutes = hhmm => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+
+/**
+ * Decide one check-in or check-out. Returns { ok: true, record } or { ok: false, status, error }.
+ * `input` = { action: 'in' | 'out', lat, lng, accuracy, reason }.
+ * `records` = all attendance records; only this employee's records for the same Riyadh date count.
+ */
+export function evaluateCheck({ employeeId, input, sites, rules, records, now, id }) {
+  const action = input?.action;
+  if (action !== 'in' && action !== 'out') return { ok: false, status: 400, error: 'Choose check in or check out.' };
+  const cleanedSites = cleanSites(sites);
+  if (cleanedSites.length === 0) return { ok: false, status: 400, error: 'No check-in location is set up yet. Ask your administrator.' };
+
+  const lat = Number(input.lat);
+  const lng = Number(input.lng);
+  const accuracy = Number(input.accuracy);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return { ok: false, status: 400, error: 'Your device did not send a valid location. Allow location access and try again.' };
+  }
+  const cleanedRules = cleanRules(rules);
+  if (!Number.isFinite(accuracy) || accuracy > cleanedRules.maxAccuracyM) {
+    const shown = Number.isFinite(accuracy) ? `±${Math.round(accuracy)} m` : 'unknown';
+    return { ok: false, status: 400, error: `Your location is not precise enough (${shown}). Move near a window or outdoors and try again.` };
+  }
+
+  const clock = riyadhClock(now);
+  const today = (records ?? []).filter(r => r.employeeId === employeeId && r.date === clock.date).sort((a, b) => a.at.localeCompare(b.at));
+  const last = today[today.length - 1];
+  const open = last?.type === 'in';
+  if (action === 'in' && open) return { ok: false, status: 409, error: 'You are already checked in.' };
+  if (action === 'out' && !open) return { ok: false, status: 409, error: 'You are not checked in.' };
+
+  // Nearest site decides whether the device is inside the area.
+  let nearest = null;
+  for (const site of cleanedSites) {
+    const d = haversineMeters(lat, lng, site.lat, site.lng);
+    if (!nearest || d < nearest.distanceM) nearest = { site, distanceM: d };
+  }
+  const inside = nearest.distanceM <= nearest.site.radiusM;
+  const reason = String(input.reason ?? '').trim().slice(0, 200);
+  if (!inside && !(cleanedRules.allowOutsideWithReason && reason.length >= 5)) {
+    return {
+      ok: false,
+      status: 400,
+      requiresReason: cleanedRules.allowOutsideWithReason,
+      error: `You are ${Math.round(nearest.distanceM)} m from ${nearest.site.name || 'the check-in point'}, outside the ${nearest.site.radiusM} m area.${cleanedRules.allowOutsideWithReason ? ' Give a short reason to check in from here; it is flagged for review.' : ''}`,
+    };
+  }
+
+  let status;
+  if (action === 'out') status = 'Checked out';
+  else if (clock.minutes > toMinutes(cleanedRules.workStart) + cleanedRules.graceMinutes) status = 'Late';
+  else status = 'On time';
+  if (!inside) status = `${status}, outside area (flagged)`;
+
+  return {
+    ok: true,
+    record: {
+      id,
+      employeeId,
+      date: clock.date,
+      type: action,
+      at: now.toISOString(),
+      siteId: nearest.site.id,
+      distanceM: Math.round(nearest.distanceM),
+      accuracyM: Math.round(accuracy),
+      status,
+      reason: inside ? '' : reason,
+    },
+  };
+}

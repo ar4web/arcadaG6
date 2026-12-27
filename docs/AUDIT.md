@@ -189,3 +189,18 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | T-01 | Brand | Colour theme. | — | **Applied** — blue primary and orange accent. Awaiting the user's confirmation. |
 
 Gates on this round: eslint 0; `tsc -b` OK; build OK; unit 56/56; API 62/62; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16.
+
+## Round: attendance and visual audit fixes
+
+| ID | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| ATT-01 | Attendance | Staff roles could overwrite check-in records through the generic state route. | High | **Fixed** — records key is refused for every role (`server/index.mjs`); covered by API test. |
+| ATT-02 | Attendance | Managers could change check-in sites and rules. | Medium | **Fixed** — settings key is Admin only; the page is read-only for other roles. |
+| ATT-03 | Attendance | Geofence, accuracy, duplicate session and outside-reason logic had no tests. | High | **Fixed** — 16 unit checks and 11 API checks. |
+| VIS-01 | Visual audit | Audit ran on the sign-in screen (no sign-in step), so pages were not measured. | High | **Fixed** — audit signs in (`AUDIT_EMAIL`, `AUDIT_PASSWORD`) and fails if the workspace does not render. |
+| VIS-02 | Visual audit | "SAR" check matched "SARIE" (bank code), giving a false payroll hit. | Low | **Fixed** — whole-word match. |
+| VIS-03 | Layout | Floating Sign out button covered the last row of content on desktop. | Medium | **Fixed** — bottom space reserved at all widths. |
+| VIS-04 | Layout | Attendance checkbox sat above its label; buttons touched the card edge. | Low | **Fixed**. |
+| PAY-01 | Payroll test | The bank-file filename regex had doubled backslashes, so the check never matched. | Medium | **Fixed**. |
+
+Gates: eslint 0; tsc OK; build OK; unit 73/73; API 75/75; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN and AR clean (mobile tables scroll inside their own wrappers by design).

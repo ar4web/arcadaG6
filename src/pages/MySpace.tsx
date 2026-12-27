@@ -3,6 +3,7 @@ import { useStoredState } from '../lib/store';
 import { COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS, WORKSPACE_KEY, DEFAULT_WORKSPACE } from '../lib/company';
 import { CalendarDays, Download, LogOut } from 'lucide-react';
 import { Badge, CardHeader, Avatar } from '../components/UI';
+import CheckInCard from '../components/CheckInCard';
 import { t, setLanguage, applyDocumentLanguage, currentLanguage } from '../lib/i18n';
 import { sar } from '../lib/ksa';
 import { payslipsHtml, type Payslip } from '../lib/payroll.ts';
@@ -97,6 +98,8 @@ export default function MySpace({ user }: { user: SessionUser }) {
           <div className="stat"><span>{t('Bank account')}</span><strong>{me.profile.bankAccount || t('Not set')}</strong></div>
         </div>
       </section>
+
+      <CheckInCard />
 
       <section className="card">
         <CardHeader title={t('Request leave')} subtitle={t('Requests are checked for dates, overlaps and your leave balance before they are sent.')}/>

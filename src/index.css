@@ -172,7 +172,8 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .ai-provider-table td:last-child{white-space:nowrap}
 .ai-inline-transport{display:none}
 @media(max-width:1200px){.ai-col-transport{display:none}.ai-inline-transport{display:block;color:var(--muted)}}
-/* On phones keep the last rows clear of the floating Sign out button */
+/* Keep the last rows clear of the floating Sign out button (more room on phones) */
+body:has(.signout-button){padding-bottom:72px}
 @media(max-width:767px){body:has(.signout-button){padding-bottom:88px}}
 
 /* Interface language: Arabic (right-to-left) */
