@@ -241,6 +241,13 @@ try {
   check(r.status === 400 && /No check-in location/.test(r.json.error), 'attendance: a site outside Saudi Arabia is not used for check-in');
   r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [{ id: 'S-HQ', name: 'Head office', address: 'Olaya Street, Riyadh', city: 'Riyadh', lat: 24.7136, lng: 46.6753, radiusM: 150 }], rules: {} }, base: 2 }, admin);
   check(r.status === 200, 'attendance: Riyadh site restored after the test');
+  // If every site is removed while someone is checked in, they can still check out (flagged).
+  r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [], rules: {} }, base: 3 }, admin);
+  check(r.status === 200, 'attendance: admin removes all sites');
+  r = await call('POST', '/api/me/attendance', { action: 'out', ...attInside }, nadia);
+  check(r.status === 201 && /no site set \(flagged\)/.test(r.json.record.status), 'attendance: check-out still works with no sites, and is flagged');
+  r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [{ id: 'S-HQ', name: 'Head office', address: 'Olaya Street, Riyadh', city: 'Riyadh', lat: 24.7136, lng: 46.6753, radiusM: 150 }], rules: {} }, base: 4 }, admin);
+  check(r.status === 200, 'attendance: Riyadh site restored again');
   r = await call('PUT', '/api/state/arcada-attendance-v1', { value: [], base: 0 }, admin);
   check(r.status === 403, 'attendance: nobody can overwrite check-in records by hand, not even an admin');
   r = await call('PUT', '/api/state/arcada-attendance-settings-v1', { value: { sites: [], rules: {} }, base: 0 }, managerCookie);

@@ -47,7 +47,9 @@ export default function CheckInCard() {
     setBusy(false);
     if (res.ok && json.record) {
       setNeedsReason(false); setReason('');
-      setMessage(`${action === 'in' ? t('Checked in') : t('Checked out')}: ${t(json.record.status)} · ${clockTime(json.record.at)}`);
+      // Show the status only when it adds something (late, or flagged); 'On time' and 'Checked out' are already said by the action.
+      const plain = json.record.status === 'On time' || json.record.status === 'Checked out';
+      setMessage(`${action === 'in' ? t('Checked in') : t('Checked out')} · ${clockTime(json.record.at)}${plain ? '' : ` · ${t(json.record.status)}`}`);
       await load();
     } else {
       setNeedsReason(Boolean(json.requiresReason));

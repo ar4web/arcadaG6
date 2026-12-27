@@ -95,7 +95,9 @@ export function evaluateCheck({ employeeId, input, sites, rules, records, now, i
   const action = input?.action;
   if (action !== 'in' && action !== 'out') return { ok: false, status: 400, error: 'Choose check in or check out.' };
   const cleanedSites = cleanSites(sites);
-  if (cleanedSites.length === 0) return { ok: false, status: 400, error: 'No check-in location is set up yet. Ask your administrator.' };
+  // With no sites set up, check-in is refused, but check-out is still allowed so nobody is left stuck in an open session.
+  const noSites = cleanedSites.length === 0;
+  if (noSites && action === 'in') return { ok: false, status: 400, error: 'No check-in location is set up yet. Ask your administrator.' };
 
   const lat = Number(input.lat);
   const lng = Number(input.lng);
@@ -116,15 +118,15 @@ export function evaluateCheck({ employeeId, input, sites, rules, records, now, i
   if (action === 'in' && open) return { ok: false, status: 409, error: 'You are already checked in.' };
   if (action === 'out' && !open) return { ok: false, status: 409, error: 'You are not checked in.' };
 
-  // Nearest site decides whether the device is inside the area.
+  // Nearest site decides whether the device is inside the area. With no sites, the check-out cannot be verified and is flagged.
   let nearest = null;
   for (const site of cleanedSites) {
     const d = haversineMeters(lat, lng, site.lat, site.lng);
     if (!nearest || d < nearest.distanceM) nearest = { site, distanceM: d };
   }
-  const inside = nearest.distanceM <= nearest.site.radiusM;
+  const inside = noSites ? false : nearest.distanceM <= nearest.site.radiusM;
   const reason = String(input.reason ?? '').trim().slice(0, 200);
-  if (!inside && !(cleanedRules.allowOutsideWithReason && reason.length >= 5)) {
+  if (!noSites && !inside && !(cleanedRules.allowOutsideWithReason && reason.length >= 5)) {
     return {
       ok: false,
       status: 400,
@@ -137,7 +139,8 @@ export function evaluateCheck({ employeeId, input, sites, rules, records, now, i
   if (action === 'out') status = 'Checked out';
   else if (clock.minutes > toMinutes(cleanedRules.workStart) + cleanedRules.graceMinutes) status = 'Late';
   else status = 'On time';
-  if (!inside) status = `${status}, outside area (flagged)`;
+  if (noSites) status = `${status}, no site set (flagged)`;
+  else if (!inside) status = `${status}, outside area (flagged)`;
 
   return {
     ok: true,
@@ -147,11 +150,11 @@ export function evaluateCheck({ employeeId, input, sites, rules, records, now, i
       date: clock.date,
       type: action,
       at: now.toISOString(),
-      siteId: nearest.site.id,
-      distanceM: Math.round(nearest.distanceM),
+      siteId: noSites ? '' : nearest.site.id,
+      distanceM: noSites ? null : Math.round(nearest.distanceM),
       accuracyM: Math.round(accuracy),
       status,
-      reason: inside ? '' : reason,
+      reason: inside ? '' : (noSites ? 'No check-in site set' : reason),
     },
   };
 }

@@ -459,3 +459,15 @@ Full report: `docs/AUDIT_REPORT.md`.
 - The outline is hand-drawn and approximate. Street-level placement needs a street map, which means allowing a map tile host in the content policy. Not done; waiting for the user's decision.
 - Tests: unit 81/81 (projection round-trip, outline and cities inside the map area, points outside rejected).
 - Gates: eslint 0; tsc OK; build OK; visual audit EN no overflow, clipping or errors.
+
+## Round: audit and bug fixes (attendance)
+
+Audit of the attendance work, then fixes. Each bug has a test that failed before the fix.
+
+- BUG: admin "Today's check-ins" only refreshed at sign-in, so new check-ins did not appear. Fixed: the page reads records from the server on open and every 15 s. Verified in a browser: the check-in appeared on the open admin page within 16 s, no reload.
+- BUG: once every site was removed, an employee who was checked in could not check out. Fixed: check-out is allowed with no sites and is flagged "no site set"; check-in is still refused. Unit and API tests added.
+- UX: the employee check-in message read "Checked out: Checked out · 21:00". Fixed: shows the action and time, and the status only when it adds something (late, flagged).
+- Verified in a browser: employee check-out with a simulated device location, no page errors.
+- Checked and found correct: client sync keys match the server pattern; the server refuses direct writes to the records key; cleanRules handles bad input; the record and session logic runs read-check-write without awaits in between, so two requests cannot both open a session.
+- Known and left open: check-in records grow without limit in the workspace file; the admin page refreshes the whole workspace every 15 s (should be a records-only endpoint); location comes from the device and can be spoofed (a control, not proof); the country map outline is approximate.
+- Gates: eslint 0; tsc OK; build OK; unit 83/83; API 81/81; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN and AR (1440 and 390 px) clean.

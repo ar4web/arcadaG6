@@ -547,5 +547,15 @@ check('map: a point clicked in the Gulf or outside the map is not accepted', () 
   assert.equal(pointInMapBounds(25, 60), false);
 });
 
+check('attendance: check-out is allowed when no sites are set, and is flagged', () => {
+  const first = attRun({ action: 'in', ...attInside });
+  const out = evaluateCheck({ employeeId: 'EMP-1', input: { action: 'out', ...attFar }, sites: [], rules: {}, records: [first.record], now: ATT_NOW, id: 'R9' });
+  assert.equal(out.ok, true); assert.match(out.record.status, /no site set \(flagged\)/); assert.equal(out.record.siteId, '');
+});
+check('attendance: check-in is still refused when no sites are set', () => {
+  const r = evaluateCheck({ employeeId: 'EMP-1', input: { action: 'in', ...attInside }, sites: [], rules: {}, records: [], now: ATT_NOW, id: 'R8' });
+  assert.equal(r.ok, false);
+});
+
 console.log(results.join('\n'));
 console.log(`\n${results.filter(r => r.startsWith('PASS')).length} of ${results.length} unit checks passed.`);

@@ -209,3 +209,8 @@ Gates: eslint 0; tsc OK; build OK; unit 73/73; API 75/75; smoke 50/50; risks 27/
 | ATT-05 | Attendance | Address search needs a mapping or National Address key. | — | **Open** — waiting for the user's key; the admin uses city centres and coordinates until then. |
 
 | ATT-06 | Attendance | Admin had to type coordinates by hand; no map. | Medium | **Fixed** — clickable Saudi map sets the coordinates (browser-checked). Outline approximate; street-level map is open pending a decision on allowing a tile host. |
+
+| ATT-07 | Attendance | Admin "Today's check-ins" did not refresh after a new check-in. | Medium | **Fixed** — reads from the server on open and every 15 s; verified in a browser. |
+| ATT-08 | Attendance | Employee checked in could not check out after all sites were removed. | High | **Fixed** — check-out allowed with no sites, flagged; tests at unit and API level. |
+| UX-02 | Attendance | Check-in message repeated the action ("Checked out: Checked out"). | Low | **Fixed**. |
+| ATT-09 | Attendance | Records grow without limit; admin refresh loads the whole workspace every 15 s. | Medium | **Open** — add a records-only endpoint and a retention rule. |

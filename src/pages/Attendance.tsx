@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { t as tr } from '../lib/i18n';
 import { useStoredState } from '../lib/store';
@@ -15,7 +15,21 @@ const riyadhTime = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { 
 export default function Attendance({ notify, log, role }: Props) {
   const canEdit = role === 'Admin';
   const [settings, setSettings] = useStoredState<AttendanceSettings>(ATTENDANCE_SETTINGS_KEY, { sites: [], rules: DEFAULT_RULES });
-  const [records] = useStoredState<AttendanceRecord[]>(ATTENDANCE_RECORDS_KEY, []);
+  // Check-ins are written by the server, so read them from there and refresh, not from a browser copy.
+  const [records, setRecords] = useState<AttendanceRecord[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    async function refresh() {
+      const res = await fetch('/api/state', { credentials: 'same-origin' }).catch(() => null);
+      if (!res || !res.ok || cancelled) return;
+      const json = await res.json().catch(() => ({})) as Record<string, unknown>;
+      const list = json[ATTENDANCE_RECORDS_KEY];
+      if (!cancelled && Array.isArray(list)) setRecords(list as AttendanceRecord[]);
+    }
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, []);
   const [people] = useStoredState<{ id: string; name: string }[]>('arcada-people-v1', []);
   const [draft, setDraft] = useState({ name: '', address: '', city: '', lat: '', lng: '', radiusM: '150' });
   const [locating, setLocating] = useState(false);
