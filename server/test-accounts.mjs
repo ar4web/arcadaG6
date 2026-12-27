@@ -11,6 +11,8 @@ export const TEST_ACCOUNTS = Object.freeze([
   { email: 'test.viewer@arcada.example', name: 'Test Viewer', role: 'Viewer' },
   // Linked to a demo employee record so the employee self-service pages have data.
   { email: 'test.employee@arcada.example', name: 'Test Employee', role: 'Employee', employeeId: 'EMP-1001' },
+  // Client (vendor) account linked to a demo client company (CLI-1001) and its workers.
+  { email: 'test.vendor@arcada.example', name: 'Test Client', role: 'Vendor', clientId: 'CLI-1001' },
 ]);
 
 /**
@@ -36,14 +38,16 @@ export function ensureTestAccounts(store, env = process.env, log = console) {
       store.add({
         email: account.email, name: account.name, role: account.role,
         ...(account.employeeId ? { employeeId: account.employeeId } : {}),
+        ...(account.clientId ? { clientId: account.clientId } : {}),
         passwordHash: hashPassword(password),
       });
       created.push(account.email);
       continue;
     }
     const wantEmployee = account.employeeId ?? undefined;
-    if (existing.role !== account.role || existing.employeeId !== wantEmployee) {
-      store.update(account.email, { role: account.role, employeeId: wantEmployee });
+    const wantClient = account.clientId ?? undefined;
+    if (existing.role !== account.role || existing.employeeId !== wantEmployee || existing.clientId !== wantClient) {
+      store.update(account.email, { role: account.role, employeeId: wantEmployee, clientId: wantClient });
       repaired.push(account.email);
     }
   }

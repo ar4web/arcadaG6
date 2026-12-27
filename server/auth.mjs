@@ -3,7 +3,7 @@ import { randomBytes, scryptSync, timingSafeEqual, randomUUID, createHmac } from
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-export const ROLES = ['Admin', 'Manager', 'Viewer', 'Finance', 'Employee'];
+export const ROLES = ['Admin', 'Manager', 'Viewer', 'Finance', 'Employee', 'Vendor'];
 const SESSION_MS = 8 * 60 * 60 * 1000;
 
 export function hashPassword(password) {
@@ -117,7 +117,7 @@ export function createSessions() {
   return {
     create(user) {
       const token = randomUUID() + randomBytes(16).toString('hex');
-      sessions.set(token, { email: user.email, role: user.role, name: user.name, employeeId: user.employeeId, language: user.language === 'ar' ? 'ar' : 'en', expires: Date.now() + SESSION_MS });
+      sessions.set(token, { email: user.email, role: user.role, name: user.name, employeeId: user.employeeId, clientId: user.clientId, language: user.language === 'ar' ? 'ar' : 'en', expires: Date.now() + SESSION_MS });
       return token;
     },
     get(token) {
