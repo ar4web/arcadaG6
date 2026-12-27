@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useStoredState } from '../lib/store';
+import { COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS, WORKSPACE_KEY, DEFAULT_WORKSPACE } from '../lib/company';
 import { CalendarDays, Download, LogOut } from 'lucide-react';
 import { Badge, CardHeader, Avatar } from '../components/UI';
 import { t, setLanguage, applyDocumentLanguage, currentLanguage } from '../lib/i18n';
@@ -21,6 +23,8 @@ async function call(method: string, path: string, body?: unknown) {
 
 /** Employee self-service: own profile, leave balance and requests, and own payslips. Nothing about other people. */
 export default function MySpace({ user }: { user: SessionUser }) {
+  const [workspaceName] = useStoredState<string>(WORKSPACE_KEY, DEFAULT_WORKSPACE);
+  const [companyAddress] = useStoredState<string>(COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS);
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -57,7 +61,7 @@ export default function MySpace({ user }: { user: SessionUser }) {
   }
 
   function downloadPayslip(slip: PaySlip) {
-    const html = payslipsHtml({ month: slip.month }, [slip.line], 'Qimma Group');
+    const html = payslipsHtml({ month: slip.month }, [slip.line], `${workspaceName}, ${companyAddress}`);
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;

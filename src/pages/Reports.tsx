@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Download, ShieldCheck, Users, DoorOpen, FileWarning, Wallet, CalendarDays } from 'lucide-react';
 import { Badge, CardHeader } from '../components/UI';
 import { buildCompliancePack, packToHtml } from '../lib/compliancePack';
+import { useStoredState } from '../lib/store';
+import { COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS, WORKSPACE_KEY, DEFAULT_WORKSPACE } from '../lib/company';
 import { departments, exportCsv, totalWage, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
 import { amount, documentStatus, gosi, gosiTrackFor, nitaqatWeight, saudization, workspaceToday, wpsSummary } from '../lib/ksa';
 import { t as tr } from '../lib/i18n';
@@ -15,6 +17,8 @@ interface Props {
 }
 
 export default function Reports({ employees, documents, transfers, notify, log }: Props) {
+  const [workspaceName] = useStoredState<string>(WORKSPACE_KEY, DEFAULT_WORKSPACE);
+  const [companyAddress] = useStoredState<string>(COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS);
   const [exported, setExported] = useState('');
   const referenceDate = workspaceToday();
 
@@ -34,7 +38,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
   const pendingTransfers = transfers.filter(t => t.status === 'Pending');
 
   function downloadPack() {
-    const pack = buildCompliancePack('Arcada workspace', employees, documents, transfers, referenceDate);
+    const pack = buildCompliancePack(`${workspaceName}, ${companyAddress}`, employees, documents, transfers, referenceDate);
     const url = URL.createObjectURL(new Blob([packToHtml(pack)], { type: 'text/html;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;

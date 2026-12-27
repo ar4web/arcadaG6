@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CalendarDays, Check, Download, FileText, LockKeyhole, Wallet } from 'lucide-react';
 import { Badge, CardHeader, EmptyState } from '../components/UI';
 import { buildWpsFile, wpsEmployerReady, type WpsEmployer } from '../lib/wpsFile.ts';
+import { COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS, WORKSPACE_KEY, DEFAULT_WORKSPACE } from '../lib/company';
 type WpsEmployerSettings = { establishmentId?: string; bankClientId?: string; bankSarieId?: string; companyIban?: string };
 import { newId, seedEmployees, migrateEmployees, type Employee, type Role } from '../lib/data';
 import { useStoredState } from '../lib/store';
@@ -24,6 +25,8 @@ const currentMonth = () => new Date().toISOString().slice(0, 7);
 export default function Payroll({ notify, audit, role }: { notify: (s: string) => void; audit: (s: string) => void; role: Role }) {
   const [runs, setRuns] = useStoredState<PayrollRun[]>('arcada-payroll-runs-v1', []);
   const [employees] = useStoredState<Employee[]>('arcada-people-v1', seedEmployees, migrateEmployees);
+  const [workspaceName] = useStoredState<string>(WORKSPACE_KEY, DEFAULT_WORKSPACE);
+  const [companyAddress] = useStoredState<string>(COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS);
   const [ramadanSetting] = useStoredState('arcada-ramadan-v1', false);
   const [payrollSettings, setPayrollSettings] = useStoredState<WpsEmployerSettings>('arcada-payroll-settings-v1', { establishmentId: '', bankClientId: '', bankSarieId: '', companyIban: '' });
   const employer: WpsEmployer = { establishmentId: payrollSettings.establishmentId ?? '', bankClientId: payrollSettings.bankClientId ?? '', bankSarieId: payrollSettings.bankSarieId ?? '', companyIban: payrollSettings.companyIban ?? '' };
@@ -89,7 +92,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
 
   function downloadPayslips() {
     if (!selected || selected.status === 'Draft') return;
-    const html = payslipsHtml(selected, lines, 'Qimma Group');
+    const html = payslipsHtml(selected, lines, `${workspaceName}, ${companyAddress}`);
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;

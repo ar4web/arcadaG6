@@ -708,6 +708,7 @@ const ar: Record<string, string> = {
   "Calculation source": "مصدر الحساب",
   "Canonical navigation names remain consistent for all users. These labels are a saved internal naming reference for your organization.": "تبقى أسماء التنقل المعتمدة متسقة لجميع المستخدمين. هذه التسميات مرجع داخلي محفوظ لمؤسستك.",
   "Company name": "اسم الشركة",
+  "Company address": "عنوان الشركة",
   "Compliance QR — TLV preview": "معاينة رمز الامتثال QR — TLV",
   "Compliance area": "مجال الامتثال",
   "Component naming conventions": "قواعد تسمية المكونات",

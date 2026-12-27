@@ -421,3 +421,10 @@ Full report: `docs/AUDIT_REPORT.md`.
 - Audit message no longer shows the SAR currency code.
 - Gates: eslint 0; tsc OK; build OK; unit 57/57; API 62/62; payroll 16/16; smoke 50/50; employee 14/14; risks 27/27.
 - Open: decimal mark, value-date format, 57-BANK code and file name need bank or Mudad confirmation.
+
+## Round: company address Riyadh, Saudi Arabia
+
+- New saved setting `arcada-company-address-v1` (default "Riyadh, Saudi Arabia"), editable in Settings > General under "Company address" (`src/lib/company.ts`).
+- Used in: template address field (starts with the company address), payslip header (Payroll and My space), compliance pack header (Reports).
+- Not changed: employee work locations (seed records keep their city values), and the ZATCA seller name on Compliance (a legal field; its QR code carries no address).
+- Gates: eslint 0; tsc OK; build OK; unit 57/57; API 62/62; smoke 50/50; payroll 16/16; employee 14/14; risks 27/27. Browser check: Settings shows "Riyadh, Saudi Arabia".

@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { Badge, CardHeader } from '../components/UI';
 import { buildHtml, buildSegmentRows, fields, fieldsUsed, templates, type Segment, type SegmentRow } from '../lib/templates';
+import { useStoredState } from '../lib/store';
+import { COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS } from '../lib/company';
 
 interface Props {
   notify: (s: string) => void;
@@ -15,7 +17,8 @@ export default function Templates({ notify, log }: Props) {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(templates[0].id);
   // Values are shared across templates, so the company name and CR number only need entering once.
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [companyAddress] = useStoredState(COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS);
+  const [values, setValues] = useState<Record<string, string>>(() => ({ address: companyAddress }));
 
   const selected = templates.find(t => t.id === selectedId) ?? templates[0];
   const keys = fieldsUsed(selected);
