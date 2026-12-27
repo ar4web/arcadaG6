@@ -1,7 +1,7 @@
 // Runtime settings from environment variables. Secrets stay on the server and are never sent to the browser.
 // Copy .env.example to .env and fill in only what you have. Anything left empty falls back to manual entry.
 
-/** Origin of a map tile URL (https only). Returns null when unset or invalid. */
+/** Origin of the map tile URL MAP_TILE_URL (https only). Returns null when unset or invalid. */
 export function tileOrigin(url) {
   if (!url) return null;
   try {
@@ -14,10 +14,10 @@ export function tileOrigin(url) {
 
 /**
  * Content Security Policy. Scripts and styles stay 'self' only (no inline styles or scripts).
- * The map tile host is added to img-src only when ARCADA_MAP_TILE_URL is set.
+ * The map tile host is added to img-src only when MAP_TILE_URL is set.
  */
 export function buildCsp(env = process.env) {
-  const tiles = tileOrigin(env.ARCADA_MAP_TILE_URL);
+  const tiles = tileOrigin(env.MAP_TILE_URL);
   const img = ["'self'", 'data:', ...(tiles ? [tiles] : [])].join(' ');
   return [
     "default-src 'self'",
@@ -41,8 +41,9 @@ export function zatcaMode(env = process.env) {
  */
 export function publicConfig(env = process.env) {
   return {
-    mapTiles: false,            // becomes true once the tile renderer is built and ARCADA_MAP_TILE_URL is set
-    addressLookup: false,       // becomes true once the National Address adapter is built and ARCADA_SPL_KEY is set
+    mapTiles: false,            // true only once the tile renderer exists; the vector outline is the fallback
+    mapAttribution: tileOrigin(env.MAP_TILE_URL) ? (env.MAP_TILE_ATTRIBUTION || 'Map data © OpenStreetMap contributors') : null,
+    addressLookup: String(env.NATIONAL_ADDRESS_API_KEY ?? '').trim() === 'mock' ? 'sample' : 'manual',
     zatca: zatcaMode(env),      // 'off' until credentials are added
   };
 }

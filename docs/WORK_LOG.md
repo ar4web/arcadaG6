@@ -482,3 +482,15 @@ Audit of the attendance work, then fixes. Each bug has a test that failed before
 - Tests: unit 97/97 (config tests added), API 93/93, smoke 50, risks 27, employee 14, payroll 16. Visual audit: 34 pages in EN and 34 in AR, zero overflow, clipped cells, console errors or SAR text. ESLint over the whole project: 0. Build OK; tsc OK.
 - Live CSP header on `server/index.mjs` confirmed: `style-src 'self'`, `img-src 'self' data:`.
 - Next: visual check of the Attendance review UI and Saudi map at 390, 1024 and 1440 px in both languages; then commit and push.
+
+## 2026-12-24: site defaults, address lookup, map config, Arabic verification
+
+- Sites: address and city optional. Each site has its own shift (08:00–17:00 default) and radius (150 m default), both editable via an Edit button. Late is judged against the nearest site's shift. Unit tests updated and extended.
+- Address lookup: `server/addressLookup.mjs` behind `NATIONAL_ADDRESS_API_KEY` (unset = manual, `mock` = sample results, other = manual with notice). `GET /api/address/search` for Admin and Manager. The site form has a search row that fills address, city and coordinates.
+- Map: `MAP_TILE_URL` (renamed from `ARCADA_MAP_TILE_URL`), off by default, with attribution config. `.env.example` documents the OpenStreetMap value. Tile renderer not built.
+- Brand: `docs/BRAND.md` rewritten; favicon orange accent; `theme-color` `#1f5fa8`.
+- Fixed: saves are flushed when the page is hidden or closing (`src/lib/session.ts`). Attendance tables use `table-scroll` (`table-wrap` had no CSS).
+- Fixed: visual audit now saves the language on the server, so the Arabic runs test Arabic.
+- Verified: attendance at 390, 1024 and 1440 px in EN and AR, zero overflow, clipping or console errors. Flagged check-in shows `Late (needs review)` with the Weak GPS flag and Approve and Reject buttons.
+- Gates: eslint 0; tsc OK; build OK; unit 102/102; API 93/93; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN 34/34 and AR 34/34 clean.
+- Not changed, awaiting decision: WPS format (TAB kept; see AUDIT WPS-01).

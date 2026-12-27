@@ -85,7 +85,7 @@ export default function CheckInCard() {
       </div>
       {message && <p className="form-note" role="status">{message}</p>}
       {att && att.records.length > 0 && (
-        <div className="table-wrap"><table>
+        <div className="table-scroll"><table>
           <thead><tr><th>{t('Date')}</th><th>{t('Action')}</th><th>{t('Time')}</th><th>{t('Status')}</th></tr></thead>
           <tbody>{att.records.slice(-8).reverse().map(r => (
             <tr key={r.id}><td>{new Date(r.at).toLocaleDateString('en-GB', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'short' })}</td><td>{r.type === 'in' ? t('Check in') : t('Check out')}</td><td>{clockTime(r.at)}</td><td>{t(r.status)}</td></tr>

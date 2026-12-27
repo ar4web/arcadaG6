@@ -417,6 +417,7 @@ check('Payroll payslips: escape names and print one page per employee', () => {
 
 // Attendance: geofence, accuracy, duplicate sessions, outside-area reasons, Riyadh clock.
 import { evaluateCheck, haversineMeters, riyadhClock } from '../server/attendance.mjs';
+import { createAddressLookup } from '../server/addressLookup.mjs';
 const ATT_SITE = { id: 'S1', name: 'Head office', address: 'Olaya Street, Riyadh', city: 'Riyadh', lat: 24.7136, lng: 46.6753, radiusM: 150 };
 const ATT_NOW = new Date('2026-12-24T04:50:00Z'); // 07:50 Riyadh, before the 08:00 start
 const attRun = (input, records = [], opts = {}) => evaluateCheck({ employeeId: 'EMP-1', input, sites: [ATT_SITE], rules: opts.rules ?? {}, records, now: opts.now ?? ATT_NOW, id: 'R' + records.length });
@@ -513,11 +514,45 @@ check('sites: client and server give the same answer on a grid of points', () =>
     assert.equal(clientInSaudi(lat, lng), serverInSaudi(lat, lng), `${lat},${lng}`);
   }
 });
-check('sites: a site needs a name, an address and a city; a site outside Saudi Arabia is dropped', () => {
+check('sites: a site needs a name and coordinates inside Saudi Arabia; address and city are optional', () => {
   const base = { id: 'S', name: 'Branch', address: 'King Fahd Road', city: 'Tabuk', lat: 28.3838, lng: 36.555, radiusM: 150 };
-  const kept = cleanSites([base, { ...base, id: 'N', address: '' }, { ...base, id: 'C', city: '' }, { ...base, id: 'D', lat: 25.2048, lng: 55.2708 }]);
-  assert.deepEqual(kept.map(s => s.id), ['S']);
+  const kept = cleanSites([base, { ...base, id: 'N', address: '' }, { ...base, id: 'C', city: '' }, { ...base, id: 'D', lat: 25.2048, lng: 55.2708 }, { ...base, id: 'E', name: '' }]);
+  assert.deepEqual(kept.map(s => s.id), ['S', 'N', 'C']);
   assert.equal(kept[0].address, 'King Fahd Road'); assert.equal(kept[0].city, 'Tabuk');
+  assert.equal(kept[1].address, '');
+});
+check('sites: shift times are kept per site when valid, and empty (company hours) when not', () => {
+  const base = { id: 'S', name: 'Branch', lat: 28.3838, lng: 36.555 };
+  const [a, b, c] = cleanSites([{ ...base, workStart: '09:00', workEnd: '18:00' }, { ...base, id: 'B', workStart: '9am', workEnd: '18:00' }, { ...base, id: 'C' }]);
+  assert.equal(a.workStart, '09:00'); assert.equal(a.workEnd, '18:00');
+  assert.equal(b.workStart, null); assert.equal(b.workEnd, '18:00');
+  assert.equal(c.workStart, null); assert.equal(c.workEnd, null);
+  assert.equal(c.radiusM, 150);
+});
+check('sites: a site with its own shift judges lateness against that shift, not the company hours', () => {
+  const at0830 = new Date('2026-12-24T05:30:00Z'); // 08:30 Riyadh
+  const inside = { action: 'in', lat: 24.7137, lng: 46.6754, accuracy: 12 };
+  const company = evaluateCheck({ employeeId: 'EMP-1', input: inside, sites: [ATT_SITE], rules: {}, records: [], now: at0830, id: 'L1' });
+  const ownShift = evaluateCheck({ employeeId: 'EMP-1', input: inside, sites: [{ ...ATT_SITE, workStart: '09:00', workEnd: '18:00' }], rules: {}, records: [], now: at0830, id: 'L2' });
+  assert.equal(company.record.status, 'Late');
+  assert.equal(ownShift.record.status, 'On time');
+});
+const lookupResults = {
+  manual: await createAddressLookup({}).search('jeddah'),
+  sample: await createAddressLookup({ NATIONAL_ADDRESS_API_KEY: 'mock' }).search('jed'),
+  sampleEmpty: await createAddressLookup({ NATIONAL_ADDRESS_API_KEY: 'mock' }).search(''),
+  live: await createAddressLookup({ NATIONAL_ADDRESS_API_KEY: 'live-key-not-built' }).search('jeddah'),
+};
+check('address lookup: with no key the app reports manual entry and returns no results', () => {
+  assert.equal(lookupResults.manual.mode, 'manual'); assert.deepEqual(lookupResults.manual.results, []); assert.match(lookupResults.manual.notice, /by hand/);
+});
+check('address lookup: the mock key returns clearly labelled sample results only', () => {
+  assert.equal(lookupResults.sample.mode, 'sample'); assert.equal(lookupResults.sample.results.length, 1);
+  assert.equal(lookupResults.sample.results[0].city, 'Jeddah'); assert.match(lookupResults.sample.results[0].title, /^Sample:/);
+  assert.deepEqual(lookupResults.sampleEmpty.results, []);
+});
+check('address lookup: a real key with no live adapter yet falls back to manual, never fake results', () => {
+  assert.equal(lookupResults.live.mode, 'manual'); assert.deepEqual(lookupResults.live.results, []); assert.match(lookupResults.live.notice, /not connected/);
 });
 check('sites: a check-in at a Tabuk site is accepted even when Riyadh is also set up', () => {
   const sites = [
@@ -654,7 +689,7 @@ check('config: the content policy has no inline styles or scripts', () => {
 });
 check('config: the map tile host is allowed in img-src only when configured', () => {
   assert.ok(!buildCsp({}).includes('tiles.example.com'));
-  const csp = buildCsp({ ARCADA_MAP_TILE_URL: 'https://tiles.example.com/{z}/{x}/{y}.png' });
+  const csp = buildCsp({ MAP_TILE_URL: 'https://tiles.example.com/{z}/{x}/{y}.png' });
   assert.match(csp, /img-src 'self' data: https:\/\/tiles\.example\.com/);
 });
 check('config: a tile URL without https is refused', () => {

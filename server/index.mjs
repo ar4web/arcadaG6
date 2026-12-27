@@ -9,6 +9,9 @@ import { randomUUID } from 'node:crypto';
 import { ATTENDANCE_RECORDS_KEY, ATTENDANCE_SETTINGS_KEY, evaluateCheck, cleanSites, riyadhClock } from './attendance.mjs';
 import { createAttendanceLog } from './attendance-log.mjs';
 import { buildCsp, zatcaMode, publicConfig } from './config.mjs';
+import { createAddressLookup } from './addressLookup.mjs';
+
+const addressLookup = createAddressLookup();
 
 // Content Security Policy, built once from the environment (adds the map tile host only when configured).
 const CSP = buildCsp();
@@ -193,6 +196,11 @@ async function api(req, res, url) {
 
   // Optional services: public flags only (no secrets). Features stay off until built and configured.
   if (path === '/api/config' && req.method === 'GET') return send(res, 200, publicConfig());
+  // National Address: staff look up an address to fill a site. Manual entry is always available.
+  if (path === '/api/address/search' && req.method === 'GET') {
+    if (!ATTENDANCE_STAFF.includes(session.role)) return send(res, 403, { error: 'Only managers and administrators can look up addresses.' });
+    return send(res, 200, await addressLookup.search(url.searchParams.get('q') ?? ''));
+  }
   // ZATCA: live steps (CSID onboarding, signing, clearance) stay behind the mode gate until credentials exist.
   if (path.startsWith('/api/zatca/')) {
     if (session.role !== 'Admin') return send(res, 403, { error: 'Only administrators can use e-invoicing.' });

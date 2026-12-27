@@ -43,9 +43,11 @@ export function inSaudiArabia(lat, lng) {
     && lng >= SAUDI_BOUNDS.minLng && lng <= Math.min(SAUDI_BOUNDS.maxLng, eastLimit(lat));
 }
 
-// A site needs a name, an address and a city, and must sit inside Saudi Arabia.
+// A site needs an id, a name and coordinates inside Saudi Arabia. Address and city are optional.
+// Radius defaults to 150 m. Shift start and end are optional per site; empty means the company hours apply.
 export function cleanSites(raw) {
   if (!Array.isArray(raw)) return [];
+  const hhmm = v => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? String(v) : null);
   return raw
     .filter(s => s && typeof s === 'object')
     .map(s => ({
@@ -56,8 +58,10 @@ export function cleanSites(raw) {
       lat: Number(s.lat),
       lng: Number(s.lng),
       radiusM: Math.min(2000, Math.max(20, Number(s.radiusM) || 150)),
+      workStart: hhmm(s.workStart),
+      workEnd: hhmm(s.workEnd),
     }))
-    .filter(s => s.id && s.name && s.address && s.city && inSaudiArabia(s.lat, s.lng));
+    .filter(s => s.id && s.name && inSaudiArabia(s.lat, s.lng));
 }
 
 export function cleanRules(raw) {
@@ -154,9 +158,11 @@ export function evaluateCheck({ employeeId, input, sites, rules, records, now, i
     if (prev.ip && ip && prev.ip !== ip && minutes < IP_WINDOW_MIN) flags.push('ip-changed');
   }
 
+  // Late is judged against the nearest site's shift when the site sets one, otherwise the company hours.
+  const shiftStart = (nearest && nearest.site.workStart) || cleanedRules.workStart;
   let status;
   if (action === 'out') status = 'Checked out';
-  else if (clock.minutes > toMinutes(cleanedRules.workStart) + cleanedRules.graceMinutes) status = 'Late';
+  else if (clock.minutes > toMinutes(shiftStart) + cleanedRules.graceMinutes) status = 'Late';
   else status = 'On time';
   if (noSites) status = `${status}, no site set (flagged)`;
   else if (!inside) status = `${status}, outside area (flagged)`;

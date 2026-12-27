@@ -94,13 +94,19 @@ type SendResult =
   | { status: 'retry' }
   | { status: 'conflict'; rev: number; current: unknown };
 
-async function send(key: string, value: unknown, force = false): Promise<SendResult> {
+// keepalive lets a save finish after the page is closing. Browsers cap keepalive bodies at about 64 KB,
+// so larger saves use a normal request.
+const KEEPALIVE_LIMIT = 60000;
+
+async function send(key: string, value: unknown, force = false, keepalive = false): Promise<SendResult> {
   try {
+    const payload = JSON.stringify({ value, base: revisions[key] ?? 0, force });
     const res = await fetch(`/api/state/${encodeURIComponent(key)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ value, base: revisions[key] ?? 0, force }),
+      body: payload,
+      keepalive: keepalive && payload.length < KEEPALIVE_LIMIT,
     });
     const body = await res.json().catch(() => ({}));
     if (res.ok) return { status: 'ok', rev: Number(body.rev) || 0 };
@@ -120,11 +126,11 @@ const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringi
  * If someone else saved a newer version, the change is held back and the user chooses what to keep.
  * Returns true when everything has been sent.
  */
-async function flush(): Promise<boolean> {
+async function flush(keepalive = false): Promise<boolean> {
   window.clearTimeout(timer);
   const entries = [...pending.entries()];
   pending.clear();
-  const results = await Promise.all(entries.map(async ([key, value]) => ({ key, value, result: await send(key, value) })));
+  const results = await Promise.all(entries.map(async ([key, value]) => ({ key, value, result: await send(key, value, false, keepalive) })));
   let expired = false;
   let retry = false;
   let newConflict = false;
@@ -148,6 +154,12 @@ async function flush(): Promise<boolean> {
   }
   if (retry) timer = window.setTimeout(flush, 3000);
   return pending.size === 0 && conflicts.size === 0;
+}
+
+if (typeof window !== 'undefined') {
+  const flushLeaving = () => { if (pending.size) void flush(true); };
+  window.addEventListener('pagehide', flushLeaving);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushLeaving(); });
 }
 
 /** Send anything still queued now (used after signing in again). */

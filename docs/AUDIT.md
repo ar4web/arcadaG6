@@ -228,3 +228,21 @@ Gates: eslint 0; tsc OK; build OK; unit 73/73; API 75/75; smoke 50/50; risks 27/
 | CFG-01 | Hooks | Map tiles, National Address, ZATCA and brand config had no hooks. | Medium | **Hooks in place, features off** — `.env.example`; `ARCADA_MAP_TILE_URL` adds its host to `img-src` only; `ARCADA_SPL_KEY` is server-side and unused until the adapter exists; `ARCADA_ZATCA_MODE=off` (sandbox/production return 501 until built, admin only); `GET /api/config` exposes flags, never secrets. Brand map colours moved to `--map-*` tokens in `src/brand.css`. |
 
 Open after this round: the map tile renderer and National Address adapter are not built (features stay manual). The HTML theme colour and favicon cannot read CSS variables and must be updated by hand with `src/brand.css`. Live ZATCA steps need credentials and the Fatoora API documentation. The attendance site form still lacks address and city. The WPS column order and date format are unconfirmed against a bank or Mudad template.
+
+## Round: site defaults, address lookup, map config, Arabic verification (2026-12-24, latest)
+
+| ID | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| SITE-01 | Attendance | Address and city were required for a site. | Medium | **Fixed** — optional. Name and coordinates inside Saudi Arabia are still required. |
+| SITE-02 | Attendance | Shift hours were company-wide only. | Medium | **Fixed** — each site has its own shift (defaults 08:00–17:00), used for Late. Radius defaults to 150 m. Sites can be edited (Edit button); previously only added or removed. |
+| ADDR-01 | Attendance | No National Address lookup hook. | Medium | **Adapter in place** — `server/addressLookup.mjs`, `GET /api/address/search` (Admin and Manager). With `NATIONAL_ADDRESS_API_KEY` unset: manual entry. `mock`: labelled sample results only. Any other value: manual entry with notice (live adapter not built). |
+| MAP-01 | Config | Tile setting named `ARCADA_MAP_TILE_URL`; default URL in the request was malformed. | Low | **Renamed** to `MAP_TILE_URL`. Off by default; the vector outline is the offline fallback. Documented OSM value is `https://tile.openstreetmap.org/{z}/{x}/{y}.png` (usage policy applies). Attribution config added (`mapAttribution`). Tile renderer **not built**. |
+| BRAND-01 | Brand | `docs/BRAND.md` listed the old green. | Low | **Fixed** — rewritten for the blue and orange tokens. Favicon has an orange accent dot. `theme-color` is `#1f5fa8`. |
+| SAVE-01 | Data | Changes made just before closing a tab could be lost (saves are debounced 400 ms; nothing flushed on exit). | High | **Fixed** — pending saves flush on `pagehide` and when the tab is hidden, using `keepalive` for payloads under 60 KB. |
+| UI-01 | Attendance | Tables used the `table-wrap` class, which has no CSS, so wide tables broke out of their cards and the page widened (390 px: 626 px; 1024 px: 234 px). | High | **Fixed** — use the app's `table-scroll` class. Page overflow now 0 at 390, 1024 and 1440 px. |
+| QA-01 | Visual audit | Arabic runs were English: the language was set in local storage, which is cleared when the workspace loads. | High | **Fixed** — audit saves the language on the server. Verified: Arabic runs show `lang=ar`, `dir=rtl` and Arabic navigation. The earlier "AR" audit results did not test Arabic. |
+| WPS-01 | Bank file | Request: Mudad CSV/SIF columns with YYYY-MM-DD dates. Earlier instruction: Saudi TAB layout. | Medium | **Not changed — needs your confirmation.** The current file is the HRSD TAB layout. SIF is the UAE format and does not apply to Saudi. Date format and column order stay editable in `src/lib/wpsConfig.ts`. |
+
+Verification on this round: attendance layout at 390, 1024 and 1440 px in EN and AR (zero page overflow, zero clipped cells, zero console errors, and no SAR text). Full visual audit EN and AR: 34 pages each, clean. Gates: eslint 0; tsc OK; build OK; unit 102/102; API 93/93; smoke 50; risks 27; employee 14; payroll 16.
+
+Open: tile renderer (Mercator, with attribution) not built; live National Address adapter not built; ZATCA live steps need credentials; the language preference is saved workspace-wide, so one user's Arabic choice changes it for everyone. This is a product decision to confirm (per-user preference would be the usual design).

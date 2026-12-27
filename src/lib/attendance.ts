@@ -3,7 +3,10 @@
 export const ATTENDANCE_SETTINGS_KEY = 'arcada-attendance-settings-v1';
 export const ATTENDANCE_RECORDS_KEY = 'arcada-attendance-v1';
 
-export type CheckSite = { id: string; name: string; address: string; city: string; lat: number; lng: number; radiusM: number };
+export type CheckSite = {
+  id: string; name: string; address: string; city: string; lat: number; lng: number; radiusM: number;
+  workStart: string | null; workEnd: string | null; // null means the company hours apply
+};
 
 export type AttendanceRules = {
   workStart: string;
