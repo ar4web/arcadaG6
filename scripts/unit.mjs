@@ -528,5 +528,24 @@ check('sites: a check-in at a Tabuk site is accepted even when Riyadh is also se
   assert.equal(r.ok, true); assert.equal(r.record.siteId, 'TUB');
 });
 
+// Map: projection round-trip, outline inside the map, every city on the map.
+import { toXY as mapToXY, fromXY as mapFromXY, SAUDI_OUTLINE, MAP_BOUNDS as MB, pointInMapBounds } from '../src/lib/saudiMap.ts';
+check('map: a click converts to coordinates and back to the same spot', () => {
+  for (const [lat, lng] of [[24.7136, 46.6753], [28.3838, 36.555], [17.4924, 44.1277], [26.4207, 50.0888]]) {
+    const { x, y } = mapToXY(lat, lng);
+    const back = mapFromXY(x, y);
+    assert.ok(Math.abs(back.lat - lat) < 0.0001 && Math.abs(back.lng - lng) < 0.0001, `${lat},${lng}`);
+  }
+});
+check('map: the outline lies inside the map area and every Saudi city is on the map', () => {
+  for (const [lat, lng] of SAUDI_OUTLINE) assert.equal(pointInMapBounds(lat, lng), true, `${lat},${lng}`);
+  for (const c of SAUDI_CITIES) assert.equal(pointInMapBounds(c.lat, c.lng), true, c.name);
+  assert.ok(MB.minLat < MB.maxLat && MB.minLng < MB.maxLng);
+});
+check('map: a point clicked in the Gulf or outside the map is not accepted', () => {
+  assert.equal(pointInMapBounds(10, 50), false);
+  assert.equal(pointInMapBounds(25, 60), false);
+});
+
 console.log(results.join('\n'));
 console.log(`\n${results.filter(r => r.startsWith('PASS')).length} of ${results.length} unit checks passed.`);

@@ -4,6 +4,7 @@ import { t as tr } from '../lib/i18n';
 import { useStoredState } from '../lib/store';
 import { CardHeader } from '../components/UI';
 import { SAUDI_CITIES, inSaudiArabia } from '../lib/saudiPlaces';
+import SaudiMap from '../components/SaudiMap';
 import { ATTENDANCE_RECORDS_KEY, ATTENDANCE_SETTINGS_KEY, DEFAULT_RULES, type AttendanceRecord, type AttendanceSettings, type CheckSite } from '../lib/attendance';
 
 type Props = { notify: (s: string) => void; log: (s: string) => void; role: string };
@@ -97,6 +98,7 @@ export default function Attendance({ notify, log, role }: Props) {
             ))}</tbody>
           </table></div>
         )}
+        {canEdit && <SaudiMap sites={settings.sites} pick={draft.lat && draft.lng ? { lat: Number(draft.lat), lng: Number(draft.lng) } : null} onPick={(lat, lng) => setDraft(d => ({ ...d, lat: lat.toFixed(6), lng: lng.toFixed(6) }))} />}
         {canEdit && <form onSubmit={addSite} className="form-grid">
           <label className="form-label">{tr('Site name')}<input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} maxLength={80} required /></label>
           <label className="form-label">{tr('Address')}<input value={draft.address} onChange={e => setDraft({ ...draft, address: e.target.value })} maxLength={200} placeholder={tr('Street, district, city')} required /></label>
@@ -106,7 +108,7 @@ export default function Attendance({ notify, log, role }: Props) {
           <label className="form-label">{tr('Radius (m)')}<input value={draft.radiusM} inputMode="numeric" onChange={e => setDraft({ ...draft, radiusM: e.target.value })} /></label>
           <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}><button type="button" className="button secondary" onClick={useCurrentLocation} disabled={locating}><MapPin size={14} /> {locating ? tr('Finding location…') : tr('Use this device’s location')}</button> <button className="button primary" type="submit"><Plus size={14} /> {tr('Add site')}</button></div>
         </form>}
-        {canEdit && <p className="form-note">{tr('Choose the city to start from its centre, then set the exact latitude and longitude. Or stand at the site and use this device’s location. Sites must be inside Saudi Arabia.')}</p>}
+        {canEdit && <p className="form-note">{tr('Click the map, or choose a city to start from its centre and adjust the coordinates. You can also stand at the site and use this device’s location. Sites must be inside Saudi Arabia.')}</p>}
         {!canEdit && <p className="form-note">{tr('Only administrators can change sites and rules.')}</p>}
       </section>
 

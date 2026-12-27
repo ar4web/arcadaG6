@@ -994,6 +994,9 @@ const ar: Record<string, string> = {
   'The coordinates must be inside Saudi Arabia.': "يجب أن تقع الإحداثيات داخل المملكة العربية السعودية.",
   'Enter the site name, its address and its city.': "أدخل اسم الموقع وعنوانه ومدينته.",
   "Choose the city to start from its centre, then set the exact latitude and longitude. Or stand at the site and use this device’s location. Sites must be inside Saudi Arabia.": "اختر المدينة لتبدأ من مركزها، ثم حدد خط العرض وخط الطول بدقة. أو قف في الموقع واستخدم موقع هذا الجهاز. يجب أن تقع المواقع داخل المملكة العربية السعودية.",
+  'Map of Saudi Arabia. Click to place the site.': "خريطة المملكة العربية السعودية. انقر لتحديد الموقع.",
+  'Click the map to place the site. Blue dots are saved sites; orange is the new site. The outline is approximate, so check the exact spot against a street map.': "انقر على الخريطة لتحديد الموقع. النقاط الزرقاء مواقع محفوظة، والبرتقالية هي الموقع الجديد. الحدود تقريبية، لذا تحقق من النقطة الدقيقة على خريطة الشوارع.",
+  "Click the map, or choose a city to start from its centre and adjust the coordinates. You can also stand at the site and use this device’s location. Sites must be inside Saudi Arabia.": "انقر على الخريطة، أو اختر مدينة لتبدأ من مركزها ثم عدّل الإحداثيات. يمكنك أيضًا الوقوف في الموقع واستخدام موقع هذا الجهاز. يجب أن تقع المواقع داخل المملكة العربية السعودية.",
 // Attendance (check-in, sites, rules)
   'Attendance': "الحضور",
   'TIME AND PLACE': "الوقت والمكان",

@@ -450,3 +450,12 @@ Full report: `docs/AUDIT_REPORT.md`.
 - Address search is not connected: it needs a mapping or National Address (SPL) key, which the user has not supplied. Until then, the admin picks a city, adjusts coordinates, or uses this device's location on site.
 - Fixed: attendance checkbox row alignment.
 - Gates: eslint 0; tsc OK; build OK; unit 78/78; API 78/78; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit EN and AR (1440 and 390 px) no overflow, clipping or errors.
+
+## Round: set check-in sites on a map
+
+- New map of Saudi Arabia drawn in the page (`src/components/SaudiMap.tsx`, projection and outline in `src/lib/saudiMap.ts`). No tiles and no outside requests, so the content policy is unchanged.
+- Admin clicks the map to set latitude and longitude; saved sites show as blue dots, the new site as orange; city centres as grey dots.
+- Browser check: clicking Tabuk set 28.4147, 36.5536 (about 3 km from the city centre at this country-wide scale).
+- The outline is hand-drawn and approximate. Street-level placement needs a street map, which means allowing a map tile host in the content policy. Not done; waiting for the user's decision.
+- Tests: unit 81/81 (projection round-trip, outline and cities inside the map area, points outside rejected).
+- Gates: eslint 0; tsc OK; build OK; visual audit EN no overflow, clipping or errors.

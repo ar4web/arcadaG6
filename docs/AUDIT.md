@@ -207,3 +207,5 @@ Gates: eslint 0; tsc OK; build OK; unit 73/73; API 75/75; smoke 50/50; risks 27/
 
 | ATT-04 | Attendance | Sites could be set at any coordinates, including outside Saudi Arabia; the address and city were not recorded. | High | **Fixed** — address and city required; coordinates must be inside Saudi Arabia (server and client); tests for UAE, Qatar, Bahrain, Kuwait and Oman. |
 | ATT-05 | Attendance | Address search needs a mapping or National Address key. | — | **Open** — waiting for the user's key; the admin uses city centres and coordinates until then. |
+
+| ATT-06 | Attendance | Admin had to type coordinates by hand; no map. | Medium | **Fixed** — clickable Saudi map sets the coordinates (browser-checked). Outline approximate; street-level map is open pending a decision on allowing a tile host. |
