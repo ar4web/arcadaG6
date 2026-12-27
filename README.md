@@ -1,8 +1,65 @@
 # Arcada
 
+**HR, attendance, payroll and client-workforce management for Saudi companies.**
+
 Arcada is a Saudi-focused HR, attendance, payroll, and client-workforce system. It runs as one Node.js server that serves a React single-page app, with the data kept in plain JSON files on the server. The interface is available in English and Arabic (right-to-left).
 
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
+![Unit](https://img.shields.io/badge/unit-118%20checks-1f5fa8)
+![Operations](https://img.shields.io/badge/operations-121%20checks-1f5fa8)
+![RBAC](https://img.shields.io/badge/RBAC-80%20checks-1f5fa8)
+![API](https://img.shields.io/badge/API-93%20checks-1f5fa8)
+
+The counts are from the last local run of the test suites. Each badge is a fixed number, not a live CI result. There is no hosted CI pipeline yet.
+
+![HRplus Dashboard](docs/images/dashboard-preview.png)
+
+*The Admin dashboard at 1440 × 900 with demo data.*
+
 Status: working build with sign-in, role-based access, attendance with geofencing, a client (Vendor) portal, payroll and a Saudi TAB bank file, and automated tests. Live integrations (ZATCA e-invoicing, National Address lookup, map tiles) are wired as placeholders until credentials and approvals are in place. See [Roadmap and open items](#roadmap-and-open-items).
+
+## Key capabilities
+
+- **Geofenced attendance.** Check-in sites inside Saudi Arabia, a 150 m default radius, and a 08:00 to 17:00 shift, all editable by Admin. Punches are checked against the site geofence.
+- **Client assignment history and reassignment.** Each worker's client and site periods are kept by date. Admin and Manager can preview and apply transfers in one batch. Past timesheets stay with the client that was responsible.
+- **Client (Vendor) portal.** Each client company sees only its own workers and days, approves or disputes timesheet days, and raises incident, replacement, and transfer requests.
+- **Rate cards and VAT invoicing.** Daily or monthly rate cards per client, overtime multipliers, and tier and assignment overrides. Finance and Admin generate itemised drafts from approved days, with 15% VAT, then issue and mark them paid.
+- **Runaway and compliance tracking.** Iqama, passport, work permit, and contract expiry with 30, 60, and 90-day badges. Marking a worker as Runaway / Absconded closes the active client placement, freezes future attendance and payroll, and archives the profile with its history.
+- **Saudi TAB WPS payroll.** Payroll runs, payslips, and a bank file in the Saudi TAB layout. GOSI overtime is excluded by default.
+- **Persistent sessions and Admin audit log.** Sessions survive restarts and deploys. An append-only audit log records sign-ins, role and reassignment changes, runaway filings, timesheet disputes, and invoice steps, filterable by actor, action, target, and date.
+- **Bilingual EN and Arabic RTL.** Each user chooses their own language. Changing it never affects anyone else.
+
+## Roles at a glance
+
+This is a summary. The full table, with what each role cannot see, is in [Roles and portals](#roles-and-portals).
+
+| Area | Admin | Manager | Finance | Viewer | Employee (MySpace) | Vendor (client) |
+|---|---|---|---|---|---|---|
+| Workspace pages | Full | Staff pages | Finance pages | Read-only | Own record only | Client portal only |
+| Attendance sites and rules | Change | — | — | — | Check in and out | Approve or dispute days |
+| Reassign and transfer workers | Yes | Yes | — | — | — | Request a transfer |
+| Payroll runs and bank file | Yes | — | Yes | — | Own payslip | — |
+| Rate cards and invoices | Yes | View only | Yes (draft, issue, paid) | — | — | Own issued and paid invoices |
+| Expiry dashboard and runaway filing | Yes | Yes | — | — | — | — |
+| Audit log | Yes | — | — | — | — | — |
+
+## Quick start
+
+Requires Node.js 22 and npm.
+
+```bash
+git clone https://github.com/ar4web/arcadaG6.git
+cd arcadaG6
+npm install
+cp .env.example .env    # set ARCADA_DEMO_DATA=1, ARCADA_TEST_ACCOUNTS=1, and the admin and test passwords
+npm run build
+npm start               # http://localhost:3000
+```
+
+Sign in as `test.admin@arcada.example`, or any other role listed in [docs/TEST_ACCOUNTS.md](docs/TEST_ACCOUNTS.md). The full environment reference and production checklist are in [Quick start and environment reference](#quick-start-and-environment-reference).
 
 ---
 
@@ -47,7 +104,7 @@ Everything the server keeps lives under `ARCADA_DATA_DIR` (default: `./data` ins
 | `sessions.json` | Signed-in sessions. Tokens are stored as SHA-256 hashes, with an 8-hour lifetime. Written atomically, mode `0600`, so restarts and deploys do not sign users out |
 | `audit-log.jsonl` | Append-only audit log: sign-ins, user and account changes, reassignments, runaway filings, Vendor decisions, invoice steps. Admin reads it through `/api/audit-log` |
 
-`state.json`, the attendance files and `client-portal.json` are written through a temporary file that is then renamed into place. `users.json` uses the same pattern (temporary file, then rename), so an account file is never left half-written. Sessions are held in memory, so a server restart signs everyone out.
+`state.json`, the attendance files and `client-portal.json` are written through a temporary file that is then renamed into place. `users.json` uses the same pattern (temporary file, then rename), so an account file is never left half-written. Sessions are saved in `sessions.json` in the same atomic way, so a restart or deploy does not sign users out.
 
 Workspace data is saved through `PUT /api/state/:key` with a revision check. A save from a browser that is out of date returns `409`, and the app asks the user which version to keep.
 
@@ -79,8 +136,8 @@ Six roles are defined in `server/auth.mjs` (`ROLES`). Each role sees only the pa
 | Role | Who | Portal | Can see | Can change | Cannot see or do |
 |---|---|---|---|---|---|
 | **Admin** | Company administrators | Full workspace | Every staff page, including payroll, finance, compliance, AI settings, the client inbox, and the ZATCA status | Everything, including user accounts, check-in sites and rules, and the client inbox | Nothing is withheld |
-| **Manager** | HR and line managers | Staff workspace | Dashboard, employees, leave, attendance, recruitment, analytics, performance, lifecycle, reports, templates, help. Client requests and disputes (read and resolve). Address lookup | People operations, attendance review, recruitment, leave, client request resolution | Payroll, finance, compliance, AI settings, account administration, the ZATCA status |
-| **Finance** | Payroll and finance team | Finance pages | Payroll, expenses, invoicing, help | Payroll runs, payslips, bank file, payroll settings, expenses | Employee pages, attendance records, client portal |
+| **Manager** | HR and line managers | Staff workspace | Dashboard, employees, leave, attendance, recruitment, analytics, performance, lifecycle, reports, templates, help. Client requests and disputes (read and resolve). Address lookup. Rate cards and invoices (view only). Expiry dashboard | People operations, attendance review, recruitment, leave, client request resolution, runaway filing | Payroll, finance, invoice changes, AI settings, account administration, audit log, the ZATCA status |
+| **Finance** | Payroll and finance team | Finance pages | Payroll, expenses, invoicing, help | Payroll runs, payslips, bank file, payroll settings, expenses, rate cards, draft invoices, issue and mark paid | Employee pages, attendance records, client portal |
 | **Viewer** | Read-only stakeholders | Staff workspace (read-only) | Dashboard, employees, leave, analytics, help | Nothing. Writes return `403` | Payroll, finance, attendance, recruitment, settings |
 | **Employee** | Every employee with a login | **MySpace** (self-service, `src/pages/MySpace.tsx`) | Own profile, own payslips, own leave, own check-in and check-out history | Own check-in and check-out (inside the site geofence), own leave requests, own password, own language | Any other employee, the workspace (`/api/state` returns `403`), attendance rules, payroll runs |
 | **Vendor** (client company) | Client company users, and sub-supplier partners | **Client portal** (`src/pages/VendorPortal.tsx`) | Only the workers assigned to their company, their timesheet totals per day, their contracts and quotations, invoices and statements issued to their company | Approve or dispute timesheet days (a dispute needs a reason). Submit incident and replacement requests | Agency payroll costs, bank or IBAN details, GPS, IP, device data, internal review notes, other client companies, workspace settings. The whole workspace (`/api/state`) returns `403` |
@@ -295,17 +352,17 @@ Run `npm run build` before the browser and visual checks, because they serve `di
 |---|---|---|
 | `npm run lint` | ESLint across the project | Nothing |
 | `npm run build` | TypeScript (`tsc -b`) and the Vite production build | Nothing |
-| `npm run test:unit` | Pure logic and server modules: Saudi rules, payroll maths, WPS file, attendance geofence and summaries, client assignment history, test-account rules, password and email checks, the WPS date format, and atomic account saves (109 checks) | Nothing (no server) |
+| `npm run test:unit` | Pure logic and server modules: Saudi rules, payroll maths, WPS file, attendance geofence and summaries, client assignment history, test-account rules, password and email checks, the WPS date format, and atomic account saves (118 checks) | Nothing (no server) |
 | `npm run test:api` | HTTP API: sign-in, sessions, roles, workspace saves and conflicts, attendance, address lookup, ZATCA gate, account security (93 checks) | Starts its own server |
-| `npm run test:rbac` | Client (Vendor) role and staff boundaries: the Vendor sees only its own workers and days, no forbidden fields in any response, decisions and requests, the staff inbox, account creation, and reassignment history (60 checks) | Starts its own server on a temporary data directory |
+| `npm run test:rbac` | Client (Vendor) role and staff boundaries: the Vendor sees only its own workers and days, no forbidden fields in any response, decisions and requests, the staff inbox, account creation, and reassignment history (80 checks) | Starts its own server on a temporary data directory |
 | `npm run test:accounts` | Test accounts: sign-in for each role, survival after a workspace reset and after `users.json` is removed, production refusal, flag off (13 checks) | Starts its own server on a temporary data directory |
 | `npm run test:operations` | Operations: invoice math (15% VAT, overtime, prorated monthly rates, worked example), Vendor invoice isolation, runaway auto-closure of placements, expiry windows, audit filters, sessions across a restart, and RBAC for billing, runaway and audit access (121 checks) |
 | `npm run test:language` | Per-user language: each account keeps its own choice, other users and devices are unaffected, API and browser checks (16 checks) | Starts its own server; Playwright browser |
 | `npm run test:employee` | Employee in the browser: lands on My space, does not see another employee's name, sees own payslip amount, submits a leave request | Starts its own server; Playwright browser |
 | `npm run test:payroll` | Payroll in the browser: approval is refused while lines are blocked and succeeds once fixed, the bank file download starts, marking as paid records the run; an employee lands on My space, not the payroll run | Starts its own server; Playwright browser |
 | `node scripts/smoke.mjs` | Full staff workflow in the browser on the built app (50 checks), including role-based navigation and mobile layout | `npm run build`; serves `dist/` on port 4178 |
-| `node scripts/risks.mjs` | Risk checks in the browser (27 checks): stale and malformed data, role tampering, offboarding, WPS details, mobile navigation | `npm run build`; serves `dist/` on port 4179 |
-| `npm run audit:visual` | Visual audit of every page at 390, 1024 and 1440 px, plus the client portal. Reports horizontal overflow, clipped text, leftover "SAR" codes, and browser errors (54 checks per language) | A running server on port 4210 with `dist/` built; `AUDIT_*` variables; `LANG_MODE=en` and `LANG_MODE=ar` |
+| `node scripts/risks.mjs` | Risk checks in the browser (28 checks): stale and malformed data, role tampering, offboarding, WPS details, mobile navigation | `npm run build`; serves `dist/` on port 4179 |
+| `npm run audit:visual` | Visual audit of every page at 390, 1024 and 1440 px, plus the client portal. Reports horizontal overflow, clipped text, leftover "SAR" codes, and browser errors (checks in both English and Arabic) | A running server on port 4210 with `dist/` built; `AUDIT_*` variables; `LANG_MODE=en` and `LANG_MODE=ar` |
 
 Tests that start their own server use a fixed port: `test:api` 3310, `test:employee` 3331, `test:payroll` 3361, `test:language` 3371, `test:accounts` 3381, `test:rbac` 3391, `test:operations` 3395. The account, RBAC and language tests use a temporary data directory and do not touch your data. Stop any server left running on those ports before you run them.
 
@@ -353,7 +410,6 @@ These are known gaps, grouped by what blocks them.
 
 **Accepted for now**
 
-- Sessions are held in memory, so a server restart signs everyone out. Users sign in again after a restart.
 - On phones, wide tables in the client portal scroll sideways inside their card. This matches the staff tables.
 - Existing data directories created before the client portal do not receive the demo client records automatically. Reset the workspace to load them.
 
@@ -374,5 +430,6 @@ These are known gaps, grouped by what blocks them.
 | [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) | Earlier audit report |
 | [docs/SAUDI_SAAS_REPORT.md](docs/SAUDI_SAAS_REPORT.md) | Saudi SaaS market and compliance report |
 | [docs/WORK_LOG.md](docs/WORK_LOG.md) | Work log, round by round |
+| [docs/images/dashboard-preview.png](docs/images/dashboard-preview.png) | Dashboard screenshot used on this page (regenerate with `scripts/capture-dashboard.mjs`) |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | Client billing rules, expiry windows, runaway archiving, sessions and the audit log |
 | [.env.example](.env.example) | Environment variables with comments |
