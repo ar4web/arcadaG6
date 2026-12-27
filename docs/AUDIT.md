@@ -282,3 +282,12 @@ Note: `test:smoke` and `test:risks` are run as `node scripts/smoke.mjs` and `nod
 | VEN-07 | Integrity | The assignment history cannot be written by any client; it is recorded only on a people save. | **Verified** (403 check) |
 
 Gates: rbac 60/60; unit 107/107; API 93/93; accounts 13/13; language 16/16; smoke 50/50; risks 27/27; employee, payroll; lint and tsc clean.
+
+## Round: WPS date format and account file writes (2026-12-24)
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| WPS-02 | Bank file | Default value-date format was `YYYYMMDD`, not the confirmed `YYYY-MM-DD`. Changed in `src/lib/wpsConfig.ts`. | **Fixed** (unit check added) |
+| DATA-02 | Accounts | `users.json` was written directly, so a crash mid-write could corrupt accounts. Now temp file plus rename. | **Fixed** (unit check added) |
+
+Gates: lint 0; typecheck OK; build OK; unit 109/109; API 93/93; accounts 13/13; RBAC 60/60; language 16/16; employee and payroll pass; smoke 50/50; risks 27/27.

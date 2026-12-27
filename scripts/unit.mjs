@@ -10,6 +10,7 @@ import { hashPassword, verifyPassword, validPassword, validEmail, createSessions
 import { buildCompliancePack, packToHtml } from '../src/lib/compliancePack.ts';
 import { computePayslip, buildRun, runTotals, payDate, payslipsHtml, cleanAdjustments } from '../src/lib/payroll.ts';
 import { buildWpsFile, saudiBankCode, wpsEmployerReady } from '../src/lib/wpsFile.ts';
+import { WPS_CONFIG } from '../src/lib/wpsConfig.ts';
 import { gosiPreview, wpsPreview, connectors, connectorState } from '../src/lib/integrations.ts';
 import { financeMigration, usersMigration, seedUsers } from '../src/lib/migrations.ts';
 import { annualLeaveEntitlement, unusedLeavePayout, sickLeave, probation, workingHours, validSaudiIban } from '../src/lib/labour.ts';
@@ -371,6 +372,10 @@ check('Payroll run: exited employees are left out; totals and bank rows match', 
   assert.equal(totals.net, 10830 + 10830);
   assert.equal(payDate('2026-02'), '2026-02-28');
 });
+check('WPS: the default value-date format is YYYY-MM-DD (confirmed decision)', () => {
+  assert.equal(WPS_CONFIG.valueDateFormat, 'YYYY-MM-DD');
+});
+
 check('WPS file (HRSD): tab-separated, header once, one row per ready employee, "-" end line', () => {
   const emps = [baseEmp, { ...baseEmp, id: 'E-2', personalId: '2000000002' }, { ...baseEmp, id: 'E-3', bankIban: '' }];
   const lines = buildRun(emps, { month: '2026-10', ramadan: false, adjustments: {} });
@@ -385,7 +390,7 @@ check('WPS file (HRSD): tab-separated, header once, one row per ready employee, 
   assert.equal(rows[4], '');
   const head = rows[0].split('\t');
   assert.equal(head.length, 10);
-  assert.deepEqual(head.slice(0, 6), ['RJHI', '0123456789', 'SA7380000000608010000001', 'SAR', '20261031', '21660,00']);
+  assert.deepEqual(head.slice(0, 6), ['RJHI', '0123456789', 'SA7380000000608010000001', 'SAR', '2026-10-31', '21660,00']);
   assert.equal(head[9], '1234567890');
   const cols = rows[1].split('\t');
   assert.equal(cols.length, 14);
@@ -633,7 +638,7 @@ check('trust: a normal drive between two sites over hours is not flagged', () =>
 
 // Attendance log: raw punches separate from the shared state, summaries for payroll, archiving by retention.
 import { createAttendanceLog, summarizeDay } from '../server/attendance-log.mjs';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join as pathJoin } from 'node:path';
 check('attendance log: a day summary pairs check-ins with check-outs and counts flags', () => {
@@ -699,6 +704,21 @@ check('config: a tile URL without https is refused', () => {
 });
 check('config: ZATCA is off unless a known mode is set', () => {
   assert.equal(zatcaMode({}), 'off'); assert.equal(zatcaMode({ ARCADA_ZATCA_MODE: 'SANDBOX' }), 'sandbox'); assert.equal(zatcaMode({ ARCADA_ZATCA_MODE: 'whatever' }), 'off');
+});
+
+// User accounts are saved through a temporary file, so users.json is never left half-written.
+import { createUserStore as createAtomicStore } from '../server/auth.mjs';
+check('users.json: saved through a temporary file that is renamed into place, with no leftover .tmp', () => {
+  const dir = mkdtempSync(pathJoin(tmpdir(), 'arc-users-'));
+  try {
+    const file = pathJoin(dir, 'users.json');
+    const store = createAtomicStore(file);
+    store.add({ email: 'atomic@test.example', name: 'Atomic', role: 'Viewer', passwordHash: 'scrypt$x$y' });
+    store.add({ email: 'second@test.example', name: 'Second', role: 'Viewer', passwordHash: 'scrypt$x$y' });
+    assert.equal(existsSync(`${file}.tmp`), false);
+    const saved = JSON.parse(readFileSync(file, 'utf8'));
+    assert.deepEqual(saved.map(u => u.email), ['atomic@test.example', 'second@test.example']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 // Test accounts: created on start in dev and staging, repaired when changed, never created in production.

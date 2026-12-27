@@ -25,7 +25,7 @@ Each row satisfies net = basic + housing + other earnings − deductions. The he
 ## Open points for the bank and Mudad to confirm
 These are not verified against a live bank or Mudad. Do not upload until they are confirmed:
 1. **Decimal mark.** The specification writes the amount format as `,12`, which suggests a comma decimal mark. The file uses `12000,00`. Confirm with the bank.
-2. **Value date format.** The specification gives `YYYYMMDD` in one place and `YYMMDD` in a draft. The file uses `YYYYMMDD`.
+2. **Value date format.** The confirmed default is `YYYY-MM-DD` (set in `src/lib/wpsConfig.ts`). The specification gives `YYYYMMDD` in one place and `YYMMDD` in a draft, so `YYYYMMDD` remains a one-line option if the bank requires it. Confirm with the bank.
 3. **`57-BANK`.** The specification says "bank code where the beneficiary's account is held" and, for other banks, "the SARIE ID of the beneficiary's bank". The file sends the 2-digit SAMA code from the IBAN. No verified SARIE table was found, so this is not the SARIE ID.
 4. **Housing.** The employee record does not split housing from other allowances. Housing is sent as 0,00.
 5. **File name and `FILE-REF`.** The specification does not set a file name. The file is named `WPS_<establishment>_<YYYYMMDDHHMMSS>.txt`.
