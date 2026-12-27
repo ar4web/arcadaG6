@@ -1,3 +1,4 @@
+import { CLOSED_STATUSES } from './status.ts';
 // Saudi labour-law calculation engine — single source for KSA payroll maths.
 // Blueprint reference: "NūR HRMS — System Overview & Complete Blueprint", section 6 (KSA compliance and security rules).
 // Prototype scope: these are client-side simulations. They are not legal advice and are not a certified payroll engine.
@@ -183,7 +184,7 @@ export interface NitaqatInput { id: string; status: string; nationality?: string
 
 /** Establishment Saudization rate: weighted Saudi count ÷ total active headcount. */
 export function saudization(employees: NitaqatInput[], qiwaAuthenticatedIds: Set<string>) {
-  const active = employees.filter(e => e.status !== 'Exited');
+  const active = employees.filter(e => !CLOSED_STATUSES.includes(e.status));
   const saudi = active.filter(e => e.nationality === 'Saudi');
   const weights = saudi.map(e => nitaqatWeight(e.salary ?? 0, qiwaAuthenticatedIds.has(e.id)));
   const weighted = weights.reduce((sum, w) => sum + (w === 'full' ? 1 : w === 'half' ? 0.5 : 0), 0);
@@ -212,7 +213,7 @@ export interface WpsEmployee { id: string; name: string; nationality?: string; s
  * "missing" and the UI must not present it as a count of missing bank accounts.
  */
 export function wpsSummary(employees: WpsEmployee[], qiwaWages: Map<string, number> = new Map()) {
-  const active = employees.filter(e => e.status !== 'Exited');
+  const active = employees.filter(e => !CLOSED_STATUSES.includes(e.status ?? ''));
   const bankCaptured = active.filter(e => Boolean(e.bankAccount)).length;
   const mismatched = active.filter(e => qiwaWages.has(e.id) && Math.abs((qiwaWages.get(e.id) ?? 0) - (e.salary ?? 0)) > 0.001).length;
   const total = active.reduce((sum, e) => sum + (Number.isFinite(e.salary) ? e.salary ?? 0 : 0), 0);

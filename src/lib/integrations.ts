@@ -5,6 +5,7 @@
 import { totalWage, type Employee } from './data.ts';
 import { gosi, gosiTrackFor } from './ksa.ts';
 import { validSaudiIban } from './labour.ts';
+import { CLOSED_STATUSES } from './status.ts';
 
 export type ConnectorId = 'qiwa' | 'gosi' | 'mudad' | 'muqeem' | 'zatca';
 export interface Connector {
@@ -36,7 +37,7 @@ export interface Preview { connector: ConnectorId; period: string; submitted: fa
 
 /** Dry run: GOSI monthly schedule. Nothing is sent. */
 export function gosiPreview(employees: Employee[], period: string): Preview {
-  const rows = employees.filter(e => e.status !== 'Exited').map(e => {
+  const rows = employees.filter(e => !CLOSED_STATUSES.includes(e.status)).map(e => {
     const wage = totalWage(e);
     const track = gosiTrackFor(e.startDate);
     const c = gosi(wage, e.nationality, track);
@@ -49,7 +50,7 @@ export function gosiPreview(employees: Employee[], period: string): Preview {
 
 /** Dry run: WPS salary rows. Shows what the bank file would carry. Not the official file format. */
 export function wpsPreview(employees: Employee[], period: string): Preview {
-  const rows = employees.filter(e => e.status !== 'Exited').map(e => {
+  const rows = employees.filter(e => !CLOSED_STATUSES.includes(e.status)).map(e => {
     const wage = totalWage(e);
     const issues: string[] = [];
     const iban = (e.bankIban ?? '').replace(/\s+/g, '').toUpperCase();

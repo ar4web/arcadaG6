@@ -18,6 +18,8 @@ import { newId, migrateEmployees, seedEmployees, seedLeave, seedCandidates, seed
 const Finance=lazy(()=>import('./pages/Finance'));
 import Payroll from './pages/Payroll';
 import Attendance from './pages/Attendance';
+import { CLOSED_STATUSES } from './lib/status.ts';
+import { ClientBilling } from './components/ClientBilling';
 const financePages:Page[]=['payroll','expenses','invoicing'];
 const navItems=[{page:'dashboard',icon:LayoutDashboard},{page:'employees',icon:Users},{page:'leave',icon:CalendarDays},{page:'attendance',icon:MapPin},{page:'recruitment',icon:BriefcaseBusiness},{page:'analytics',icon:ChartNoAxesCombined},{page:'performance',icon:Goal},{page:'lifecycle',icon:ArrowUpRight},{page:'reports',icon:FileText},{page:'templates',icon:ScrollText},{page:'ai',icon:BrainCircuit},{page:'compliance',icon:ShieldCheck},{page:'payroll',icon:Wallet},{page:'expenses',icon:ReceiptText},{page:'invoicing',icon:FileText}] as const;
 function getPage():Page|'not-found' {const hash=window.location.hash.replace(/^#\/?/,'').split('?')[0];return hash?(Object.hasOwn(pageLabels,hash)?hash as Page:'not-found'):'dashboard';}
@@ -62,7 +64,7 @@ function App({ serverUser }: { serverUser?: ServerUser } = {}) {
  useEffect(()=>{const hash=()=>{setPage(getPage());setPanel(null);setMobileNav(false);};const keyboard=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchRef.current?.focus();setPanel('search');}if(e.key==='Escape'){setPanel(null);setMobileNav(false);}};window.addEventListener('hashchange',hash);window.addEventListener('keydown',keyboard);return()=>{window.removeEventListener('hashchange',hash);window.removeEventListener('keydown',keyboard);if(timer.current)clearTimeout(timer.current);};},[]);
  const pending=requests.filter(r=>r.status==='Pending');
  const searchPages=Object.entries(pageLabels).filter(([id,label])=>canAccess(validRole,id as Page)&&label.toLowerCase().includes(search.toLowerCase()));
- const searchPeople=canAccess(validRole,'employees')&&search.length>1?employees.filter(e=>e.status!=='Exited'&&`${e.name} ${e.department}`.toLowerCase().includes(search.toLowerCase())).slice(0,4):[];
+ const searchPeople=canAccess(validRole,'employees')&&search.length>1?employees.filter(e=>!CLOSED_STATUSES.includes(e.status)&&`${e.name} ${e.department}`.toLowerCase().includes(search.toLowerCase())).slice(0,4):[];
  const currentTitle=page==='not-found'?t('Page not found'):t(pageLabels[page]);
  function handleLeaveUpdate(next:LeaveRequest[]){if(!canEditPeople(validRole))return;const approved=next.filter(r=>r.status==='Approved'&&requests.find(old=>old.id===r.id)?.status==='Pending'&&r.type==='Annual leave');
 // Check the total per employee: several requests approved at once must fit the balance together.
@@ -94,10 +96,10 @@ setEmployees(prev=>prev.map(e=>({...e,leaveBalance:Math.max(0,e.leaveBalance-(ne
  {page==='ai'&&validRole==='Admin'&&<Ai role={validRole} notify={notify} log={log}/>}
  {page==='templates'&&canAccess(validRole,'templates')&&<Templates notify={notify} log={log}/>}
  {page==='reports'&&<Reports employees={employees} documents={documents} transfers={transfers} notify={notify} log={log}/>}
- {page==='compliance'&&validRole==='Admin'&&<Compliance notify={notify} log={log}/>}
+ {page==='compliance'&&(validRole==='Admin'||validRole==='Manager')&&<Compliance notify={notify} log={log} role={validRole}/>}
  {page==='attendance'&&canAccess(validRole,'attendance')&&<Attendance notify={notify} log={log} role={validRole}/>}
  {page==='payroll'&&canAccess(validRole,'payroll')&&<Payroll notify={notify} audit={log} role={validRole}/>}
- {['expenses','invoicing'].includes(page)&&<Suspense fallback={<div className="loading-state">Opening your finance workspace…</div>}><Finance page={page} notify={notify} audit={log}/></Suspense>}
+ {page==='invoicing'&&<ClientBilling role={validRole} notify={notify}/>}{page==='expenses'&&<Suspense fallback={<div className="loading-state">Opening your finance workspace…</div>}><Finance page={page} notify={notify} audit={log}/></Suspense>}
  {page==='settings'&&validRole==='Admin'&&<Settings audit={audit} notify={notify} log={log} workspace={workspace} setWorkspace={setWorkspace}/>}
  {page==='help'&&<Help/>}
  </>}

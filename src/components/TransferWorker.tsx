@@ -6,6 +6,7 @@ import { t as tr } from '../lib/i18n';
 import { Badge, Modal } from './UI';
 import { loadWorkspace } from '../lib/session';
 import './transfer.css';
+import { CLOSED_STATUSES } from '../lib/status.ts';
 
 export type Site = { id: string; name: string; city?: string };
 export type ClientCompany = { id: string; name: string; sites: Site[] };
@@ -73,7 +74,7 @@ export function TransferWorker({ prefill, onClose }: { prefill?: TransferPrefill
 }
 
 function TransferForm({ dir, prefill, onClose }: { dir: Directory; prefill?: TransferPrefill; onClose: () => void }) {
-  const eligible = useMemo(() => dir.workers.filter(w => w.status !== 'Exited'), [dir.workers]);
+  const eligible = useMemo(() => dir.workers.filter(w => !CLOSED_STATUSES.includes(w.status)), [dir.workers]);
   const firstClient = dir.clients[0];
   const startClient = dir.clients.find(c => c.id === prefill?.clientId) ?? firstClient;
   const startSite = startClient?.sites.find(s => s.id === prefill?.siteId) ?? startClient?.sites[0];

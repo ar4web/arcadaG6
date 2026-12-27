@@ -19,9 +19,14 @@ const clone = value => JSON.parse(JSON.stringify(value));
  * - Admin and Finance: everything.
  * Viewers cannot save, so removing fields from their copy cannot overwrite stored data.
  */
+/** Billing: invoices and rate cards (internal margins). Only these roles may read them. */
+export const BILLING_KEYS = ['arcada-client-billing-v1', 'arcada-rate-cards-v1'];
+export const BILLING_VIEW_ROLES = ['Admin', 'Finance', 'Manager'];
+
 export function redactStateFor(role, state) {
   const out = clone(state);
   if (!PAYROLL_ROLES.includes(role)) for (const key of PAYROLL_KEYS) delete out[key];
+  if (!BILLING_VIEW_ROLES.includes(role)) for (const key of BILLING_KEYS) delete out[key];
   if (role === 'Viewer' && Array.isArray(out['arcada-people-v1'])) {
     out['arcada-people-v1'] = out['arcada-people-v1'].map(e => {
       const copy = { ...e };
@@ -30,6 +35,7 @@ export function redactStateFor(role, state) {
     });
   }
   if (out.__revisions && !PAYROLL_ROLES.includes(role)) for (const key of PAYROLL_KEYS) delete out.__revisions[key];
+  if (out.__revisions && !BILLING_VIEW_ROLES.includes(role)) for (const key of BILLING_KEYS) delete out.__revisions[key];
   return out;
 }
 

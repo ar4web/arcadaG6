@@ -6,11 +6,12 @@ import { Donut, GrowthChart, Sparkline, LeaveBars } from '../components/Charts';
 import { AdvancedAnalytics } from '../components/AdvancedAnalytics';
 import { departments, exitReasons, shortDate, type Employee, type LeaveRequest, type Candidate, type Page, type Role, canEditPeople, exportCsv } from '../lib/data';
 import { workspaceToday } from '../lib/ksa';
+import { CLOSED_STATUSES } from '../lib/status.ts';
 export type DashboardProps = { employees:Employee[]; requests:LeaveRequest[]; candidates:Candidate[]; navigate:(page:Page)=>void; addEmployee:()=>void; role:Role; department:string; setDepartment:(d:string)=>void; period:string; setPeriod:(p:string)=>void; notify:(s:string)=>void; analytics?:boolean };
 export function Dashboard({employees,requests,candidates,navigate,addEmployee,role,department,setDepartment,period,setPeriod,notify,analytics=false}:DashboardProps) {
  const [tab,setTab]=useState('Overview'); const [movement,setMovement]=useState(false); const [savedActions,setSavedActions]=useState<string[]>([]);
  const scoped=employees.filter(e=>department==='All departments'||(department==='Other departments'?!departments.slice(0,4).includes(e.department):e.department===department));
- const active=scoped.filter(e=>e.status!=='Exited');
+ const active=scoped.filter(e=>!CLOSED_STATUSES.includes(e.status));
  // Period windows are to-date from today: month-to-date, quarter-to-date, or year-to-date.
  const today=workspaceToday(); const todayYear=today.slice(0,4); const todayMonth=Number(today.slice(5,7));
  const quarterFirstMonth=Math.floor((todayMonth-1)/3)*3+1;

@@ -12,6 +12,7 @@
     "test:api": "node scripts/api.mjs",
     "start": "node --env-file-if-exists=.env server/index.mjs",
     "test:payroll": "node scripts/payroll.mjs",
+    "test:operations": "node scripts/operations.mjs",
     "test:employee": "node scripts/employee.mjs",
     "audit:visual": "node scripts/visual-audit.mjs",
     "test:language": "node scripts/language.mjs",
