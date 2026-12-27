@@ -130,7 +130,7 @@ export default function Ai({ role, notify, log }: Props) {
 
       <section className="card compliance-card">
         <CardHeader title={tr('Choose a provider')} subtitle={tr('Each provider is a separate opt-in connection with its own scopes.')} action={<button className="button secondary compact" onClick={() => openSetup(connection.provider === 'OpenAI' ? 'Anthropic' : 'OpenAI')}>{tr('New connection')}<Plug size={14}/></button>}/>
-        <div className="table-scroll"><table><thead><tr><th>{tr('Provider')}</th><th>{tr('Model')}</th><th>{tr('Transport')}</th><th>{tr('Status')}</th></tr></thead><tbody>{providers.map(p => <tr key={p.name}><td><strong>{p.name}</strong><small>{tr(p.desc)}</small></td><td>{tr(p.model)}</td><td>{tr(p.transport)}</td><td>{connection.provider === p.name && configured ? <Badge tone="green">{tr('Selected')}</Badge> : <button className="text-link" onClick={() => openSetup(p.name)}>{tr('Connect')}<X size={13}/></button>}</td></tr>)}</tbody></table></div>
+        <div className="table-scroll"><table className="ai-provider-table"><thead><tr><th>{tr('Provider')}</th><th>{tr('Model')}</th><th>{tr('Transport')}</th><th>{tr('Status')}</th></tr></thead><tbody>{providers.map(p => <tr key={p.name}><td><strong>{p.name}</strong><small>{tr(p.desc)}</small></td><td>{tr(p.model)}</td><td>{tr(p.transport)}</td><td>{connection.provider === p.name && configured ? <Badge tone="green">{tr('Selected')}</Badge> : <button className="text-link" onClick={() => openSetup(p.name)}>{tr('Connect')}<X size={13}/></button>}</td></tr>)}</tbody></table></div>
       </section>
 
       <section className="card compliance-card">

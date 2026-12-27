@@ -360,3 +360,22 @@ Full report: `docs/AUDIT_REPORT.md`.
 **Tests run**: lint 0; tsc OK; build OK; unit 54/54; API 60/60; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit 32 page-viewport checks in both directions with no overflow, clipping, SAR text or page errors.
 
 **Open**: CSP `'unsafe-inline'` for styles; AI page desktop table scroller; sign-out button covering rows on phones; bank file (WPS) layout awaiting the user's letter; GOSI overtime value awaiting the user's choice; the user has not yet confirmed the colour theme.
+
+
+## One brand, open items closed (2026-12-24)
+
+**Brand**: one source for colour in `src/brand.css`. The favicon, `theme-color`, sidebar mark, landing mark and sign-in mark now share one logo and one green. The workspace tile shows the workspace's initial instead of a hard-coded "Q". Integration tiles use one brand colour with no vendor colours. Rules and sources in `docs/BRAND.md`.
+
+**CSP**: `style-src 'self'` (the `'unsafe-inline'` for styles is removed). Checked on the live server: no violations on eight pages. React applies inline styles through the CSSOM, which the policy does not block.
+
+**AI page**: the provider table wraps its descriptions. At 1440 px it fits in both directions (it scrolled sideways before). At 1024 px it still scrolls by about 70 px inside its card.
+
+**Phone sign-out**: the floating Sign out button no longer covers the last table rows. On phones the page has bottom padding while the button is present. Reports (49 rows) now covers 0 elements at the end of the scroll, down from 1.
+
+**Help and sign-in copy**: already in the Arabic dictionary; the earlier note saying they were untranslated was stale.
+
+**Tests**: lint 0; tsc OK; build OK; unit 54/54; API 60/60; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16; visual audit 32/32 with no overflow, clipping or page errors (only phone tables scroll sideways, by design).
+
+**Environment**: the sandbox was re-provisioned. Local HEAD was reset to origin (`f7f939b`), and the browser was rebuilt under `/tmp` (not part of the repository).
+
+**Open**: sample seed data (names, reasons) is still English in Arabic mode; this is a product decision about sample data. The 1024 px AI table scroll. Bank file (WPS) layout awaits the user's letter. GOSI overtime value awaits the user's choice. The colour theme awaits the user's confirmation.

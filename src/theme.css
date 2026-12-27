@@ -8,7 +8,7 @@
   --t-line: #dce6e4;
   --t-line-2: #e9f0ee;
   --t-page: #f3f7f6;
-  --t-accent: #1d7a56;
+  --t-accent: var(--brand);
   --t-accent-2: #2a8f68;
   --t-shadow-1: 0 1px 1px rgb(20 48 44 / .04), 0 1px 2px rgb(20 48 44 / .06);
   --t-shadow-2: 0 1px 2px rgb(20 48 44 / .05), 0 10px 24px -14px rgb(20 48 44 / .28);

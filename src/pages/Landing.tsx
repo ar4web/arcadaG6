@@ -1,4 +1,5 @@
 import { t as tr } from '../lib/i18n';
+import { Logo } from '../components/UI';
 import { ArrowRight, Check, ShieldCheck, Users, CalendarDays, Clock3, Landmark, FileText, Scale, BadgeCheck } from 'lucide-react';
 
 const features = [
@@ -26,7 +27,7 @@ export default function Landing() {
   return (
     <div className="lp">
       <header className="lp-nav">
-        <a className="lp-brand" href="#home" aria-label={tr('arcada home')}><span className="lp-logo">{tr('a')}</span><strong>{tr('arcada')}<span>.</span></strong></a>
+        <a className="lp-brand" href="#home" aria-label={tr('arcada home')}><span className="lp-logo"><Logo /></span><strong>{tr('arcada')}<span>.</span></strong></a>
         <nav aria-label={tr('Page sections')}>
           <a href="#features">{tr('Features')}</a>
           <a href="#saudi">{tr('Saudi compliance')}</a>

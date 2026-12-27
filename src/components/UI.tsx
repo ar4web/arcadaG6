@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Info, X, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { initials } from '../lib/data';
-export function Logo({small=false}:{small?:boolean}) {return <span className={`logo-mark ${small?'small':''}`} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 2L29 10V22L16 30L3 22V10L16 2Z" fill="currentColor"/><path d="M16 9L23 22H18.6L16 16.6L13.4 22H9L16 9Z" fill="white"/></svg></span>}
+export function Logo({small=false}:{small?:boolean}) {return <span className={`logo-mark ${small?'small':''}`} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 2L29 10V22L16 30L3 22V10L16 2Z" fill="currentColor"/><path d="M16 9L23 22H18.6L16 16.6L13.4 22H9L16 9Z" style={{fill:'var(--logo-cut, #fff)'}}/></svg></span>}
 export function Tip({text}:{text:string}) {return <span className="tip-wrap"><button type="button" className="info-tip" aria-label={text}><Info size={13}/></button><span role="tooltip" className="tooltip">{text}</span></span>}
 export function Avatar({name,index=0,size='normal'}:{name:string;index?:number;size?:'small'|'normal'|'large'}) {return <span className={`avatar avatar-${index%5} ${size}`} aria-hidden="true">{initials(name)}</span>}
 export function Badge({children,tone='green'}:{children:ReactNode;tone?:string}) {return <span className={`badge ${tone}`}><span className="badge-dot"/>{children}</span>}

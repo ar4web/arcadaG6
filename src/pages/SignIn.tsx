@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LockKeyhole } from 'lucide-react';
+import { Logo } from '../components/UI';
 import { signIn, AuthError, type SessionUser } from '../lib/session';
 import { t } from '../lib/i18n';
 
@@ -26,7 +26,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: (user: SessionUser)
 
   return <main className="signin-page">
     <form className="signin-card" onSubmit={submit} aria-labelledby="signin-title">
-      <div className="signin-mark" aria-hidden="true"><LockKeyhole size={20}/></div>
+      <div className="signin-mark" aria-hidden="true"><Logo/></div>
       <h1 id="signin-title">{t('Sign in to Arcada')}</h1>
       <p className="signin-sub">{t('Use the email and password your administrator gave you.')}</p>
       <label className="form-label">{t('Email')}<input name="email" type="email" autoComplete="username" required/></label>

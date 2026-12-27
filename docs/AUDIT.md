@@ -152,3 +152,17 @@ Notes: the search list still shows each template's English and Arabic names, bec
 | U-05 | Payroll | GOSI contributory wage excluded overtime with no choice for the user. | High (decision) | **Fixed** — user-selectable setting, default unchanged until chosen; Admin and Finance only. |
 | U-06 | Tests | Smoke expected "SAR …" text, now stale. | Low | **Fixed** — expectations updated to bare amounts. |
 | U-07 | UI | AI page desktop table scroller; sign-out covers last rows on phones. | Low | **Open**. |
+
+
+## Round: one brand and open items (2026-12-24)
+
+| ID | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| BR-01 | Brand | Favicon and theme colour were orange; the product accent was green; the logo differed between the sidebar, landing ("a" tile) and sign-in (lock icon). | Medium | **Fixed** — one brand source (`src/brand.css`, `docs/BRAND.md`), one logo component, one favicon. |
+| BR-02 | Brand | Workspace tile hard-coded "Q". | Low | **Fixed** — initial of the workspace name. |
+| BR-03 | Brand | Integration tiles used random letters and vendor colours. | Low | **Fixed** — letter in brand colour. |
+| U-03 | Security | CSP `style-src` allowed `'unsafe-inline'`. | Low | **Fixed** — `style-src 'self'`; no violations on the live server. |
+| U-07a | UI | AI page desktop table scrolled sideways at 1440 px (global `nowrap`). | Low | **Fixed** at 1440 px; still scrolls by about 70 px at 1024 px. |
+| U-07b | UI | Floating Sign out button covered the last rows on phones. | Medium | **Fixed** — bottom padding on phones while the button is present. |
+| A-08 | Arabic | Help and sign-in copy listed as untranslated. | Low | **Already done** — the dictionary has the entries; the note was stale. |
+| A-09 | Arabic | Sample seed data (names, reasons) is English in Arabic mode. | Low | **Open** — product decision on sample data. |
