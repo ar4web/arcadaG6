@@ -3,11 +3,12 @@ import { ArrowUpRight, Download, Users, TrendingUp, Target } from 'lucide-react'
 import { Badge, CardHeader } from './UI';
 import { exportCsv, type Employee, type Candidate } from '../lib/data';
 import { t as tr } from '../lib/i18n';
+import { CLOSED_STATUSES } from '../lib/status.ts';
 export function AdvancedAnalytics({employees,candidates,notify}:{employees:Employee[];candidates:Candidate[];notify:(s:string)=>void}) {
  const [hires,setHires]=useState(12);const [exits,setExits]=useState(3);
- const active=employees.filter(e=>e.status!=='Exited').length;
+ const active=employees.filter(e=>!CLOSED_STATUSES.includes(e.status)).length;
  const projection=active+hires-exits;
- const groups=[2022,2023,2024,2025,2026].map(year=>{const cohort=employees.filter(e=>e.startDate.startsWith(String(year)));return {year,total:cohort.length,active:cohort.filter(e=>e.status!=='Exited').length};});
+ const groups=[2022,2023,2024,2025,2026].map(year=>{const cohort=employees.filter(e=>e.startDate.startsWith(String(year)));return {year,total:cohort.length,active:cohort.filter(e=>!CLOSED_STATUSES.includes(e.status)).length};});
  const stages:Candidate['stage'][]=['Applied','Screening','Interview','Offer','Hired'];
  const max=candidates.length;
  const stageCounts=stages.map((stage,i)=>({stage,count:candidates.filter(c=>stages.indexOf(c.stage)>=i).length}));

@@ -86,7 +86,7 @@ export function planTransfer({ people, history, decisions, value, today }) {
     const person = people.find(p => p.id === id);
     if (!person) return { employeeId: id, name: id, status: 'blocked', code: 'unknown_worker', conflicts: [] };
     const base = { employeeId: id, name: person.name };
-    if (person.status === 'Exited') return { ...base, status: 'blocked', code: 'worker_exited', conflicts: [] };
+    if (person.status === 'Exited' || person.status === 'Runaway') return { ...base, status: 'blocked', code: 'worker_exited', conflicts: [] };
     const endsOn = rowActiveOn(history, id, before);
     const onDate = rowActiveOn(history, id, eff);
     const scheduledAfter = history.some(a => a.employeeId === id && a.from > eff);

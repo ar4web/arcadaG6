@@ -12,6 +12,10 @@ import { buildCsp, zatcaMode, publicConfig } from './config.mjs';
 import { createAddressLookup } from './addressLookup.mjs';
 import { ensureTestAccounts } from './test-accounts.mjs';
 import { vendorPortal, checkDecision, checkRequest, createClientPortalStore, clientWorkers, clientRecord, publicRequest, MONTH, ASSIGNMENTS_KEY, assignmentHistory, effectiveHistory, isAssignedOn, recordAssignments, clientTimesheetWorkers } from './vendor.mjs';
+import { createAuditLog, AUDIT_ACTIONS } from './audit-log.mjs';
+import { buildDraft, cardFor, nextInvoiceNumber, issueInvoice, markPaid, vendorView, rateCardProblems, addDays, MAX_OVERTIME_HOURS } from './billing.mjs';
+import { complianceItems } from './compliance.mjs';
+import { checkRunawayInput, closePlacement, payrollConflicts, RUNAWAY_BACKDATE_DAYS } from './runaway.mjs';
 import { ASSIGN_ROLES, checkTransferInput, planTransfer, applyTransfer, syncPeopleToToday, timelineFor, todayRiyadh } from './assignments.mjs';
 
 const addressLookup = createAddressLookup();
@@ -21,6 +25,13 @@ const CSP = buildCsp();
 
 // Who may see and review attendance, and who may read monthly summaries for payroll.
 const ATTENDANCE_STAFF = ['Admin', 'Manager'];
+const BILLING_KEY = 'arcada-client-billing-v1';
+const RATE_CARDS_KEY = 'arcada-rate-cards-v1';
+const BILLING_WRITE_ROLES = ['Admin', 'Finance'];
+const BILLING_READ_ROLES = ['Admin', 'Finance', 'Manager'];
+const COMPLIANCE_ROLES = ['Admin', 'Manager'];
+const AUDIT_ROLES = ['Admin'];
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const ATTENDANCE_SUMMARY_ROLES = ['Admin', 'Manager', 'Finance'];
 // Behind a reverse proxy, set ARCADA_TRUST_PROXY=1 so the real client address is read from X-Forwarded-For.
 function clientIp(req) {
@@ -46,7 +57,9 @@ const MAX_VALUE = 2 * 1024 * 1024;
 
 mkdirSync(dataDir, { recursive: true });
 const users = createUserStore(join(dataDir, 'users.json'));
-const sessions = createSessions();
+const sessions = createSessions(join(dataDir, 'sessions.json'));
+const audit = createAuditLog(dataDir);
+const actorOf = session => ({ actor: session.name, role: session.role });
 const limiter = createLoginLimiter();
 // Used when the email is unknown, so both failure paths take the same time (no account probing).
 const DUMMY_HASH = hashPassword('not-a-real-account-placeholder');
@@ -173,25 +186,142 @@ async function api(req, res, url) {
     const user = email ? users.find(email) : undefined;
     const password = typeof body.password === 'string' ? body.password : '';
     const passwordOk = verifyPassword(password, user ? user.passwordHash : DUMMY_HASH) && Boolean(user) && password.length > 0;
-    if (!passwordOk) return send(res, 401, { error: 'Email or password is not correct.' });
+    if (!passwordOk) { audit.record({ actor: email || 'unknown', action: 'auth.sign-in-failed', detail: 'Wrong email or password' }); return send(res, 401, { error: 'Email or password is not correct.' }); }
     if (user.totpSecret) {
       const code = typeof body.code === 'string' ? body.code.replace(/\s/g, '') : '';
       if (!code) return send(res, 401, { error: 'Enter the 6-digit code from your authenticator app.', needsCode: true });
       const step = matchTotp(user.totpSecret, code, user.totpLastStep ?? -1);
-      if (step === null) return send(res, 401, { error: 'The code is not correct. Check the time on your phone and try again.', needsCode: true });
+      if (step === null) { audit.record({ actor: user.email, action: 'auth.sign-in-failed', detail: 'Wrong authenticator code' }); return send(res, 401, { error: 'The code is not correct. Check the time on your phone and try again.', needsCode: true }); }
       users.update(user.email, { totpLastStep: step });
     }
     limiter.reset(ip);
     const token = sessions.create(user);
+    audit.record({ actor: user.name, role: user.role, action: 'auth.sign-in', target: user.email });
     return send(res, 200, { user: publicUser(user) }, { 'Set-Cookie': `arcada_session=${encodeURIComponent(token)}; ${cookieFlags()}; Max-Age=28800` });
   }
 
   if (path === '/api/logout' && req.method === 'POST') {
+    if (session) audit.record({ ...actorOf(session), action: 'auth.sign-out', target: session.email });
     sessions.drop(cookieValue(req, 'arcada_session'));
     return send(res, 200, { ok: true }, { 'Set-Cookie': `arcada_session=; ${cookieFlags()}; Max-Age=0` });
   }
 
   if (!session) return send(res, 401, { error: 'Sign in first.' });
+
+  // ---- Compliance expiries (Admin and Manager) ----
+  if (path === '/api/compliance/expiries' && req.method === 'GET') {
+    if (!COMPLIANCE_ROLES.includes(session.role)) return send(res, 403, { error: 'Only managers and administrators can see expiries.' });
+    const state = readState();
+    const today = riyadhClock(new Date()).date;
+    const items = complianceItems({
+      people: Array.isArray(state['arcada-people-v1']) ? state['arcada-people-v1'] : [],
+      documents: Array.isArray(state['arcada-documents-v1']) ? state['arcada-documents-v1'] : [],
+      contracts: Array.isArray(state['arcada-client-contracts-v1']) ? state['arcada-client-contracts-v1'] : [],
+      clients: Array.isArray(state['arcada-clients-v1']) ? state['arcada-clients-v1'] : [],
+      today,
+    });
+    return send(res, 200, { today, items });
+  }
+
+  // ---- Runaway / absconded (Admin and Manager) ----
+  const runawayMatch = path.match(/^\/api\/people\/([^/]+)\/runaway$/);
+  if (runawayMatch && req.method === 'POST') {
+    if (!ATTENDANCE_STAFF.includes(session.role)) return send(res, 403, { error: 'Only managers and administrators can record a runaway.' });
+    const employeeId = decodeURIComponent(runawayMatch[1]);
+    const body = await readJson(req, 8 * 1024);
+    const state = readState();
+    const people = Array.isArray(state['arcada-people-v1']) ? state['arcada-people-v1'] : [];
+    const today = riyadhClock(new Date()).date;
+    const check = checkRunawayInput({ people, employeeId, date: body.date, today, minDate: addDays(today, -RUNAWAY_BACKDATE_DAYS) });
+    if (!check.ok) return send(res, check.status, { error: check.error, code: check.code });
+    const date = String(body.date);
+    const note = String(body.note ?? '').trim().slice(0, 300);
+    const history = effectiveHistory(assignmentHistory(state), people);
+    const closedPlacement = closePlacement(history, employeeId, date);
+    saveValue(ASSIGNMENTS_KEY, closedPlacement.history, undefined, true);
+    const nextPeople = people.map(p => (p.id === employeeId ? { ...p, status: 'Runaway', exitDate: date, exitReason: 'Runaway / absconded', runawayOn: date, runawayNote: note, clientId: '', siteId: '' } : p));
+    saveValue('arcada-people-v1', nextPeople, undefined, true);
+    audit.record({ ...actorOf(session), action: 'worker.runaway', target: `${employeeId} ${check.person.name}`, detail: `Incident ${date}; placement closed: ${closedPlacement.closed?.clientId ?? 'none'}; scheduled removed: ${closedPlacement.removed}` });
+    return send(res, 200, { ok: true, date, closedClient: closedPlacement.closed?.clientId ?? null, removedScheduled: closedPlacement.removed });
+  }
+
+  // ---- Client billing: Finance and Admin write; Manager reads ----
+  if (path.startsWith('/api/billing/')) {
+    if (!BILLING_READ_ROLES.includes(session.role)) return send(res, 403, { error: 'Only finance, managers and administrators can see billing.' });
+    if (req.method === 'GET' && path === '/api/billing/invoices') {
+      const invoices = readState()[BILLING_KEY];
+      return send(res, 200, { invoices: Array.isArray(invoices) ? invoices : [] });
+    }
+    if (!BILLING_WRITE_ROLES.includes(session.role)) return send(res, 403, { error: 'Only finance and administrators can change billing.' });
+    const state = readState();
+    const invoices = Array.isArray(state[BILLING_KEY]) ? state[BILLING_KEY] : [];
+    if (req.method === 'POST' && path === '/api/billing/drafts') {
+      const body = await readJson(req, 16 * 1024);
+      const clientId = String(body.clientId ?? '');
+      const period = String(body.period ?? '');
+      if (!MONTH.test(period)) return send(res, 400, { error: 'Month must look like 2026-12.' });
+      if (!clientRecord(state, clientId)) return send(res, 400, { error: 'Choose a client company.' });
+      const overtime = {};
+      for (const [id, raw] of Object.entries(body.overtime ?? {})) {
+        const hours = Number(raw);
+        if (raw === '' || raw === null || raw === undefined || hours === 0) continue;
+        if (!Number.isFinite(hours) || hours < 0 || hours > MAX_OVERTIME_HOURS) return send(res, 400, { error: `Overtime hours must be between 0 and ${MAX_OVERTIME_HOURS}.` });
+        overtime[id] = Math.round(hours * 100) / 100;
+      }
+      if (invoices.some(i => i.clientId === clientId && i.period === period && i.status !== 'Draft')) {
+        return send(res, 409, { error: 'An invoice for this client and month is already issued, so a new draft cannot be made.', code: 'already_issued' });
+      }
+      const people = Array.isArray(state['arcada-people-v1']) ? state['arcada-people-v1'] : [];
+      const built = buildDraft({
+        clientId, period, people,
+        history: effectiveHistory(assignmentHistory(state), people),
+        decisions: clientStore.decisions(),
+        summaries: attendanceLog.summaries(period),
+        rateCards: Array.isArray(state[RATE_CARDS_KEY]) ? state[RATE_CARDS_KEY] : [],
+        overtime,
+        clients: Array.isArray(state['arcada-clients-v1']) ? state['arcada-clients-v1'] : [],
+      });
+      if (!built.ok) return send(res, built.status, { error: built.error, code: built.code });
+      const number = nextInvoiceNumber(invoices, period);
+      const invoice = {
+        id: number, clientId, number, period, status: 'Draft', issuedOn: '', dueOn: '',
+        amount: built.subtotal, vat: built.vat, total: built.total, lines: built.lines, billedDays: built.billedDays,
+        overtime, createdAt: new Date().toISOString(), createdBy: session.name,
+      };
+      // A new draft replaces an older draft for the same client and month. Issued invoices are never replaced.
+      saveValue(BILLING_KEY, [...invoices.filter(i => !(i.clientId === clientId && i.period === period && i.status === 'Draft')), invoice], undefined, true);
+      audit.record({ ...actorOf(session), action: 'billing.draft-generated', target: number, detail: `${built.clientName} ${period}; ${built.lines.length} lines; total ${built.total}` });
+      return send(res, 201, { invoice });
+    }
+    const invoiceMatch = path.match(/^\/api\/billing\/invoices\/([^/]+)\/(issue|paid)$/);
+    if (invoiceMatch && req.method === 'POST') {
+      const id = decodeURIComponent(invoiceMatch[1]);
+      const index = invoices.findIndex(i => i.id === id);
+      if (index < 0) return send(res, 404, { error: 'Invoice not found.' });
+      const today = riyadhClock(new Date()).date;
+      const result = invoiceMatch[2] === 'issue' ? issueInvoice(invoices[index], today) : markPaid(invoices[index], today);
+      if (!result.ok) return send(res, result.status, { error: result.error, code: result.code });
+      const next = invoices.map((i, n) => (n === index ? result.invoice : i));
+      saveValue(BILLING_KEY, next, undefined, true);
+      audit.record({ ...actorOf(session), action: invoiceMatch[2] === 'issue' ? 'billing.issued' : 'billing.paid', target: id, detail: `total ${result.invoice.total}` });
+      return send(res, 200, { invoice: result.invoice });
+    }
+    return send(res, 404, { error: 'Not found.' });
+  }
+
+  // ---- Audit log: Admin only, read-only, append-only on disk ----
+  if (path === '/api/audit-log' && req.method === 'GET') {
+    if (!AUDIT_ROLES.includes(session.role)) return send(res, 403, { error: 'Only administrators can read the audit log.' });
+    const q = url.searchParams;
+    const action = q.get('action') || '';
+    const from = q.get('from') || '';
+    const to = q.get('to') || '';
+    if (action && !AUDIT_ACTIONS.includes(action)) return send(res, 400, { error: 'Unknown action.' });
+    if ((from && !DATE_ONLY.test(from)) || (to && !DATE_ONLY.test(to))) return send(res, 400, { error: 'Dates must look like 2026-12-31.' });
+    const limit = Math.min(500, Math.max(1, Number(q.get('limit')) || 200));
+    const events = audit.query({ actor: (q.get('actor') || '').slice(0, 100), action, from, to, target: (q.get('target') || '').slice(0, 100), limit });
+    return send(res, 200, { events, actions: AUDIT_ACTIONS });
+  }
 
   // Client (vendor) portal: a client company sees and acts only on its own workers. Nothing else is reachable.
   // Worker reassignment and transfer: Admin and Manager only. The timeline holds billing rates and reasons,
@@ -234,6 +364,7 @@ async function api(req, res, url) {
       if (changes.length === 0) return send(res, 200, { ok: true, applied: 0, rows });
       const nextHistory = applyTransfer({ history, plan: rows, value, at: new Date().toISOString(), by: session.name });
       saveValue(ASSIGNMENTS_KEY, nextHistory, undefined, true);
+      for (const r of changes) audit.record({ ...actorOf(session), action: 'worker.reassigned', target: `${r.employeeId} ${r.name}`, detail: `to ${value.clientId} ${value.siteId} from ${value.effective}` });
       const sync = syncPeopleToToday(people, nextHistory, today);
       if (sync.changed) saveValue('arcada-people-v1', sync.people, undefined, true);
       return send(res, 200, { ok: true, applied: changes.length, rows });
@@ -262,6 +393,7 @@ async function api(req, res, url) {
       const check = checkDecision(body, { workers: timesheetWorkers, recordsFor, isAssigned });
       if (!check.ok) return send(res, check.status, { error: check.error });
       const row = clientStore.setDecision({ employeeId: check.employeeId, date: check.date, status: check.decision, note: check.note, at: new Date().toISOString(), by: session.name, clientId });
+      audit.record({ actor: session.name, role: 'Vendor', action: 'vendor.decision', target: `${check.employeeId} ${check.date}`, detail: `${check.decision} for ${clientId}` });
       return send(res, 200, { decision: { employeeId: row.employeeId, date: row.date, status: row.status, note: row.note, at: row.at, by: row.by } });
     }
     if (path === '/api/vendor/requests' && req.method === 'POST') {
@@ -293,6 +425,7 @@ async function api(req, res, url) {
     if (resolution.length < 3) return send(res, 400, { error: 'Write how the request was resolved (at least 3 characters).' });
     const row = clientStore.resolveRequest(decodeURIComponent(requestMatch[1]), resolution, session.name);
     if (!row) return send(res, 404, { error: 'Request not found.' });
+    audit.record({ ...actorOf(session), action: 'vendor.request-resolved', target: row.id, detail: resolution.slice(0, 120) });
     return send(res, 200, { request: publicRequest(row) });
   }
 
@@ -348,6 +481,7 @@ async function api(req, res, url) {
     const state = readState();
     const employee = linkedEmployee(state, session.employeeId);
     if (!employee) return send(res, 403, { error: 'No employee record is linked to this account.' });
+    if (employee.status === 'Runaway') return send(res, 403, { error: 'This account is closed. Contact your administrator.' });
     const result = evaluateCheck({
       employeeId: employee.id,
       input: body,
@@ -427,13 +561,46 @@ async function api(req, res, url) {
     if (key === ATTENDANCE_SETTINGS_KEY && session.role !== 'Admin') return send(res, 403, { error: 'Only administrators can change check-in sites and rules.' });
     // Client assignment history is written by the server only, when a worker's client changes.
     if (key === ASSIGNMENTS_KEY) return send(res, 403, { error: 'Client assignments are recorded automatically.' });
+    // Invoices change only through the billing routes (draft, issue, paid), so each step is checked and audited.
+    if (key === BILLING_KEY) return send(res, 403, { error: 'Invoices are created and changed through the billing routes only.' });
     const body = await readJson(req, MAX_VALUE);
     if (!('value' in body)) return send(res, 400, { error: 'Missing value.' });
     const base = Number.isInteger(body.base) ? body.base : undefined;
+    // Billing: rate cards and invoices are changed by Finance and Admin only, through the billing routes where possible.
+    if (key === RATE_CARDS_KEY && !BILLING_WRITE_ROLES.includes(session.role)) return send(res, 403, { error: 'Only finance and administrators can change rate cards.' });
+    if (key === RATE_CARDS_KEY && Array.isArray(body.value)) {
+      for (const card of body.value) {
+        const problems = rateCardProblems(card ?? {});
+        if (problems.length) return send(res, 400, { error: problems[0] });
+      }
+    }
+    // A worker marked as runaway stays closed. Their status cannot be changed back by a people save.
+    if (key === 'arcada-people-v1' && Array.isArray(body.value)) {
+      const current = readState()['arcada-people-v1'];
+      for (const prev of Array.isArray(current) ? current : []) {
+        if (prev.status !== 'Runaway') continue;
+        const next = body.value.find(p => p && p.id === prev.id);
+        if (next && next.status !== 'Runaway') return send(res, 409, { error: `${prev.name} was marked as runaway. Use the runaway record to change this, not a people save.` });
+      }
+    }
+    // Payroll: a run cannot newly include a runaway worker from the incident month onward.
+    if (key === 'arcada-payroll-runs-v1' && Array.isArray(body.value)) {
+      const people = readState()['arcada-people-v1'];
+      const previousRuns = readState()['arcada-payroll-runs-v1'];
+      const keysOf = runs => new Set((Array.isArray(runs) ? runs : []).flatMap(run => (Array.isArray(people) ? people : []).filter(p => p.status === 'Runaway' && p.runawayOn).flatMap(p => payrollConflicts([run], p.id, p.runawayOn).map(() => `${run.id}|${p.id}`))));
+      const before = keysOf(previousRuns);
+      const after = keysOf(body.value);
+      for (const k of after) if (!before.has(k)) {
+        const [, employeeId] = k.split('|');
+        const worker = (Array.isArray(people) ? people : []).find(p => p.id === employeeId);
+        return send(res, 409, { error: `${worker?.name ?? employeeId} was marked as runaway on ${worker?.runawayOn}. Remove that worker from payroll runs from that month onward.` });
+      }
+    }
     // Read the previous people list before saving, so a change of client can be recorded against its date.
     const before = key === 'arcada-people-v1' ? readState() : null;
     const result = saveValue(key, body.value, base, body.force === true);
     if (result.conflict) return send(res, 409, { error: 'This was changed by someone else.', rev: result.rev, current: result.current });
+    if (key === RATE_CARDS_KEY) audit.record({ ...actorOf(session), action: 'billing.rate-cards-saved', target: 'rate cards', detail: `${Array.isArray(body.value) ? body.value.length : 0} cards` });
     if (before && Array.isArray(body.value)) {
       const prevPeople = Array.isArray(before['arcada-people-v1']) ? before['arcada-people-v1'] : [];
       const history = effectiveHistory(assignmentHistory(before), prevPeople);
@@ -509,6 +676,7 @@ async function api(req, res, url) {
     } catch {
       return send(res, 409, { error: 'That email already has an account.' });
     }
+    audit.record({ ...actorOf(session), action: 'user.created', target: body.email.trim(), detail: `Role ${body.role}` });
     return send(res, 201, { ok: true });
   }
 
@@ -518,6 +686,7 @@ async function api(req, res, url) {
     const body = await readJson(req, 8 * 1024);
     if (!validEmail(body.email) || !validPassword(body.password)) return send(res, 400, { error: 'Enter an email and a password of 12+ characters.' });
     if (!users.update(body.email, { passwordHash: hashPassword(body.password) })) return send(res, 404, { error: 'No account with that email.' });
+    audit.record({ ...actorOf(session), action: 'user.password-reset', target: body.email });
     sessions.dropEmail(body.email);
     return send(res, 200, { ok: true });
   }
@@ -529,6 +698,7 @@ async function api(req, res, url) {
     if (!validEmail(body.email) || !users.update(body.email, { totpSecret: undefined, totpPending: undefined, totpLastStep: undefined })) {
       return send(res, 404, { error: 'No account with that email.' });
     }
+    audit.record({ ...actorOf(session), action: 'user.two-factor-off', target: body.email });
     return send(res, 200, { ok: true });
   }
 

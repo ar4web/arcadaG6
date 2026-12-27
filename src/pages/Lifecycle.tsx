@@ -4,6 +4,7 @@ import { Avatar, Badge, CardHeader, EmptyState, Modal } from '../components/UI';
 import { departments, onboardingTasks, shortDate, newId, totalWage, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
 import { documentStatus, eosb, sar, workspaceToday } from '../lib/ksa';
 import { t as tr } from '../lib/i18n';
+import { CLOSED_STATUSES } from '../lib/status.ts';
 
 type Tab = 'Documents' | 'Onboarding' | 'Transfers' | 'Offboarding';
 const tabs: Tab[] = ['Documents', 'Onboarding', 'Transfers', 'Offboarding'];
@@ -29,10 +30,10 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
   const [docFilter, setDocFilter] = useState('All documents');
   const [showDoc, setShowDoc] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
-  const [onboardId, setOnboardId] = useState(employees.find(e => e.status !== 'Exited')?.id ?? '');
+  const [onboardId, setOnboardId] = useState(employees.find(e => !CLOSED_STATUSES.includes(e.status))?.id ?? '');
   const [offboardId, setOffboardId] = useState(employees.find(e => e.status === 'Exited')?.id ?? '');
 
-  const active = employees.filter(e => e.status !== 'Exited');
+  const active = employees.filter(e => !CLOSED_STATUSES.includes(e.status));
   const exited = employees.filter(e => e.status === 'Exited');
   const docs = documents.map(d => ({ ...d, employee: employees.find(e => e.id === d.employeeId), ...documentStatus(d.expiryDate) }));
   const filteredDocs = docs.filter(d => docFilter === 'All documents'

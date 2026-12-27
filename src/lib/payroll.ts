@@ -4,6 +4,7 @@
 import { gosi, gosiTrackFor, overtimePay, type Nationality } from './ksa.ts';
 import { validSaudiIban } from './labour.ts';
 import type { Employee } from './data.ts';
+import { CLOSED_STATUSES } from './status.ts';
 
 export type Adjustments = {
   weekdayOtHours: number;
@@ -82,7 +83,7 @@ export function cleanAdjustments(raw: Partial<Adjustments> | undefined): Adjustm
 }
 
 /** Who is paid in a run: everyone not exited (on-leave staff stay on payroll). */
-export const payrollEmployees = (employees: Employee[]) => employees.filter(e => e.status !== 'Exited');
+export const payrollEmployees = (employees: Employee[]) => employees.filter(e => !CLOSED_STATUSES.includes(e.status));
 
 /** Employer choice: whether overtime counts towards the GOSI contributory wage. Default: no. */
 export function computePayslip(emp: Employee, adjRaw: Partial<Adjustments> | undefined, ramadan: boolean, month: string): Payslip {

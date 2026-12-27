@@ -552,3 +552,34 @@ Audit of the attendance work, then fixes. Each bug has a test that failed before
 - Visual audit: new states added to `scripts/visual-audit.mjs`; EN and AR clean at 390, 1024 and 1440 px.
 - Open: none for this feature. Live ZATCA and National Address remain gated on credentials.
 
+
+## 2026-12-24: operations modules, owner confirmations for PR #7
+
+**Owner confirmations for PR #7 (recorded here; they were confirmed in conversation and not yet in the docs).**
+- A batch with any 409 blocks the whole batch. Nothing is saved.
+- Transfer dates: 31 days back, 365 days ahead.
+- The workspace reloads after a transfer is saved.
+- Brand palette: blue and orange.
+- Dev and staging test accounts take their password only from `ARCADA_TEST_PASSWORD`.
+- ZATCA, National Address, and bank WPS column changes stay parked until credentials or templates are supplied.
+
+**Operations modules (see `docs/OPERATIONS.md`)**
+1. Client rate cards and draft invoices: daily or monthly rates, overtime multiplier, title tiers, and assignment-level rates. Drafts from approved timesheet days, with 15% VAT. Draft, issued and paid lifecycle. Vendors see only their own company's issued and paid invoices.
+2. Compliance expiries (Iqama, passport, work permit, active contracts; 30, 60, 90-day badges) for Admin and Manager. Mark as Runaway / Absconded closes the placement, blocks punches and payroll runs, sets status `Runaway`, and archives the profile.
+3. Sessions persisted atomically under `ARCADA_DATA_DIR` with hashed tokens and expiry. Append-only audit log, Admin only, filterable by actor, action, target and date.
+
+**Verification.** See `docs/AUDIT.md`, round "operations modules". New suite: `npm run test:operations` (121 checks). Visual audit extended to the expiry dashboard, billing module, and audit log.
+
+**Not done.** Live ZATCA clearance and National Address adapters wait for credentials. Overtime is still entered by hand. The 30-day due date and 744-hour overtime cap need Finance to confirm.
+
+## 2026-12-24: operations owner confirmations and merge
+
+Owner confirmations recorded in `docs/OPERATIONS.md` (section "Owner confirmations"):
+- Net-30 payment terms are the default billing term.
+- The 744-hour overtime cap is a safe monthly sanity cap.
+- Runaway filings are not reversible from the UI, to protect compliance and audit integrity. The server enforces this: a people save cannot change a `Runaway` status (`409`).
+- Manager RBAC in `scripts/risks.mjs` is confirmed: read-only access to invoicing and compliance, with write access for Finance and Admin only.
+
+Correction to the earlier draft: the runaway section said Admin could correct a filing manually. No such path exists, so that sentence was removed.
+
+Shipped in PR #8 (operations modules).

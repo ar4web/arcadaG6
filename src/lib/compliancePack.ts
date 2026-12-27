@@ -3,6 +3,7 @@
 import type { Employee, EmployeeDocument, TransferRequest } from './data.ts';
 import { totalWage } from './data.ts';
 import { gosi, gosiTrackFor, eosb, documentStatus, saudization, wpsSummary } from './ksa.ts';
+import { CLOSED_STATUSES } from './status.ts';
 
 export type PackRow = (string | number)[];
 export interface PackSection { title: string; headers: string[]; rows: PackRow[]; note?: string }
@@ -24,7 +25,7 @@ export function buildCompliancePack(
   referenceDate: string,
 ): CompliancePack {
   const paid = employees.map(e => ({ ...e, wage: totalWage(e) }));
-  const active = paid.filter(e => e.status !== 'Exited');
+  const active = paid.filter(e => !CLOSED_STATUSES.includes(e.status));
   const authenticated = new Set(documents.filter(d => d.qiwaAuthenticated).map(d => d.employeeId));
 
   const gosiRows = active.map(e => {
@@ -95,7 +96,7 @@ export function buildCompliancePack(
           const st = documentStatus(d.expiryDate, referenceDate);
           return { emp, d, st };
         })
-        .filter(r => r.emp && r.emp.status !== 'Exited' && r.st.status !== 'Valid')
+        .filter(r => r.emp && !CLOSED_STATUSES.includes(r.emp.status) && r.st.status !== 'Valid')
         .map(r => [r.emp!.name, r.d.type, r.d.expiryDate, r.st.status]),
     },
     {

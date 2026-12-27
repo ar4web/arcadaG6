@@ -42,6 +42,21 @@ try {
       await p.screenshot({path:`${dir}/${pg}-${name}.png`, fullPage:true});
       if (!r.hasMain) throw new Error(`${LANG} ${name} ${pg}: workspace did not render`);
       report.push(`${LANG} ${name} ${pg}: docOver=${r.docOver} clipped=${r.clipped} tableScrollers=${r.scrollers} SAR=${r.sar} main=${r.hasMain} errs=${errs.length}`);
+      if (pg === 'compliance' && await p.locator('.expiry-card').count()) {
+        const m = await p.evaluate(measure, '.expiry-card'); report.push(`${LANG} ${name} compliance-expiries: docOver=${m.docOver} clipped=${m.clipped} tableScrollers=${m.scrollers} SAR=${m.sar} main=${m.hasMain} errs=${errs.length}`);
+        await p.screenshot({path:`${dir}/compliance-expiries-${name}.png`});
+      }
+      if (pg === 'invoicing' && await p.locator('.billing-module').count()) {
+        const m = await p.evaluate(measure, '.billing-module'); report.push(`${LANG} ${name} billing-module: docOver=${m.docOver} clipped=${m.clipped} tableScrollers=${m.scrollers} SAR=${m.sar} main=${m.hasMain} errs=${errs.length}`);
+        await p.screenshot({path:`${dir}/billing-module-${name}.png`});
+      }
+      if (pg === 'settings') {
+        const tab = p.getByRole('button', { name: /Admin console/ }).first();
+        if (await tab.count()) {
+          await tab.click(); await p.waitForSelector('.audit-card', { timeout: 15000 }).catch(() => undefined);
+          if (await p.locator('.audit-card').count()) { const m = await p.evaluate(measure, '.audit-card'); report.push(`${LANG} ${name} audit-log: docOver=${m.docOver} clipped=${m.clipped} tableScrollers=${m.scrollers} SAR=${m.sar} main=${m.hasMain} errs=${errs.length}`); await p.screenshot({path:`${dir}/audit-log-${name}.png`, fullPage:true}); }
+        }
+      }
       if (pg === 'employees') {
         // Reassignment surfaces: client-requests inbox, batch selection, the transfer form and its preview, and the profile timeline.
         const line = (label, m) => report.push(`${LANG} ${name} ${label}: docOver=${m.docOver} clipped=${m.clipped} tableScrollers=${m.scrollers} SAR=${m.sar} main=${m.hasMain} errs=${errs.length}`);

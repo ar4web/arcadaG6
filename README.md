@@ -44,6 +44,8 @@ Everything the server keeps lives under `ARCADA_DATA_DIR` (default: `./data` ins
 | `attendance-summary.json` | One summary per employee per day. Kept after raw punches are archived; payroll reads these |
 | `archive/attendance-YYYY-MM.json` | Raw punches older than the retention period, moved out by month |
 | `client-portal.json` | Client (Vendor) timesheet decisions and incident or replacement requests |
+| `sessions.json` | Signed-in sessions. Tokens are stored as SHA-256 hashes, with an 8-hour lifetime. Written atomically, mode `0600`, so restarts and deploys do not sign users out |
+| `audit-log.jsonl` | Append-only audit log: sign-ins, user and account changes, reassignments, runaway filings, Vendor decisions, invoice steps. Admin reads it through `/api/audit-log` |
 
 `state.json`, the attendance files and `client-portal.json` are written through a temporary file that is then renamed into place. `users.json` uses the same pattern (temporary file, then rename), so an account file is never left half-written. Sessions are held in memory, so a server restart signs everyone out.
 
@@ -119,6 +121,8 @@ The effective date may be backdated up to 31 days or scheduled up to 365 days ah
 - **Attendance sites and rules** are changed only by Admin.
 - **Client assignment history** (`arcada-client-assignments-v1`) is written only by the server, when a worker's client changes. Direct writes return `403`.
 - **ZATCA status** is visible only to Admin.
+- **Client billing** (`arcada-client-billing-v1`) changes only through the billing routes, by Finance and Admin. It cannot be written through the generic state route, by any role. Manager can view issued invoices; Vendors see issued and paid invoices for their own company only.
+- **Runaway filing** is available to Admin and Manager. **Audit log** is readable by Admin only.
 
 ---
 
@@ -159,6 +163,20 @@ Each client sees its workers' attendance per day: first in, last out, minutes wo
 - **Dispute** a day with a reason of at least 5 characters.
 
 Disputes appear in the staff client-portal inbox with the client name, worker, day, and reason. Staff resolve them by writing a resolution; the client sees it on its portal. Incident and replacement requests use the same inbox.
+
+### Client billing, compliance expiries, and runaway archiving
+
+- **Rate cards** per client company: daily or monthly rate, overtime multiplier, and title tiers. An assignment rate on a worker overrides the card. Monthly rates are prorated as monthly ÷ 30 × approved days.
+- **Draft invoices** are built from Vendor-approved timesheet days for a month, with overtime entered by hand per worker, a 15% VAT line, and the total. A draft is saved, then issued, then marked paid. Issued invoices are final.
+- **Expiry dashboard** (Admin and Manager) for Iqama, passport, work permit, and active client contracts, with Expired, 30, 60, and 90-day badges.
+- **Mark as Runaway / Absconded** (Admin and Manager) records the incident date (up to 31 days back), closes the active client placement on that date, blocks future punches and payroll runs that include the worker, sets the status to `Runaway`, and archives the profile. History and audit trails are kept.
+
+The rules, the worked invoice example, and the role matrix are in [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
+### Sessions and the Admin audit log
+
+- Sessions survive restarts and deploys. They are stored atomically under `ARCADA_DATA_DIR`, hashed, and expire after 8 hours.
+- The audit log records sign-ins, reassignments, runaway filings, timesheet decisions and resolutions, and invoice steps. It is append-only and visible only to Admin, in Settings > Admin console, with filters for actor, action, target, and date range.
 
 ### Payroll, payslips, and the Saudi TAB bank file
 
@@ -281,6 +299,7 @@ Run `npm run build` before the browser and visual checks, because they serve `di
 | `npm run test:api` | HTTP API: sign-in, sessions, roles, workspace saves and conflicts, attendance, address lookup, ZATCA gate, account security (93 checks) | Starts its own server |
 | `npm run test:rbac` | Client (Vendor) role and staff boundaries: the Vendor sees only its own workers and days, no forbidden fields in any response, decisions and requests, the staff inbox, account creation, and reassignment history (60 checks) | Starts its own server on a temporary data directory |
 | `npm run test:accounts` | Test accounts: sign-in for each role, survival after a workspace reset and after `users.json` is removed, production refusal, flag off (13 checks) | Starts its own server on a temporary data directory |
+| `npm run test:operations` | Operations: invoice math (15% VAT, overtime, prorated monthly rates, worked example), Vendor invoice isolation, runaway auto-closure of placements, expiry windows, audit filters, sessions across a restart, and RBAC for billing, runaway and audit access (121 checks) |
 | `npm run test:language` | Per-user language: each account keeps its own choice, other users and devices are unaffected, API and browser checks (16 checks) | Starts its own server; Playwright browser |
 | `npm run test:employee` | Employee in the browser: lands on My space, does not see another employee's name, sees own payslip amount, submits a leave request | Starts its own server; Playwright browser |
 | `npm run test:payroll` | Payroll in the browser: approval is refused while lines are blocked and succeeds once fixed, the bank file download starts, marking as paid records the run; an employee lands on My space, not the payroll run | Starts its own server; Playwright browser |
@@ -288,7 +307,7 @@ Run `npm run build` before the browser and visual checks, because they serve `di
 | `node scripts/risks.mjs` | Risk checks in the browser (27 checks): stale and malformed data, role tampering, offboarding, WPS details, mobile navigation | `npm run build`; serves `dist/` on port 4179 |
 | `npm run audit:visual` | Visual audit of every page at 390, 1024 and 1440 px, plus the client portal. Reports horizontal overflow, clipped text, leftover "SAR" codes, and browser errors (54 checks per language) | A running server on port 4210 with `dist/` built; `AUDIT_*` variables; `LANG_MODE=en` and `LANG_MODE=ar` |
 
-Tests that start their own server use a fixed port: `test:api` 3310, `test:employee` 3331, `test:payroll` 3361, `test:language` 3371, `test:accounts` 3381, `test:rbac` 3391. The account, RBAC and language tests use a temporary data directory and do not touch your data. Stop any server left running on those ports before you run them.
+Tests that start their own server use a fixed port: `test:api` 3310, `test:employee` 3331, `test:payroll` 3361, `test:language` 3371, `test:accounts` 3381, `test:rbac` 3391, `test:operations` 3395. The account, RBAC and language tests use a temporary data directory and do not touch your data. Stop any server left running on those ports before you run them.
 
 The visual audit writes screenshots to `artifacts/visual-audit/`, which is git-ignored.
 
@@ -304,6 +323,7 @@ npm run test:accounts
 npm run test:language
 npm run test:employee
 npm run test:payroll
+npm run test:operations
 node scripts/smoke.mjs
 node scripts/risks.mjs
 # visual audit, after starting the server on port 4210 with dist/ built:
@@ -354,4 +374,5 @@ These are known gaps, grouped by what blocks them.
 | [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) | Earlier audit report |
 | [docs/SAUDI_SAAS_REPORT.md](docs/SAUDI_SAAS_REPORT.md) | Saudi SaaS market and compliance report |
 | [docs/WORK_LOG.md](docs/WORK_LOG.md) | Work log, round by round |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Client billing rules, expiry windows, runaway archiving, sessions and the audit log |
 | [.env.example](.env.example) | Environment variables with comments |

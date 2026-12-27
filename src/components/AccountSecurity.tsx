@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyRound, ShieldCheck, Users } from 'lucide-react';
 import { Badge, CardHeader } from './UI';
 import { t } from '../lib/i18n';
+import { CLOSED_STATUSES } from '../lib/status.ts';
 
 type Account = { email: string; name: string; role: string; twoFactor: boolean; employeeId?: string; clientId?: string };
 
@@ -171,7 +172,7 @@ export function AccountSecurity() {
         <label className="form-label">{t('Email')}<input name="email" type="email" required/></label>
         <label className="form-label">{t('Role')}<select name="role" value={newRole} onChange={e => setNewRole(e.target.value)}>{['Admin', 'Manager', 'Finance', 'Viewer', 'Employee', 'Vendor'].map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label>
         {newRole === 'Vendor' && <label className="form-label">{t('Client company')}<select name="clientId" required defaultValue=""><option value="" disabled>{t('Choose a client company')}</option>{clients.map(c => <option key={c.id} value={c.id}>{c.name} · {c.id}</option>)}</select></label>}
-        {newRole === 'Employee' && <label className="form-label">{t('Employee record')}<select name="employeeId" required defaultValue=""><option value="" disabled>{t('Choose an employee')}</option>{people.filter(p => p.status !== 'Exited').map(p => <option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}</select></label>}
+        {newRole === 'Employee' && <label className="form-label">{t('Employee record')}<select name="employeeId" required defaultValue=""><option value="" disabled>{t('Choose an employee')}</option>{people.filter(p => !CLOSED_STATUSES.includes(p.status)).map(p => <option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}</select></label>}
         <label className="form-label">{t('Starting password')}<input name="password" type="password" autoComplete="new-password" minLength={12} required/></label>
         <div><button className="button primary" type="submit">{t('Add account')}</button></div>
       </form>

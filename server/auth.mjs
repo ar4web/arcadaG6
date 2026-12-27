@@ -1,5 +1,5 @@
 // Password hashing, two-step sign-in, sessions and user storage for the Arcada server. Node built-ins only.
-import { randomBytes, scryptSync, timingSafeEqual, randomUUID, createHmac } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual, randomUUID, createHmac, createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -114,26 +114,61 @@ export function createUserStore(file) {
   };
 }
 
-/** In-memory sessions with an 8-hour lifetime. Restarting the server signs everyone out. */
-export function createSessions() {
-  const sessions = new Map();
+/**
+ * Sessions with an 8-hour lifetime, saved to `file` (ARCADA_DATA_DIR/sessions.json) so a restart or deploy does not
+ * sign people out. Only a SHA-256 hash of each token is written, never the token. The file is replaced atomically
+ * (temporary file, then rename) and created with owner-only permissions. Expired sessions are removed on load,
+ * on create, and when they are checked.
+ */
+export function createSessions(file = null) {
+  const hashToken = token => createHash('sha256').update(String(token)).digest('hex');
+  let sessions = new Map();
+  if (file && existsSync(file)) {
+    try {
+      const raw = JSON.parse(readFileSync(file, 'utf8'));
+      for (const [hash, s] of Object.entries(raw)) if (s && s.expires >= Date.now()) sessions.set(hash, s);
+    } catch {
+      sessions = new Map(); // an unreadable file signs everyone out, rather than trusting a broken store
+    }
+  }
+  const persist = () => {
+    if (!file) return;
+    const tmp = `${file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(Object.fromEntries(sessions)), { mode: 0o600 });
+    renameSync(tmp, file);
+  };
+  const purge = () => {
+    const now = Date.now();
+    let changed = false;
+    for (const [hash, s] of sessions) if (s.expires < now) { sessions.delete(hash); changed = true; }
+    return changed;
+  };
+  if (purge()) persist();
   return {
     create(user) {
       const token = randomUUID() + randomBytes(16).toString('hex');
-      sessions.set(token, { email: user.email, role: user.role, name: user.name, employeeId: user.employeeId, clientId: user.clientId, language: user.language === 'ar' ? 'ar' : 'en', expires: Date.now() + SESSION_MS });
+      sessions.set(hashToken(token), { email: user.email, role: user.role, name: user.name, employeeId: user.employeeId, clientId: user.clientId, language: user.language === 'ar' ? 'ar' : 'en', expires: Date.now() + SESSION_MS });
+      purge();
+      persist();
       return token;
     },
     get(token) {
-      const s = token && sessions.get(token);
+      if (!token) return null;
+      const hash = hashToken(token);
+      const s = sessions.get(hash);
       if (!s) return null;
-      if (s.expires < Date.now()) { sessions.delete(token); return null; }
+      if (s.expires < Date.now()) { sessions.delete(hash); persist(); return null; }
       return s;
     },
-    drop(token) { sessions.delete(token); },
+    drop(token) { if (token && sessions.delete(hashToken(token))) persist(); },
     /** End every session for an account (after a password change or reset). */
     dropEmail(email) {
-      for (const [token, s] of sessions) if (s.email === email.toLowerCase()) sessions.delete(token);
+      let changed = false;
+      for (const [hash, s] of sessions) if (s.email === email.toLowerCase()) { sessions.delete(hash); changed = true; }
+      if (changed) persist();
     },
+    /** Number of live sessions (for tests and the health check). */
+    count() { purge(); return sessions.size; },
   };
 }
 

@@ -1,6 +1,7 @@
 // Client (vendor) portal. A client company sees only its own workers, their timesheets, its contracts and its billing.
 // It can approve or dispute timesheets and raise incident or replacement requests. Everything else is hidden.
 // Pure functions plus a small server-owned store (client-portal.json). Vendor actions never touch the workspace state.
+import { vendorView } from './billing.mjs';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -129,9 +130,8 @@ export function vendorPortal({ state, clientId, month, recordsFor, decisions, re
   const contracts = (Array.isArray(state['arcada-client-contracts-v1']) ? state['arcada-client-contracts-v1'] : [])
     .filter(c => c.clientId === clientId)
     .map(c => ({ id: c.id, kind: c.kind, title: c.title, status: c.status, startDate: c.startDate, endDate: c.endDate, value: c.value }));
-  const billing = (Array.isArray(state['arcada-client-billing-v1']) ? state['arcada-client-billing-v1'] : [])
-    .filter(b => b.clientId === clientId)
-    .map(b => ({ id: b.id, number: b.number, period: b.period, issuedOn: b.issuedOn, dueOn: b.dueOn, amount: b.amount, vat: b.vat, total: b.total, status: b.status }));
+  // Issued and paid invoices only. Drafts and internal rate sources are never sent to the client company.
+  const billing = vendorView(state['arcada-client-billing-v1'], clientId);
   return {
     client: { id: client.id, name: client.name, sites: (client.sites ?? []).map(s => ({ id: s.id, name: s.name, city: s.city ?? '' })) },
     month,

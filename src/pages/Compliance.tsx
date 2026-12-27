@@ -5,6 +5,7 @@ import { Badge, CardHeader, Toggle } from '../components/UI';
 import LabourRules from './LabourRules';
 import { useStoredState } from '../lib/store';
 import { overtimePay, gosi, eosb, vat, saudiVatNumber, tlvBase64, sar, SAUDI_WEEKEND_LABEL, SAUDI_WORKING_DAY_LABEL, type OvertimeDay, type Nationality, type EosbPath, type GosiTrack } from '../lib/ksa';
+import { ComplianceExpiries } from '../components/ComplianceExpiries';
 
 type Tab = 'Labor law' | 'GOSI & EOSB' | 'ZATCA readiness' | 'Leave & hours';
 const tabs: Tab[] = ['Labor law', 'GOSI & EOSB', 'Leave & hours', 'ZATCA readiness'];
@@ -17,7 +18,7 @@ const readinessItems = [
   'ZATCA environment credentials and certification',
 ];
 
-export default function Compliance({ notify, log }: { notify: (s: string) => void; log: (s: string) => void }) {
+export default function Compliance({ notify, log, role }: { notify: (s: string) => void; log: (s: string) => void; role: string }) {
   const [tab, setTab] = useState<Tab>('Labor law');
   const [ramadan, setRamadan] = useStoredState('arcada-ramadan-v1', false);
   const [basic, setBasic] = useState('12000');
@@ -53,6 +54,18 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
     notify(next.includes(item) ? 'Readiness item marked complete.' : 'Readiness item reopened.');
   }
 
+  // Managers see the expiry dashboard only. The labour-law calculators and ZATCA readiness are for Admin.
+  if (role === 'Manager') return <>
+    <div className="page-intro">
+      <div>
+        <div className="eyebrow">{tr('IQAMA · PASSPORT · WORK PERMIT · CONTRACTS')}</div>
+        <h1>{tr('Compliance expiries')}<span className="heading-dot">.</span></h1>
+        <p>{tr('Expiry dates for workers and active client contracts, with 30, 60 and 90-day windows.')}</p>
+      </div>
+    </div>
+    <ComplianceExpiries/>
+  </>;
+
   return <>
     <div className="page-intro">
       <div>
@@ -62,6 +75,7 @@ export default function Compliance({ notify, log }: { notify: (s: string) => voi
       </div>
       <Badge tone="gray">{tr('Prototype simulations')}</Badge>
     </div>
+    <ComplianceExpiries/>
 
     <div className="dashboard-toolbar">
       <div className="page-tabs" role="tablist" aria-label={tr('Compliance area')}>

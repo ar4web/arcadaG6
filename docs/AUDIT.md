@@ -305,3 +305,23 @@ Gates: lint 0; typecheck OK; build OK; unit 109/109; API 93/93; accounts 13/13; 
 
 Gates: unit 118/118; RBAC 80/80; API 93/93; accounts 13/13; language 16/16; smoke 50/50; risks 27/27; employee and payroll pass; lint and `tsc -b` clean; visual audit EN and AR 69/69 lines clean at 390, 1024 and 1440 px, including the transfer form, preview, batch bar, inbox and profile timeline.
 
+
+## Round: operations modules (client billing, compliance, runaway, sessions, audit) (2026-12-24)
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| OP-01 | Integrity | Manager (a staff write role) could change invoices through the generic `PUT /api/state/arcada-client-billing-v1`, bypassing the draft, issue and paid rules. | **Fixed.** Invoices are refused on the generic route for every role. Checks for Finance, Manager and Admin in `scripts/operations.mjs`. |
+| OP-02 | RBAC | Rate cards and invoices (internal margins) were in the workspace state that Viewer and Employee could read. | **Fixed.** Billing keys are removed for roles outside Admin, Finance and Manager (`redactStateFor`). Checked for Viewer, Employee and Manager. |
+| OP-03 | Integrity | A runaway profile had status `Runaway` but still counted as active in payroll rosters, headcount, analytics, Reports and transfer targets, because those filters checked only `Exited`. | **Fixed.** One shared `CLOSED_STATUSES` list (`src/lib/status.ts`) is used everywhere. The server transfer check also refuses Runaway workers. |
+| OP-04 | Integrity | Archived runaway workers could still punch in or out. Payroll runs could still be saved with them. | **Fixed.** Punches return `403`. A payroll run for the incident month or later that newly includes the worker returns `409`. Both checked end to end. |
+| OP-05 | Audit | `user.updated` and `user.role-changed` were listed as audited actions, but no route exists to make those changes. | **Fixed.** Removed from the list. Documented in `docs/OPERATIONS.md`. |
+| OP-06 | Sessions | Sessions were held in memory, so every restart signed everyone out. | **Fixed.** Stored atomically under `ARCADA_DATA_DIR`, hashed, purged on load and on sign-in. Checked across a real restart, and unreadable files sign everyone out. |
+| OP-07 | RBAC scope | Manager could open the whole Compliance page, including Admin-only labour and ZATCA readiness panels. | **Fixed.** Manager sees the expiry dashboard only. `scripts/risks.mjs` updated to match. |
+| OP-08 | Layout | The expiry table overflowed the page at 390 px (349 px wider than the screen in EN, 344 px in AR). | **Fixed.** The table is in a scrollable wrapper. Visual audit clean in both languages. |
+| OP-09 | Build | A circular import between `data.ts` and `ksa.ts` (through the new status list) caused a runtime error in the unit runner. | **Fixed.** The list moved to a leaf module with no imports. |
+| OP-10 | Localisation | 89 new strings had no Arabic. | **Fixed.** EN and AR (RTL) entries added. Language suite and visual audit checked. |
+| OP-11 | Test scope | `risks.mjs` asserted that Managers could not reach invoicing or compliance at all. Both assertions conflicted with the confirmed requirements. | **Changed on purpose.** Now asserts that Manager cannot reach payroll, can view invoices without draft or issue controls, and sees expiries only. |
+
+Gates (final): lint 0; `tsc -b` OK; build OK; unit 118/118; API 93/93; accounts 13/13; RBAC 80/80; operations 121/121; language 16/16; employee and payroll pass; smoke 50/50; risks 28/28; visual audit EN 78/78 and AR 78/78 lines clean at 390, 1024 and 1440 px (zero overflow, clipping, SAR code or console errors), including the new expiry dashboard, billing module and audit log.
+
+**Environment note.** The Playwright browser download is blocked in this sandbox. The browser suites were run with a Chromium binary from the npm registry, placed outside the repository. This does not change the test code.

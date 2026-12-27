@@ -7,6 +7,7 @@ import { COMPANY_ADDRESS_KEY, DEFAULT_COMPANY_ADDRESS, WORKSPACE_KEY, DEFAULT_WO
 import { departments, exportCsv, totalWage, type Employee, type EmployeeDocument, type TransferRequest } from '../lib/data';
 import { amount, documentStatus, gosi, gosiTrackFor, nitaqatWeight, saudization, workspaceToday, wpsSummary } from '../lib/ksa';
 import { t as tr } from '../lib/i18n';
+import { CLOSED_STATUSES } from '../lib/status.ts';
 
 interface Props {
   employees: Employee[];
@@ -24,7 +25,7 @@ export default function Reports({ employees, documents, transfers, notify, log }
 
   // Statutory wage = basic plus allowances. Used for payroll, GOSI, leave liability, Nitaqat and WPS.
   const paid = useMemo(() => employees.map(e => ({ ...e, salary: totalWage(e) })), [employees]);
-  const active = paid.filter(e => e.status !== 'Exited');
+  const active = paid.filter(e => !CLOSED_STATUSES.includes(e.status));
   const exited = paid.filter(e => e.status === 'Exited');
   const authenticated = useMemo(() => new Set(documents.filter(d => d.qiwaAuthenticated).map(d => d.employeeId)), [documents]);
   const nitaqat = useMemo(() => saudization(paid, authenticated), [paid, authenticated]);
