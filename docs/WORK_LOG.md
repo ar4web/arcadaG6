@@ -501,3 +501,11 @@ Audit of the attendance work, then fixes. Each bug has a test that failed before
 - Fixed while testing: employees (MySpace) did not receive their account language (applied in App only). Now applied in Root.
 - Decisions recorded: WPS stays Saudi TAB with `YYYY-MM-DD` dates in `wpsConfig.ts`; map tiles stay off (`MAP_TILE_URL` unset) and the Mercator renderer waits for an approved provider.
 - Tests: `scripts/language.mjs` (`npm run test:language`) 16/16, separate server and temp data directory. Other gates as in AUDIT.md.
+
+## 2026-12-24: permanent test accounts
+
+- `server/test-accounts.mjs`: Admin, Manager, Finance, Viewer and Employee test accounts (`test.*@arcada.example`). Created or repaired on every start when `ARCADA_TEST_ACCOUNTS=1`. Refused when `ARCADA_DEMO_DATA=0`. Password from `ARCADA_TEST_PASSWORD` only; no password in code or docs.
+- Accounts live in `users.json`, so a workspace reset (`state.json`) keeps them.
+- `docs/TEST_ACCOUNTS.md` lists the accounts. `.env.example`: `ARCADA_DEMO_DATA=1` for development and staging; test flag and password variables.
+- Tests: unit 107/107; `scripts/accounts.mjs` 13/13 (sign-in per role, reset survival, users-file loss, production refusal, flag off). Other gates as before.
+- Open: no Vendor role exists. Needs a role definition before a Vendor test account can be added.

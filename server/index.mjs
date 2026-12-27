@@ -10,6 +10,7 @@ import { ATTENDANCE_RECORDS_KEY, ATTENDANCE_SETTINGS_KEY, evaluateCheck, cleanSi
 import { createAttendanceLog } from './attendance-log.mjs';
 import { buildCsp, zatcaMode, publicConfig } from './config.mjs';
 import { createAddressLookup } from './addressLookup.mjs';
+import { ensureTestAccounts } from './test-accounts.mjs';
 
 const addressLookup = createAddressLookup();
 
@@ -59,6 +60,8 @@ if (users.count() === 0) {
   users.add({ email, name: process.env.ARCADA_ADMIN_NAME || 'Administrator', role: 'Admin', passwordHash: hashPassword(password) });
   console.log(`Created the first admin account for ${email}.`);
 }
+// Development and staging test accounts (ARCADA_TEST_ACCOUNTS=1). Runs on every start so a data reset keeps them.
+ensureTestAccounts(users);
 
 const REVISIONS = '__revisions';
 const readState = () => (existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {});

@@ -701,5 +701,52 @@ check('config: ZATCA is off unless a known mode is set', () => {
   assert.equal(zatcaMode({}), 'off'); assert.equal(zatcaMode({ ARCADA_ZATCA_MODE: 'SANDBOX' }), 'sandbox'); assert.equal(zatcaMode({ ARCADA_ZATCA_MODE: 'whatever' }), 'off');
 });
 
+// Test accounts: created on start in dev and staging, repaired when changed, never created in production.
+import { ensureTestAccounts, TEST_ACCOUNTS } from '../server/test-accounts.mjs';
+import { createUserStore } from '../server/auth.mjs';
+const acctDir = mkdtempSync(pathJoin(tmpdir(), 'arc-acct-'));
+const quiet = { log: () => {}, error: () => {} };
+const TEST_PW = 'test-password-12345';
+check('test accounts: nothing is created unless ARCADA_TEST_ACCOUNTS=1', () => {
+  const store = createUserStore(pathJoin(acctDir, 'off.json'));
+  assert.equal(ensureTestAccounts(store, { ARCADA_TEST_PASSWORD: TEST_PW }, quiet).status, 'off');
+  assert.equal(store.count(), 0);
+});
+check('test accounts: refused when ARCADA_DEMO_DATA=0 (production), even if the flag is set', () => {
+  const store = createUserStore(pathJoin(acctDir, 'prod.json'));
+  const r = ensureTestAccounts(store, { ARCADA_TEST_ACCOUNTS: '1', ARCADA_DEMO_DATA: '0', ARCADA_TEST_PASSWORD: TEST_PW }, quiet);
+  assert.equal(r.status, 'refused-production'); assert.equal(store.count(), 0);
+});
+check('test accounts: nothing is created without a password of 12+ characters', () => {
+  const store = createUserStore(pathJoin(acctDir, 'nopw.json'));
+  assert.equal(ensureTestAccounts(store, { ARCADA_TEST_ACCOUNTS: '1' }, quiet).status, 'no-password');
+  assert.equal(ensureTestAccounts(store, { ARCADA_TEST_ACCOUNTS: '1', ARCADA_TEST_PASSWORD: 'short' }, quiet).status, 'no-password');
+  assert.equal(store.count(), 0);
+});
+check('test accounts: all roles are created, the employee is linked, and the password is hashed', () => {
+  const store = createUserStore(pathJoin(acctDir, 'make.json'));
+  const r = ensureTestAccounts(store, { ARCADA_TEST_ACCOUNTS: '1', ARCADA_TEST_PASSWORD: TEST_PW }, quiet);
+  assert.equal(r.status, 'ok'); assert.equal(r.created.length, TEST_ACCOUNTS.length);
+  assert.deepEqual(new Set(TEST_ACCOUNTS.map(a => a.role)), new Set(['Admin', 'Manager', 'Finance', 'Viewer', 'Employee']));
+  const emp = store.find('test.employee@arcada.example');
+  assert.equal(emp.employeeId, 'EMP-1001');
+  assert.equal(store.find('test.admin@arcada.example').employeeId, undefined);
+  assert.equal(verifyPassword(TEST_PW, emp.passwordHash), true);
+  assert.notEqual(emp.passwordHash, TEST_PW);
+});
+check('test accounts: a second start creates nothing, keeps a changed password, and repairs role and link', () => {
+  const store = createUserStore(pathJoin(acctDir, 'repair.json'));
+  const env = { ARCADA_TEST_ACCOUNTS: '1', ARCADA_TEST_PASSWORD: TEST_PW };
+  ensureTestAccounts(store, env, quiet);
+  store.update('test.admin@arcada.example', { passwordHash: 'changed-by-hand' });
+  store.update('test.employee@arcada.example', { role: 'Viewer', employeeId: undefined });
+  const r = ensureTestAccounts(store, env, quiet);
+  assert.equal(r.created.length, 0);
+  assert.deepEqual(r.repaired, ['test.employee@arcada.example']);
+  assert.equal(store.find('test.admin@arcada.example').passwordHash, 'changed-by-hand');
+  assert.equal(store.find('test.employee@arcada.example').role, 'Employee');
+  assert.equal(store.find('test.employee@arcada.example').employeeId, 'EMP-1001');
+});
+
 console.log(results.join('\n'));
 console.log(`\n${results.filter(r => r.startsWith('PASS')).length} of ${results.length} unit checks passed.`);
