@@ -11,7 +11,7 @@ import { createAttendanceLog } from './attendance-log.mjs';
 import { buildCsp, zatcaMode, publicConfig } from './config.mjs';
 import { createAddressLookup } from './addressLookup.mjs';
 import { ensureTestAccounts } from './test-accounts.mjs';
-import { vendorPortal, checkDecision, checkRequest, createClientPortalStore, clientWorkers, clientRecord, publicRequest, MONTH } from './vendor.mjs';
+import { vendorPortal, checkDecision, checkRequest, createClientPortalStore, clientWorkers, clientRecord, publicRequest, MONTH, ASSIGNMENTS_KEY, assignmentHistory, effectiveHistory, isAssignedOn, recordAssignments, clientTimesheetWorkers } from './vendor.mjs';
 
 const addressLookup = createAddressLookup();
 
@@ -190,6 +190,9 @@ async function api(req, res, url) {
     const clientId = session.clientId;
     if (!clientRecord(state, clientId)) return send(res, 403, { error: 'This account is not linked to a client company.' });
     const workers = clientWorkers(state, clientId);
+    const history = effectiveHistory(assignmentHistory(state), state['arcada-people-v1']);
+    const timesheetWorkers = clientTimesheetWorkers(state, clientId, history);
+    const isAssigned = (id, date) => isAssignedOn(history, id, clientId, date);
     const recordsFor = id => attendanceLog.forEmployee(id, 100000);
     if (path === '/api/vendor/portal' && req.method === 'GET') {
       const month = url.searchParams.get('month') || riyadhClock(new Date()).date.slice(0, 7);
@@ -198,7 +201,7 @@ async function api(req, res, url) {
     }
     if (path === '/api/vendor/decisions' && req.method === 'POST') {
       const body = await readJson(req, 8 * 1024);
-      const check = checkDecision(body, { workers, recordsFor });
+      const check = checkDecision(body, { workers: timesheetWorkers, recordsFor, isAssigned });
       if (!check.ok) return send(res, check.status, { error: check.error });
       const row = clientStore.setDecision({ employeeId: check.employeeId, date: check.date, status: check.decision, note: check.note, at: new Date().toISOString(), by: session.name, clientId });
       return send(res, 200, { decision: { employeeId: row.employeeId, date: row.date, status: row.status, note: row.note, at: row.at, by: row.by } });
@@ -360,11 +363,21 @@ async function api(req, res, url) {
     // Check-in records are written only by the check-in route, so no one can edit a record by hand.
     if (key === ATTENDANCE_RECORDS_KEY) return send(res, 403, { error: 'Attendance records are written by check-in only.' });
     if (key === ATTENDANCE_SETTINGS_KEY && session.role !== 'Admin') return send(res, 403, { error: 'Only administrators can change check-in sites and rules.' });
+    // Client assignment history is written by the server only, when a worker's client changes.
+    if (key === ASSIGNMENTS_KEY) return send(res, 403, { error: 'Client assignments are recorded automatically.' });
     const body = await readJson(req, MAX_VALUE);
     if (!('value' in body)) return send(res, 400, { error: 'Missing value.' });
     const base = Number.isInteger(body.base) ? body.base : undefined;
+    // Read the previous people list before saving, so a change of client can be recorded against its date.
+    const before = key === 'arcada-people-v1' ? readState() : null;
     const result = saveValue(key, body.value, base, body.force === true);
     if (result.conflict) return send(res, 409, { error: 'This was changed by someone else.', rev: result.rev, current: result.current });
+    if (before && Array.isArray(body.value)) {
+      const prevPeople = Array.isArray(before['arcada-people-v1']) ? before['arcada-people-v1'] : [];
+      const history = effectiveHistory(assignmentHistory(before), prevPeople);
+      const next = recordAssignments(prevPeople, body.value, history, riyadhClock(new Date()).date);
+      if (JSON.stringify(next) !== JSON.stringify(assignmentHistory(before))) saveValue(ASSIGNMENTS_KEY, next, undefined, true);
+    }
     return send(res, 200, { ok: true, rev: result.rev });
   }
 

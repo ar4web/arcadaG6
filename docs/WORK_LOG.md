@@ -522,3 +522,12 @@ Audit of the attendance work, then fixes. Each bug has a test that failed before
 - Visual audit now covers 390, 1024 and 1440 px (previously 390 and 1440 only), plus the Vendor portal. 54 of 54 clean in EN and AR.
 - Fixed while testing: Arabic labels on the Vendor portal were partly English; now translated. `scripts/language.mjs` now waits for the server to answer rather than sleeping, and a leftover server on its port made it test the wrong process.
 - Known: on phones, wide tables in the Vendor portal scroll sideways inside their card (same pattern as the staff tables).
+
+## 2026-12-24: client assignment history
+
+- Problem found: a worker's client was a single current field, so reassigning a worker would have moved all past days to the new client.
+- `arcada-client-assignments-v1` (server-owned, refused for direct writes) keeps each period as `{employeeId, clientId, siteId, from, to}`. `from` inclusive, `to` exclusive.
+- A people save (`PUT /api/state/arcada-people-v1`) closes the previous period at the change date (Riyadh) and opens the new one. Workers that already had a client are treated as assigned from 1970-01-01, so no migration is needed.
+- Vendor timesheets, decisions, and totals include a day only if the worker was assigned to that client on that day. Old clients keep their historical days and can still decide on them. The new client sees days from the change date.
+- Tests: `scripts/rbac.mjs` 60/60 (reassignment checks added). Unit 107/107, API 93/93, accounts 13/13, language 16/16, smoke 50/50, risks 27/27, employee, payroll, lint, and tsc pass.
+- Confirmed by the user: client, contract, and billing shapes for v1; `clientId` as the current assignment with history kept by period; horizontal scroll for mobile vendor tables.

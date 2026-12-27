@@ -190,6 +190,28 @@ try {
   const eastDec = await api('POST', '/api/vendor/decisions', east, { employeeId: 'EMP-1001', date: '2026-12-10', decision: 'approved' });
   check(eastDec.status === 403, `new vendor: cannot decide on a CLI-1001 worker (got ${eastDec.status})`);
 
+  // 8. Reassignment keeps history. EMP-1002 moves from Gulf (CLI-1001) to Eastern (CLI-1002) on today's date.
+  // Days before the move stay with Gulf; days from the move onward belong to Eastern.
+  const today = new Date().toISOString().slice(0, 10);
+  check(today > '2026-12-10', `precondition: the sandbox date (${today}) is after the seeded attendance day 2026-12-10`);
+  const people = (await api('GET', '/api/state', admin)).json['arcada-people-v1'];
+  const moved = people.map(x => (x.id === 'EMP-1002' ? { ...x, clientId: 'CLI-1002', siteId: 'SITE-DMM-1' } : x));
+  const put = await api('PUT', '/api/state/arcada-people-v1', admin, { value: moved, force: true });
+  check(put.status === 200, `admin: moves EMP-1002 to CLI-1002 with a normal workspace save (got ${put.status})`);
+  const forgedHistory = await api('PUT', '/api/state/arcada-client-assignments-v1', admin, { value: [], force: true });
+  check(forgedHistory.status === 403, `admin: the assignment history cannot be written by hand (got ${forgedHistory.status})`);
+  const gulfMoved = await api('GET', '/api/vendor/portal?month=2026-12', vendor);
+  check(!(gulfMoved.json?.workers ?? []).some(w => w.id === 'EMP-1002'), 'gulf: EMP-1002 is no longer a current worker');
+  check((gulfMoved.json?.timesheets ?? []).some(r => r.employeeId === 'EMP-1002' && r.date === '2026-12-10'), 'gulf: keeps the 2026-12-10 timesheet from before the move');
+  check(!(gulfMoved.json?.timesheets ?? []).some(r => r.employeeId === 'EMP-1002' && r.date >= today), 'gulf: no days from the move onward');
+  const eastMoved = await api('GET', '/api/vendor/portal?month=2026-12', east);
+  check((eastMoved.json?.workers ?? []).some(w => w.id === 'EMP-1002'), 'eastern: EMP-1002 is a current worker');
+  check(!(eastMoved.json?.timesheets ?? []).some(r => r.employeeId === 'EMP-1002' && r.date === '2026-12-10'), 'eastern: does not see the 2026-12-10 day that belonged to Gulf');
+  const eastOld = await api('POST', '/api/vendor/decisions', east, { employeeId: 'EMP-1002', date: '2026-12-10', decision: 'approved' });
+  check(eastOld.status === 403, `eastern: cannot decide on a day before the move (got ${eastOld.status})`);
+  const gulfOld = await api('POST', '/api/vendor/decisions', vendor, { employeeId: 'EMP-1002', date: '2026-12-10', decision: 'approved' });
+  check(gulfOld.status === 200, `gulf: can still decide on its own historical day (got ${gulfOld.status})`);
+
   // 8. Staff roles never receive the Vendor role's pages by mistake
   check((await api('POST', '/api/vendor/decisions', manager, { employeeId: 'EMP-1001', date: '2026-12-10', decision: 'approved' })).status === 403, 'manager: the vendor decision endpoint is not open to staff');
 } catch (e) {
