@@ -97,7 +97,7 @@ export default function Root() {
   }
   return <>
     {banner}
-    <App serverUser={session.mode === 'signed-in' ? { name: session.user.name, email: session.user.email, role: session.user.role as Role, language: session.user.language } : undefined} />
+    <App serverUser={session.mode === 'signed-in' ? { name: session.user.name, email: session.user.email, role: session.user.role as Role, language: session.user.language } : undefined} onSignOut={async () => { await signOut(); setSession({ mode: 'signed-out' }) }} />
     {session.mode === 'signed-in' && <button className="button secondary signout-button" onClick={async () => { await signOut(); setSession({ mode: 'signed-out' }) }}>{t('Sign out')}</button>}
   </>
 }
