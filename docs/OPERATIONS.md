@@ -33,9 +33,9 @@ A draft is built from **vendor-approved** timesheet days for one client and one 
 
 - A day is billable when the Vendor approved it, the worker was placed with that client on that day (`arcada-client-assignments-v1`, with the person record as the current placement), and the approved attendance summary shows more than 0 minutes.
 - Regular lines are grouped by rate. Each line shows the first and last day and the count of days.
-- **Overtime** is entered by hand per worker per period (owner's confirmed rule). Hours are capped at 744 a month. The hourly base is the daily rate ÷ standard hours. Overtime = hours × hourly × multiplier.
+- **Overtime** is entered by hand per worker per period (owner's confirmed rule). Hours are capped at 744 a month. **Confirmed by the owner:** 744 is a safe monthly sanity cap. The hourly base is the daily rate ÷ standard hours. Overtime = hours × hourly × multiplier.
 - **VAT is 15%** of the subtotal, rounded to two decimals. Total = subtotal + VAT.
-- Due date: issue date + 30 days (**Assumption**: standard payment terms; confirm with Finance).
+- Due date: issue date + 30 days. **Confirmed by the owner:** Net-30 is the default billing term.
 - Numbers: `INV-YYYY-MM-NNN`, increasing within each month.
 
 **Worked example** (monthly 9,000, 10 approved days, 4 overtime hours, standard 8 h, multiplier 1.5):
@@ -102,7 +102,7 @@ Available to Admin and Manager from the employee profile. Request: `POST /api/pe
 - **Roster:** Runaway workers are removed from active lists, payroll rosters, headcount, and transfer targets. The filter is `CLOSED_STATUSES` (`Exited` and `Runaway`) in `src/lib/status.ts`.
 - **Audit:** `worker.runaway` is recorded, with the incident date and the closed client.
 
-**Assumption:** the runaway filing cannot be undone from the screen. Correction is a manual change by Admin, which is itself audited.
+**Confirmed by the owner:** runaway filings are not reversible from the UI. Locking a recorded filing protects compliance and audit integrity. The server enforces this: a people save cannot change a `Runaway` status (`409`), and the filing is audited.
 
 ---
 
@@ -128,9 +128,15 @@ Available to Admin and Manager from the employee profile. Request: `POST /api/pe
 
 ---
 
+## Owner confirmations
+
+- **Net-30 payment terms:** confirmed as the default billing term.
+- **744-hour overtime cap:** confirmed as a safe monthly sanity cap.
+- **Runaway filings not reversible from the UI:** confirmed. Locking a recorded filing protects compliance and audit integrity.
+- **Manager RBAC (`scripts/risks.mjs`):** confirmed. Manager has read-only access to invoicing and compliance. Write access is restricted to Finance and Admin.
+
 ## Open items
 
 - ZATCA Phase 2 invoice clearing is still a placeholder. Billing drafts are not e-invoices. Live clearance waits for credentials (see `INTEGRATIONS.md`).
 - Overtime is entered by hand. It is not yet fed from approved attendance.
-- The due-date period (30 days) and the 744-hour overtime cap are working defaults. Finance should confirm them.
-- The runaway filing has no in-app reversal.
+- None of the rules above remain open. The owner confirmed the 30-day Net-30 term, the 744-hour cap, and that runaway filings are locked once recorded.

@@ -571,3 +571,15 @@ Audit of the attendance work, then fixes. Each bug has a test that failed before
 **Verification.** See `docs/AUDIT.md`, round "operations modules". New suite: `npm run test:operations` (121 checks). Visual audit extended to the expiry dashboard, billing module, and audit log.
 
 **Not done.** Live ZATCA clearance and National Address adapters wait for credentials. Overtime is still entered by hand. The 30-day due date and 744-hour overtime cap need Finance to confirm.
+
+## 2026-12-24: operations owner confirmations and merge
+
+Owner confirmations recorded in `docs/OPERATIONS.md` (section "Owner confirmations"):
+- Net-30 payment terms are the default billing term.
+- The 744-hour overtime cap is a safe monthly sanity cap.
+- Runaway filings are not reversible from the UI, to protect compliance and audit integrity. The server enforces this: a people save cannot change a `Runaway` status (`409`).
+- Manager RBAC in `scripts/risks.mjs` is confirmed: read-only access to invoicing and compliance, with write access for Finance and Admin only.
+
+Correction to the earlier draft: the runaway section said Admin could correct a filing manually. No such path exists, so that sentence was removed.
+
+Shipped in PR #8 (operations modules).
