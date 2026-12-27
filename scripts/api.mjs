@@ -151,6 +151,14 @@ try {
 
   r = await call('GET', '/api/state', undefined, nadia);
   check(r.status === 403, 'employee cannot read the shared workspace');
+  // Two leave requests sent at the same time must both be saved (no lost update).
+  const [lA, lB] = await Promise.all([
+    call('POST', '/api/me/leave', { type: 'Personal leave', start: '2027-06-07', end: '2027-06-07' }, nadia),
+    call('POST', '/api/me/leave', { type: 'Personal leave', start: '2027-06-14', end: '2027-06-14' }, nadia),
+  ]);
+  const afterLeave = await call('GET', '/api/state', undefined, admin);
+  const savedIds = (afterLeave.json['arcada-leave-v1'] || []).map(x => x.id);
+  check(lA.status === 201 && lB.status === 201 && savedIds.includes(lA.json.request.id) && savedIds.includes(lB.json.request.id), 'two simultaneous leave requests are both saved');
   r = await call('PUT', '/api/state/arcada-people-v1', { value: [], base: 1 }, nadia);
   check(r.status === 403, 'employee cannot write the workspace');
 
@@ -174,7 +182,7 @@ try {
   r = await call('POST', '/api/me/leave', { type: 'Sick leave', start: '2027-02-14', end: '2027-02-14' }, nadia);
   check(r.status === 201, 'sick leave is accepted on a working day');
   r = await call('GET', '/api/state', undefined, admin);
-  check(r.json['arcada-leave-v1'].filter(l => l.employeeId === 'EMP-1').length === 2, 'admin sees the employee requests in the leave list');
+  check(r.json['arcada-leave-v1'].filter(l => l.employeeId === 'EMP-1').length === 4, 'admin sees the employee requests in the leave list (two annual/sick, two from the simultaneous test)');
 
   r = await call('POST', '/api/users', { name: 'View Only', email: 'view@test.example', role: 'Viewer', password: 'long-enough-password-2' }, admin);
   r = await call('POST', '/api/login', { email: 'view@test.example', password: 'long-enough-password-2' });

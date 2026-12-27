@@ -152,10 +152,11 @@ async function api(req, res, url) {
 
   if (path === '/api/me/leave' && req.method === 'POST') {
     if (session.role !== 'Employee') return send(res, 403, { error: 'Employees only.' });
+    // Read the body first, then the state: reading before the await could lose a request saved meanwhile.
+    const body = await readJson(req, 8 * 1024);
     const state = readState();
     const employee = linkedEmployee(state, session.employeeId);
     if (!employee) return send(res, 403, { error: 'No employee record is linked to this account.' });
-    const body = await readJson(req, 8 * 1024);
     const check = validateLeave(state, employee, body);
     if (!check.ok) return send(res, 400, { error: check.error });
     const created = newLeaveRequest(employee.id, body.type, body.start, body.end, check.days);

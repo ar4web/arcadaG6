@@ -62,7 +62,11 @@ function App({ serverUser }: { serverUser?: ServerUser } = {}) {
  const searchPages=Object.entries(pageLabels).filter(([id,label])=>canAccess(validRole,id as Page)&&label.toLowerCase().includes(search.toLowerCase()));
  const searchPeople=canAccess(validRole,'employees')&&search.length>1?employees.filter(e=>e.status!=='Exited'&&`${e.name} ${e.department}`.toLowerCase().includes(search.toLowerCase())).slice(0,4):[];
  const currentTitle=page==='not-found'?t('Page not found'):t(pageLabels[page]);
- function handleLeaveUpdate(next:LeaveRequest[]){if(!canEditPeople(validRole))return;const approved=next.filter(r=>r.status==='Approved'&&requests.find(old=>old.id===r.id)?.status==='Pending'&&r.type==='Annual leave');if(approved.some(r=>(employees.find(e=>e.id===r.employeeId)?.leaveBalance||0)<r.days)){notify('The request exceeds the employee’s remaining annual leave.');return;}setEmployees(prev=>prev.map(e=>({...e,leaveBalance:Math.max(0,e.leaveBalance-approved.filter(r=>r.employeeId===e.id).reduce((sum,r)=>sum+r.days,0))})));setRequests(next);}
+ function handleLeaveUpdate(next:LeaveRequest[]){if(!canEditPeople(validRole))return;const approved=next.filter(r=>r.status==='Approved'&&requests.find(old=>old.id===r.id)?.status==='Pending'&&r.type==='Annual leave');
+// Check the total per employee: several requests approved at once must fit the balance together.
+const needed:Record<string,number>={};for(const r of approved)needed[r.employeeId]=(needed[r.employeeId]||0)+r.days;
+if(Object.entries(needed).some(([id,days])=>(employees.find(e=>e.id===id)?.leaveBalance||0)<days)){notify('The request exceeds the employee’s remaining annual leave.');return;}
+setEmployees(prev=>prev.map(e=>({...e,leaveBalance:Math.max(0,e.leaveBalance-(needed[e.id]||0))})));setRequests(next);}
  return <div className="app-shell">
  {mobileNav&&<button className="mobile-backdrop" aria-label={t('Close navigation')} onClick={()=>setMobileNav(false)}/>}
  <aside className={`sidebar ${mobileNav?'mobile-open':''}`} aria-label={t('Main navigation')}><button className="brand" onClick={()=>navigate(permissions[validRole][0])}><Logo/><span>arcada<span className="brand-period">.</span></span><span className="brand-close" onClick={e=>{e.stopPropagation();setMobileNav(false);}}><X size={18}/></span></button>

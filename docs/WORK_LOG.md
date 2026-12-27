@@ -406,3 +406,10 @@ Full report: `docs/AUDIT_REPORT.md`.
 - `scripts/build-demo-data.mjs` writes `server/demo-data.json` from the client seed data (261 employees, 9 leave requests, 12 candidates, 496 documents, 3 transfers).
 - `server/index.mjs` loads that demo workspace once, on the first start with no saved state. It never overwrites saved data. `ARCADA_DEMO_DATA=0` starts empty.
 - Checks: `scripts/api.mjs` 61/61 (new check: a fresh workspace loads the demo employees). Smoke 50/50, payroll 16/16, employee 14/14, risks 27/27. Browser check: dashboard shows 248 active people.
+
+## Round: audit and fixes before PR
+
+- Fixed BUG-01: batch approval of annual leave now checks the total per employee.
+- Fixed BUG-02 by ordering: leave POST reads state after the body. Added a parallel-request test in `scripts/api.mjs` (guards against lost updates; it does not reproduce the race on the old code).
+- Updated `docs/AUDIT.md`: G-01 fixed per instruction, W-01 built but not validated, T-01 applied.
+- Gates: eslint 0; tsc OK; build OK; unit 56/56; API 62/62; smoke 50/50; risks 27/27; employee 14/14; payroll 16/16.
