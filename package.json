@@ -15,7 +15,8 @@
     "test:employee": "node scripts/employee.mjs",
     "audit:visual": "node scripts/visual-audit.mjs",
     "test:language": "node scripts/language.mjs",
-    "test:accounts": "node scripts/accounts.mjs"
+    "test:accounts": "node scripts/accounts.mjs",
+    "test:rbac": "node scripts/rbac.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",

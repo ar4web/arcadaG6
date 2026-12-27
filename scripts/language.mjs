@@ -11,7 +11,11 @@ const dir = mkdtempSync(join(tmpdir(), 'arc-lang-'));
 const ADMIN = 'admin@test.example', PASS = 'correct-horse-battery';
 const NADIA = 'nadia@test.example', NADIA_PASS = 'long-enough-password-1';
 const server = spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', ARCADA_DATA_DIR: dir, ARCADA_ADMIN_EMAIL: ADMIN, ARCADA_ADMIN_PASSWORD: PASS }, stdio: 'ignore' });
-await new Promise(r => setTimeout(r, 1500));
+// Wait until the server answers (and has created the first admin) instead of sleeping a fixed time.
+for (let i = 0; i < 100; i++) {
+  try { if ((await fetch(`${base}/api/session`)).ok) break; } catch { /* not listening yet */ }
+  await new Promise(r => setTimeout(r, 150));
+}
 
 const out = [];
 const check = (ok, m) => out.push(`${ok ? 'PASS' : 'FAIL'} ${m}`);

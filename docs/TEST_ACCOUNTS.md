@@ -12,6 +12,7 @@ set up for them, so a workspace reset does not remove them.
 | test.finance@arcada.example | Finance | Payroll and finance |
 | test.viewer@arcada.example | Viewer | Read-only |
 | test.employee@arcada.example | Employee | Self-service; linked to employee record EMP-1001 |
+| test.vendor@arcada.example | Vendor | Client company portal; linked to client company CLI-1001 (Gulf Logistics Co.) |
 
 **Password:** the value of `ARCADA_TEST_PASSWORD` in that environment's `.env` (12 characters or more). The password is
 not stored in this repository. Ask the project owner for it or set your own.
@@ -34,12 +35,25 @@ Rules:
 **Production:** set `ARCADA_DEMO_DATA=0`. Test accounts are then refused with an error in the log, even if
 `ARCADA_TEST_ACCOUNTS=1` is set. Never use these accounts with real company data.
 
-## Vendor role
+## Vendor role (client companies and sub-supplier partners)
 
-There is no Vendor role in the app yet (roles: Admin, Manager, Finance, Viewer, Employee). A Vendor test account needs
-a role definition (what a vendor can see and do) before it can be added. This is an open question for the project owner.
+A Vendor account is linked to one client company record (`clientId`), the same way an Employee account is linked to
+a person record. It sees only that company:
+
+- **Can view:** its assigned workers and their sites; daily and monthly attendance and timesheet totals for those
+  workers; its active contracts and quotations; invoices and billing statements issued to its company.
+- **Can do:** approve or dispute those workers' timesheets (a dispute needs a reason); submit incident and replacement
+  requests.
+- **Cannot see:** agency payroll costs, employee bank or IBAN details, GPS, IP, or device data, internal review notes,
+  other client companies, or workspace settings. The whole workspace (`/api/state`) is refused for this role.
+
+Admins create Vendor accounts in Settings and must choose the client company. Staff (Admin and Manager) read client
+requests and disputes in the client-portal inbox and resolve requests there.
+
+Run `npm run test:rbac` for the role checks (50 checks).
 
 ## Checks
 
 - `npm run test:accounts`: end-to-end (sign-in per role, reset survival, production refusal, flag off).
 - `scripts/unit.mjs`: creation, production refusal, missing password, repair of changed accounts.
+- `npm run test:rbac`: Vendor scope, staff-only routes, timesheet decisions, requests, and account creation.

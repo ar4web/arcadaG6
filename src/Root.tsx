@@ -3,6 +3,10 @@ import App from './App.tsx'
 import Landing from './pages/Landing.tsx'
 import SignIn from './pages/SignIn.tsx'
 import MySpace from './pages/MySpace.tsx'
+import VendorPortal from './pages/VendorPortal.tsx'
+
+// These roles never load the full workspace (the server refuses /api/state for them).
+const WORKSPACE_FREE_ROLES: string[] = ['Employee', 'Vendor']
 import type { Role } from './lib/data.ts'
 import { t, setLanguage, applyDocumentLanguage } from './lib/i18n.ts'
 import { adoptLanguage, deviceLanguage, useLanguage } from './lib/language.ts'
@@ -49,7 +53,7 @@ export default function Root() {
     checkSession().then(async state => {
       if (cancelled) return
       // Employees never load the workspace; their screen uses /api/me.
-      if (state.mode === 'signed-in' && state.user.role !== 'Employee') {
+      if (state.mode === 'signed-in' && !WORKSPACE_FREE_ROLES.includes(state.user.role)) {
         try { await loadWorkspace() } catch { if (!cancelled) setLoadError(t('Could not load your workspace. Refresh to try again.')) }
       }
       if (!cancelled) setSession(state)
@@ -77,10 +81,14 @@ export default function Root() {
     return <SignIn onSignedIn={async (user: SessionUser) => {
       // Send changes queued before the session ended first, so they are not overwritten by the server copy.
       const sent = await flushPending().catch(() => false)
-      if (sent && user.role !== 'Employee') { try { await loadWorkspace() } catch { /* the workspace starts empty if the server copy is unavailable */ } }
+      if (sent && !WORKSPACE_FREE_ROLES.includes(user.role)) { try { await loadWorkspace() } catch { /* the workspace starts empty if the server copy is unavailable */ } }
       setSession({ mode: 'signed-in', user })
     }}/>
   }
+  if (session.mode === 'signed-in' && session.user.role === 'Vendor') {
+    return <VendorPortal user={session.user} onSignOut={async () => { await signOut(); setSession({ mode: 'signed-out' }) }} />
+  }
+
   if (session.mode === 'signed-in' && session.user.role === 'Employee') {
     return <>
       <MySpace user={session.user} />

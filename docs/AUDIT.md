@@ -256,3 +256,20 @@ Open: tile renderer (Mercator, with attribution) not built; live National Addres
 | MAP-02 | Map | External tiles stay off by default (`MAP_TILE_URL` unset). The Mercator tile renderer is not built until a tile provider is approved. | **Held by decision** |
 
 Verification: `scripts/language.mjs` (16 checks: API, then browser). Shows that a user's choice is saved to their own record, that Nadia (employee) sees English while admin uses Arabic, that the choice is kept after reload and sign-in, and that a second device stays isolated. Also: `scripts/api.mjs` 93/93 (conflict test key renamed to `arcada-conflict-test-v1`); unit 102/102; smoke 50; risks 27; employee 14; payroll 16; visual audit EN 34/34 and AR 34/34 clean; eslint 0; tsc OK; build OK.
+
+## Round: Vendor role and visual coverage (2026-12-24)
+
+| ID | Area | Finding | Status |
+|---|---|---|---|
+| VEN-01 | Access | Vendor sees only its linked client company (workers, timesheets, contracts, invoices). Other clients, payroll, bank, location, device, and settings are refused or absent. | **Verified** (`scripts/rbac.mjs` 50/50) |
+| VEN-02 | Leak | Client responses are scanned for forbidden keys (IBAN, salary, GPS, IP, device, review notes, etc.). | **Verified** |
+| VEN-03 | Preview | The in-app preview role switcher listed Vendor and would have loaded the staff workspace. Excluded. | **Fixed** |
+| VEN-04 | Session | Sign-in still loaded the workspace for Vendor (403 on `/api/state`). Shared `WORKSPACE_FREE_ROLES` used by both paths. | **Fixed** |
+| VEN-05 | i18n | Vendor portal labels were partly English in Arabic. 50 keys added. | **Fixed** |
+| VIS-01 | Coverage | Visual audit covered 390 and 1440 px only. Now 390, 1024, 1440 px plus the Vendor portal. | **Fixed** |
+| VIS-02 | Result | `scripts/visual-audit.mjs`: 54 of 54 clean in EN and AR (overflow 0, clipped 0, SAR 0, console errors 0). | **Passed** |
+| TST-01 | Harness | `scripts/language.mjs` used a fixed sleep and could talk to a stale server on its port. Now waits for readiness. | **Fixed** |
+| DATA-01 | Data | Hand edits to `server/demo-data.json` would be lost on rebuild. Moved into `scripts/build-demo-data.mjs`. | **Fixed** |
+
+Gates at this round: eslint 0; tsc OK; build OK; unit 107/107; API 93/93; smoke 50/50; risks 27/27; employee OK; payroll OK; language 16/16; accounts 13/13; RBAC 50/50; visual EN 54/54 and AR 54/54 clean.
+Note: `test:smoke` and `test:risks` are run as `node scripts/smoke.mjs` and `node scripts/risks.mjs` (no npm script).

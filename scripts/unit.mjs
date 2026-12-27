@@ -727,7 +727,8 @@ check('test accounts: all roles are created, the employee is linked, and the pas
   const store = createUserStore(pathJoin(acctDir, 'make.json'));
   const r = ensureTestAccounts(store, { ARCADA_TEST_ACCOUNTS: '1', ARCADA_TEST_PASSWORD: TEST_PW }, quiet);
   assert.equal(r.status, 'ok'); assert.equal(r.created.length, TEST_ACCOUNTS.length);
-  assert.deepEqual(new Set(TEST_ACCOUNTS.map(a => a.role)), new Set(['Admin', 'Manager', 'Finance', 'Viewer', 'Employee']));
+  assert.deepEqual(new Set(TEST_ACCOUNTS.map(a => a.role)), new Set(['Admin', 'Manager', 'Finance', 'Viewer', 'Employee', 'Vendor']));
+  assert.equal(store.find('test.vendor@arcada.example').clientId, 'CLI-1001');
   const emp = store.find('test.employee@arcada.example');
   assert.equal(emp.employeeId, 'EMP-1001');
   assert.equal(store.find('test.admin@arcada.example').employeeId, undefined);

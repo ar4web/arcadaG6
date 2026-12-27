@@ -11,6 +11,7 @@ import { createAttendanceLog } from './attendance-log.mjs';
 import { buildCsp, zatcaMode, publicConfig } from './config.mjs';
 import { createAddressLookup } from './addressLookup.mjs';
 import { ensureTestAccounts } from './test-accounts.mjs';
+import { vendorPortal, checkDecision, checkRequest, createClientPortalStore, clientWorkers, clientRecord, publicRequest, MONTH } from './vendor.mjs';
 
 const addressLookup = createAddressLookup();
 
@@ -62,6 +63,7 @@ if (users.count() === 0) {
 }
 // Development and staging test accounts (ARCADA_TEST_ACCOUNTS=1). Runs on every start so a data reset keeps them.
 ensureTestAccounts(users);
+const clientStore = createClientPortalStore(dataDir);
 
 const REVISIONS = '__revisions';
 const readState = () => (existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {});
@@ -127,7 +129,7 @@ function readJson(req, limit = MAX_BODY) {
 }
 
 const cookieFlags = () => `HttpOnly; SameSite=Strict; Path=/${secureCookies ? '; Secure' : ''}`;
-const publicUser = user => ({ email: user.email, name: user.name, role: user.role, language: user.language === 'ar' ? 'ar' : 'en', ...(user.employeeId ? { employeeId: user.employeeId } : {}) });
+const publicUser = user => ({ email: user.email, name: user.name, role: user.role, language: user.language === 'ar' ? 'ar' : 'en', ...(user.employeeId ? { employeeId: user.employeeId } : {}), ...(user.clientId ? { clientId: user.clientId } : {}) });
 const maskIban = iban => (iban ? `•••• ${String(iban).replace(/\s+/g, '').slice(-4)}` : '');
 
 /** Save a value only if the client saw the latest revision (or forces the save). Returns a result object. */
@@ -181,6 +183,58 @@ async function api(req, res, url) {
 
   if (!session) return send(res, 401, { error: 'Sign in first.' });
 
+  // Client (vendor) portal: a client company sees and acts only on its own workers. Nothing else is reachable.
+  if (path.startsWith('/api/vendor/')) {
+    if (session.role !== 'Vendor') return send(res, 403, { error: 'Client accounts only.' });
+    const state = readState();
+    const clientId = session.clientId;
+    if (!clientRecord(state, clientId)) return send(res, 403, { error: 'This account is not linked to a client company.' });
+    const workers = clientWorkers(state, clientId);
+    const recordsFor = id => attendanceLog.forEmployee(id, 100000);
+    if (path === '/api/vendor/portal' && req.method === 'GET') {
+      const month = url.searchParams.get('month') || riyadhClock(new Date()).date.slice(0, 7);
+      if (!MONTH.test(month)) return send(res, 400, { error: 'Month must look like 2026-12.' });
+      return send(res, 200, vendorPortal({ state, clientId, month, recordsFor, decisions: clientStore.decisions(), requests: clientStore.requests() }));
+    }
+    if (path === '/api/vendor/decisions' && req.method === 'POST') {
+      const body = await readJson(req, 8 * 1024);
+      const check = checkDecision(body, { workers, recordsFor });
+      if (!check.ok) return send(res, check.status, { error: check.error });
+      const row = clientStore.setDecision({ employeeId: check.employeeId, date: check.date, status: check.decision, note: check.note, at: new Date().toISOString(), by: session.name, clientId });
+      return send(res, 200, { decision: { employeeId: row.employeeId, date: row.date, status: row.status, note: row.note, at: row.at, by: row.by } });
+    }
+    if (path === '/api/vendor/requests' && req.method === 'POST') {
+      const body = await readJson(req, 8 * 1024);
+      const check = checkRequest(body, { workers });
+      if (!check.ok) return send(res, check.status, { error: check.error });
+      const row = clientStore.addRequest({ clientId, kind: check.kind, employeeId: check.employeeId, details: check.details, by: session.name });
+      return send(res, 201, { request: publicRequest(row) });
+    }
+    return send(res, 404, { error: 'Not found.' });
+  }
+
+  // Staff inbox for client requests and disputed timesheets (Admin and Manager).
+  if (path === '/api/client-portal/inbox' && req.method === 'GET') {
+    if (!ATTENDANCE_STAFF.includes(session.role)) return send(res, 403, { error: 'Only managers and administrators can see client requests.' });
+    const names = Object.fromEntries((readState()['arcada-clients-v1'] ?? []).map(c => [c.id, c.name]));
+    const requests = clientStore.requests().map(r => ({ ...publicRequest(r), clientName: names[r.clientId] ?? r.clientId, by: r.by })).reverse();
+    const disputes = Object.values(clientStore.decisions())
+      .filter(d => d.status === 'disputed')
+      .map(d => ({ employeeId: d.employeeId, date: d.date, note: d.note, at: d.at, by: d.by, clientName: names[d.clientId] ?? d.clientId }))
+      .sort((a, b) => b.at.localeCompare(a.at));
+    return send(res, 200, { requests, disputes });
+  }
+  const requestMatch = path.match(/^\/api\/client-portal\/requests\/([^/]+)$/);
+  if (requestMatch && req.method === 'PATCH') {
+    if (!ATTENDANCE_STAFF.includes(session.role)) return send(res, 403, { error: 'Only managers and administrators can resolve client requests.' });
+    const body = await readJson(req, 4 * 1024);
+    const resolution = String(body.resolution ?? '').trim();
+    if (resolution.length < 3) return send(res, 400, { error: 'Write how the request was resolved (at least 3 characters).' });
+    const row = clientStore.resolveRequest(decodeURIComponent(requestMatch[1]), resolution, session.name);
+    if (!row) return send(res, 404, { error: 'Request not found.' });
+    return send(res, 200, { request: publicRequest(row) });
+  }
+
   // Interface language belongs to the user, not the workspace. Any signed-in role can set its own.
   if (path === '/api/me/language' && req.method === 'PUT') {
     const body = await readJson(req, 1024);
@@ -193,6 +247,7 @@ async function api(req, res, url) {
   if (path === '/api/state' && req.method === 'GET') {
     // Employees use /api/me. Other roles get only the keys and fields their role may see.
     if (session.role === 'Employee') return send(res, 403, { error: 'Employees see only their own records.' });
+    if (session.role === 'Vendor') return send(res, 403, { error: 'Client accounts see only their own portal.' });
     return send(res, 200, redactStateFor(session.role, readState()));
   }
 
@@ -362,6 +417,12 @@ async function api(req, res, url) {
     if (!validEmail(body.email) || !validPassword(body.password) || !ROLES.includes(body.role) || typeof body.name !== 'string' || !body.name.trim()) {
       return send(res, 400, { error: 'Enter a name, a valid email, a role, and a password of 12+ characters.' });
     }
+    // A Vendor (client) account must point at one client company, so it sees only that company.
+    let clientId;
+    if (body.role === 'Vendor') {
+      clientId = typeof body.clientId === 'string' ? body.clientId : '';
+      if (!clientRecord(readState(), clientId)) return send(res, 400, { error: 'Choose the client company this account belongs to.' });
+    }
     // An Employee account must point at one employee record, so it sees only that person.
     let employeeId;
     if (body.role === 'Employee') {
@@ -369,7 +430,7 @@ async function api(req, res, url) {
       if (!linkedEmployee(readState(), employeeId)) return send(res, 400, { error: 'Choose the employee record this account belongs to.' });
     }
     try {
-      users.add({ email: body.email.trim(), name: body.name.trim().slice(0, 100), role: body.role, passwordHash: hashPassword(body.password), ...(employeeId ? { employeeId } : {}) });
+      users.add({ email: body.email.trim(), name: body.name.trim().slice(0, 100), role: body.role, passwordHash: hashPassword(body.password), ...(employeeId ? { employeeId } : {}), ...(clientId ? { clientId } : {}) });
     } catch {
       return send(res, 409, { error: 'That email already has an account.' });
     }
