@@ -104,7 +104,7 @@ export default function Ai({ role, notify, log }: Props) {
     </div>
 
     <div className="reports-grid">
-      <section className="card compliance-card">
+      <section className="card compliance-card ai-connection-card">
         <CardHeader title={tr('Current connection')} subtitle={tr('The provider Arcada would call through your secure server proxy. No provider call is made from this page.')} tip={tr('Requests must go through your backend with the stored vault reference.')}/>
         <div className="result-panel">
           <span className="result-label">{tr('Connection')}</span>
@@ -125,7 +125,7 @@ export default function Ai({ role, notify, log }: Props) {
 
       <section className="card compliance-card">
         <CardHeader title={tr('What the AI may do here')} subtitle={tr('Scoped, reviewable, and never allowed to bypass a control.')}/>
-        <div className="checklist">{capabilities.map(c => <div className="checklist" key={c.title} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '11px 12px', border: '1px solid #dee3e9', borderRadius: 7, background: '#f8fcfc' }}><Badge tone={c.tone}>{c.tone === 'green' ? tr('Allowed') : tr('Restricted')}</Badge><span style={{ fontSize: 11, color: '#5d6571', flex: 1 }}><strong>{tr(c.title)}</strong><br/><small>{tr(c.desc)}</small></span></div>)}</div>
+        <div className="checklist">{capabilities.map(c => <div className="ai-capability" key={c.title}><Badge tone={c.tone}>{c.tone === 'green' ? tr('Allowed') : tr('Restricted')}</Badge><span><strong>{tr(c.title)}</strong><br/><small>{tr(c.desc)}</small></span></div>)}</div>
       </section>
 
       <section className="card compliance-card">

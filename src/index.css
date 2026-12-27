@@ -172,9 +172,10 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .ai-provider-table td:last-child{white-space:nowrap}
 .ai-inline-transport{display:none}
 @media(max-width:1200px){.ai-col-transport{display:none}.ai-inline-transport{display:block;color:var(--muted)}}
-/* Keep the last rows clear of the floating Sign out button (more room on phones) */
-body:has(.signout-button){padding-bottom:72px}
+/* Phones only: the floating Sign out button would cover content, so desktop uses the profile menu instead */
+@media(min-width:768px){.signout-button{display:none}}
 @media(max-width:767px){body:has(.signout-button){padding-bottom:88px}}
+.profile-signout{width:100%;margin-top:12px;justify-content:center}
 
 /* Interface language: Arabic (right-to-left) */
 .topbar-lang{height:32px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--brand);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -258,3 +259,8 @@ body:has(.signout-button){padding-bottom:72px}
 .reports-page>.mini-stats:not(.compact-stats){grid-template-columns:repeat(3,minmax(0,1fr))}
 .reports-page .mini-stats.compact-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:560px){.reports-page>.mini-stats:not(.compact-stats),.reports-page .mini-stats.compact-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* AI connections: capability rows lay out as badge + text on one line; the connection card keeps its own height */
+.ai-capability{display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid #dee3e9;border-radius:7px;background:#f8fcfc}
+.ai-capability>span{flex:1;min-width:0;font-size:11px;color:#5d6571;line-height:1.55}
+.ai-connection-card{align-self:start}
