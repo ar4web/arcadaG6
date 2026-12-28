@@ -115,7 +115,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
       <CardHeader title={t('Monthly payroll run')} subtitle={t('Calculated under the Saudi Labor Law and GOSI rules in this workspace. Approve once, then export the bank file and payslips.')} tip={t('Overtime follows Article 107. GOSI uses the track set by the start date. Blocked lines (missing or invalid IBAN, negative net pay) stop the bank file.')}/>
       <div className="form-grid" style={{ marginTop: 12 }}>
         <label className="form-label">{t('Pay month')}<input type="month" value={month} onChange={e => setMonth(e.target.value)} disabled={!canRun}/></label>
-        <div><button className="button primary" onClick={createRun} disabled={!canRun}><CalendarDays size={15}/>{t('Start or open this month')}</button></div>
+        <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-start' }}><button className="button primary" onClick={createRun} disabled={!canRun}><CalendarDays size={15}/>{t('Start or open this month')}</button></div>
       </div>
       <div className="form-grid" style={{ marginTop: 14 }}>
         <label className="form-label">{t('Establishment number (Mudad)')}<input value={employer.establishmentId} inputMode="numeric" maxLength={20} disabled={!canRun} placeholder="1234567890" onChange={e => setPayrollSettings({ ...employer, establishmentId: e.target.value.replace(/\D/g, '') })}/></label>

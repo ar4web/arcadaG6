@@ -176,6 +176,7 @@ export default function Attendance({ notify, log, role }: Props) {
       <section className="card form-card">
         <CardHeader title={tr('Check-in sites')} subtitle={tr('Each site is a circle. Employees must be inside one of them to check in.')} />
         <div className="site-layout">
+        {canEdit && <SaudiMap radiusM={Number(draft.radiusM) || 150} sites={settings.sites} pick={draft.lat && draft.lng ? { lat: Number(draft.lat), lng: Number(draft.lng) } : null} onPick={(lat, lng) => setDraft(d => ({ ...d, lat: lat.toFixed(6), lng: lng.toFixed(6) }))} />}
         <div className="site-list">
         {settings.sites.length === 0 && <p className="form-note">{tr('No sites yet. Employees cannot check in until you add one.')}</p>}
         {settings.sites.length > 0 && (
@@ -188,7 +189,6 @@ export default function Attendance({ notify, log, role }: Props) {
           </table></div>
         )}
         </div>
-        {canEdit && <SaudiMap sites={settings.sites} pick={draft.lat && draft.lng ? { lat: Number(draft.lat), lng: Number(draft.lng) } : null} onPick={(lat, lng) => setDraft(d => ({ ...d, lat: lat.toFixed(6), lng: lng.toFixed(6) }))} />}
         </div>
         {canEdit && <form onSubmit={saveSite} className="form-grid">
           <div style={{ gridColumn: '1 / -1' }}>

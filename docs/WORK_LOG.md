@@ -630,3 +630,25 @@ These are known gaps, grouped by what blocks them.
 - On phones the nine-column check-in table scrolls sideways inside its card.
 - The full payroll approve and bank-file path was not exercised end to end. The demo run is blocked by "Missing IBAN" on its employees, so approval is refused until IBANs are entered.
 - Server-built check-in messages (for example the outside-area message) are English-only.
+
+## Map, promo, and control placement pass
+
+**Changed**
+
+- Check-in map: real coastline data (Natural Earth 1:50m, public domain, via world-atlas 2.0.2). The data is committed as `src/lib/saudiGeoData.ts` and is not fetched at runtime. Saudi Arabia is centred in a full-width frame, with neighbouring countries drawn for context.
+- Map pins: saved sites show as blue pins. The site being placed or edited shows as an orange pin with its check-in radius as a dashed circle. At country scale a 150 m radius is under a pixel, so the pin carries the marker.
+- The map sits full width above the site list. Clicking still places the site, and the outside-Saudi check is unchanged.
+- Dashboard: removed the "THE BIGGER PICTURE" promo card.
+- Payroll: "Start or open this month" moved to its own row under the month field, instead of floating beside the label.
+- Recruitment: on phones the five stage columns stack vertically instead of scrolling sideways. "Move to…" labels stay on one line with their arrow icon.
+
+**Checked**
+
+- A control audit on all 17 pages at 390, 1024, and 1440 px, in EN and AR: no overlapping controls, no icon/label misalignment, and no page overflow. Apart from the points listed below, every control sits inside its card.
+- Visual audit EN and AR (390/1024/1440 px): zero overflow and zero clipping across 78 checks per language.
+- Unit suite 118 of 118, including new checks on the coastline data and the Saudi path. Other suites, lint, and build pass.
+
+**Accepted for now**
+
+- Invoicing (Client billing): the "View lines" and "Mark paid" buttons sit in a table that scrolls sideways inside its frame on phones and tablets. They are reachable by scrolling, not hidden.
+- Attendance table on phones: the check-in table scrolls sideways inside its frame.
