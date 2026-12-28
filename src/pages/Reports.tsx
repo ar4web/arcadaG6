@@ -45,6 +45,15 @@ function Paper({ title, hint, workspaceName, companyAddress, referenceDate, page
         </dl>
       </header>
       <div className="paper-body">{children}</div>
+      <section className="paper-signoff" aria-label={tr('Sign-off')}>
+        {['Prepared by', 'Reviewed by', 'Approved by'].map(role => (
+          <div key={role}>
+            <span className="paper-signoff-line" />
+            <strong>{tr(role)}</strong>
+            <small>{tr('Name')} · {tr('Signature')} · {tr('Date')}</small>
+          </div>
+        ))}
+      </section>
       <footer className="paper-foot">
         <span>{tr('Confidential. Sample data only.')}</span>
         <span>{tr('Page')} {page} {tr('of')} {total}</span>

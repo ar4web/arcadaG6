@@ -726,3 +726,9 @@ These are known gaps, grouped by what blocks them.
 - Print produces one A4 page (595 × 842 pt).
 - Visual audit EN and AR: exit 0, zero overflow and zero clipping.
 - Lint, type-check, and build pass. The Arabic dictionary has entries for every new string.
+
+## Reports: sign-off block and the two open checks closed
+
+- Each A4 page ends with a sign-off block (Prepared by, Reviewed by, Approved by) with lines for name, signature, and date. It fills the lower part of the page with a working element.
+- Checked at 1024 and 1440 px, EN and AR: every page keeps A4 proportion (1.414), has no body overflow, no sign-off overlap with content, the footer inside the page, and no page errors.
+- Arabic print: the open page prints as one A4 sheet (595 × 842 pt), the same as English.
