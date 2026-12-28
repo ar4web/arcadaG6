@@ -19,6 +19,7 @@ export function applyDocumentLanguage(lang: Lang) {
 }
 
 const ar: Record<string, string> = {
+  "Actor name": "اسم المنفّذ",
   "Include overtime in the GOSI contributory wage": "احتساب العمل الإضافي ضمن الأجر الخاضع لاشتراكات التأمينات",
   "Off by default. GOSI’s definition of wage decides this. Changes apply to draft runs only; approved runs keep the figures they were approved with.": "معطّل افتراضياً. يحدد تعريف الأجر لدى التأمينات الاجتماعية هذا الخيار. تُطبَّق التغييرات على المسودات فقط، وتحتفظ الرواتب المعتمدة بالأرقام التي اعتُمدت بها.",
   "Career growth": "النمو الوظيفي",

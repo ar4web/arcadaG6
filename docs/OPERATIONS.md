@@ -122,7 +122,7 @@ Available to Admin and Manager from the employee profile. Request: `POST /api/pe
 - `ARCADA_DATA_DIR/audit-log.jsonl`: one JSON object per line. Append only. The code has no update or delete path.
 - Recorded actions (fixed list in `server/audit-log.mjs`): sign-ins and failed sign-ins, sign-outs, account creation, password resets, two-step sign-in removal, worker reassignments, runaway filings, Vendor timesheet decisions, Vendor request resolutions, invoice drafts, issues and payments, and rate-card saves.
 - Each event: `id`, `at` (UTC), `actor`, `role`, `action`, `target`, `detail`. Passwords, codes, tokens and bank details are never written.
-- **Admin only.** `GET /api/audit-log` with optional filters: `actor` (name or email, case-insensitive), `action` (exact), `target`, `from` and `to` (YYYY-MM-DD, inclusive, UTC day), and `limit` (1 to 500, default 200). Results are newest first. Other roles get `403`.
+- **Admin only.** `GET /api/audit-log` with optional filters: `actor` (name, case-insensitive; sign-in events also keep the email in `target`), `action` (exact), `target`, `from` and `to` (YYYY-MM-DD, inclusive, UTC day), and `limit` (1 to 500, default 200). Results are newest first. Other roles get `403`.
 
 **Not recorded (no route exists):** role changes and profile edits made through the workspace save. The product has no separate role-change endpoint, so these actions are not in the list. If one is added, add its action to `AUDIT_ACTIONS` and call `audit.record`.
 

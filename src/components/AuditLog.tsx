@@ -35,7 +35,7 @@ export function AuditLog() {
     <section className="card settings-card audit-card" aria-labelledby="audit-title">
       <CardHeader title={tr('Audit log')} subtitle={tr('Sign-ins, reassignments, runaway filings, timesheet decisions, and invoices. Append-only, newest first.')} />
       <form className="ops-form" onSubmit={e => { e.preventDefault(); setApplied(filters); }} aria-label={tr('Filter the audit log')}>
-        <label className="form-label">{tr('Actor')}<input value={filters.actor} onChange={set('actor')} maxLength={100} /></label>
+        <label className="form-label">{tr('Actor name')}<input value={filters.actor} onChange={set('actor')} maxLength={100} /></label>
         <label className="form-label">{tr('Action')}
           <select value={filters.action} onChange={set('action')}>
             <option value="">{tr('All actions')}</option>
