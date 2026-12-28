@@ -226,16 +226,22 @@ export default function Reports({ employees, documents, transfers, notify, log }
 
   return (
     <div className="reports-app">
-      <div className="page-intro">
-        <div>
-          <div className="eyebrow">{tr('COMPLETE INSIGHT, BUSINESS REPORTS')}</div>
+      <header className="reports-hero">
+        <div className="reports-hero-main">
+          <span className="reports-kicker">{tr('COMPLETE INSIGHT, BUSINESS REPORTS')}</span>
           <h1>{tr('Reports & insights')}<span className="heading-dot">.</span></h1>
           <p>{tr('Permission-aware reporting across workforce, nationalization, documents, leave and payroll cost.')}</p>
+          <dl className="reports-facts">
+            <div><dt>{tr('Workspace')}</dt><dd>{workspaceName}</dd></div>
+            <div><dt>{tr('Reference date')}</dt><dd>{referenceDate}</dd></div>
+            <div><dt>{tr('Active headcount')}</dt><dd>{active.length}</dd></div>
+            <div><dt>{tr('Saudization rate')}</dt><dd>{nitaqat.rate}%</dd></div>
+          </dl>
         </div>
-        <div className="page-actions">
+        <div className="reports-hero-actions">
           <button className="button primary" onClick={downloadPack}><Download size={15} />{tr('Compliance pack (HTML)')}</button>
         </div>
-      </div>
+      </header>
 
       <div className="reports-workspace">
         <nav className="report-library" aria-label={tr('Report library')}>
