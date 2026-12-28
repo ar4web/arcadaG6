@@ -75,3 +75,7 @@ The bank file layout is marked as a draft in the UI until your bank confirms the
 - The sign-in screen uses the device's last choice (`arcada.language` in local storage) until the account is known.
 - When the language is Arabic, the page is set to `dir="rtl"` and `lang="ar"` (`applyDocumentLanguage`). Translations live in `src/lib/i18n.ts`, keyed by the English source string.
 - Layouts use logical properties so they mirror correctly. Visual checks run in both languages at 390, 1024 and 1440 px.
+
+## Check-in geofence location
+
+Check-in sites and attendance rules are set in **Settings → Check-in geofence** (Admin only). The sidebar item **Check in / Check out** shows today's punches and reviews; it links to the geofence setup.
