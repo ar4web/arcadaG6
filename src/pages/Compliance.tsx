@@ -95,10 +95,10 @@ export default function Compliance({ notify, log, role }: { notify: (s: string) 
       <div className="compliance-grid">
         <section className="card compliance-card">
           <CardHeader title={tr('Overtime calculator')} subtitle={tr('Saudi Labour Law premium rules, applied to a sample basic salary.')} tip="Article 107: each overtime hour is the hourly wage (basic plus wage-forming allowances) plus 50% of the basic hourly wage. Rest-day and holiday hours are overtime at this same statutory rate; any higher rate is company policy."/>
-          <label className="form-label">Basic salary (riyals per month)<input type="number" min="0" step="100" value={basic} onChange={ev => setBasic(ev.target.value)} aria-label={tr('Basic salary in riyals')}/></label>
+          <label className="form-label">{tr("Basic salary (riyals per month)")}<input type="number" min="0" step="100" value={basic} onChange={ev => setBasic(ev.target.value)} aria-label={tr('Basic salary in riyals')}/></label>
           <div className="form-grid">
             <label className="form-label">{tr('Overtime hours')}<input type="number" min="0" step="0.5" value={otHours} onChange={ev => setOtHours(ev.target.value)} aria-label={tr('Overtime hours')}/></label>
-            <label className="form-label">Monthly allowances in the wage (riyals)<input type="number" min="0" step="100" value={allowances} onChange={ev => setAllowances(ev.target.value)} aria-label={tr('Wage-forming allowances in riyals')}/></label>
+            <label className="form-label">{tr("Monthly allowances in the wage (riyals)")}<input type="number" min="0" step="100" value={allowances} onChange={ev => setAllowances(ev.target.value)} aria-label={tr('Wage-forming allowances in riyals')}/></label>
           <label className="form-label">{tr('Overtime day')}<select value={otDay} onChange={ev => setOtDay(ev.target.value as OvertimeDay)} aria-label={tr('Overtime day type')}><option value="weekday">{tr('Working day')}</option><option value="rest-day">{tr('Rest day / public holiday (same statutory rate)')}</option></select></label>
           </div>
           <Toggle label={tr('Ramadan working-hour mode')} description="Reduces the paid working day from 8 to 6 hours for the calculation." checked={ramadan} onChange={() => { const next = !ramadan; setRamadan(next); log(`Ramadan working-hour mode ${next ? 'enabled' : 'disabled'}`); notify(next ? 'Ramadan mode enabled. Paid day is now 6 hours.' : 'Ramadan mode disabled. Paid day is now 8 hours.'); }}/>
@@ -107,7 +107,7 @@ export default function Compliance({ notify, log, role }: { notify: (s: string) 
             <strong className="result-value">{sar(ot.rate)}</strong>
             <div className="result-rows">
               <div><span>{tr('Overtime hours')}</span><strong>{ot.hours} h</strong></div>
-              <div><span>Basic hourly (for the 50% element)</span><strong>{sar(ot.basicRate)}</strong></div>
+              <div><span>{tr("Basic hourly (for the 50% element)")}</span><strong>{sar(ot.basicRate)}</strong></div>
               <div><span>{tr('Rate per overtime hour')}</span><strong>{sar(ot.perHour)}</strong></div>
               <div><span>{tr('Overtime pay')}</span><strong>{sar(ot.pay)}</strong></div>
               <div><span>{tr('Of which 50% basic element')}</span><strong>{sar(ot.premium)}</strong></div>
