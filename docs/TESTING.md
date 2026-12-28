@@ -50,3 +50,7 @@ On Linux servers without the browser's system libraries, Playwright reports miss
 
 The visual audit reads these variables. The full list is in [DEPLOYMENT.md](DEPLOYMENT.md#environment-variables).
 
+
+## Module action checks (`npm run test:modules`)
+
+Browser checks for the Compliance tabs and the Vendor portal (approve, dispute, and client request). The script starts its own server on a temporary data directory. Set `ARCADA_TEST_PASSWORD` to a password of your choice; it is never stored in the repo. Approve and dispute are reported as SKIP in a fresh workspace, because they need attendance records to create a timesheet.

@@ -144,7 +144,7 @@ export function ClientBilling({ role, notify }: { role: string; notify: (s: stri
         <CardHeader title={tr('Invoices')} subtitle={canWrite ? tr('Drafts can be replaced until issued. Issued invoices are final.') : tr('Read-only. Drafts are not shown outside finance.')} />
         {visible.length === 0 && <EmptyState title={tr('No invoices yet.')}>{tr('Generate a draft for a client and month to start.')}</EmptyState>}
         {visible.length > 0 && (
-          <div className="ops-table-wrap">
+          <div className="ops-table-wrap invoice-table">
             <table className="data-table">
               <thead>
                 <tr>
@@ -176,15 +176,15 @@ function InvoiceRow({ inv, clientName, open, canWrite, busy, onToggle, onStep }:
   const tone = inv.status === 'Paid' ? 'green' : inv.status === 'Issued' ? 'orange' : 'gray';
   return (
     <>
-      <tr>
-        <td>{inv.number}</td>
-        <td>{clientName}</td>
-        <td>{inv.period}</td>
-        <td><Badge tone={tone}>{tr(inv.status)}</Badge></td>
-        <td className="ops-money">{money(inv.amount)}</td>
-        <td className="ops-money">{money(inv.vat)}</td>
-        <td className="ops-money"><strong>{money(inv.total)}</strong></td>
-        <td>
+      <tr className="invoice-row">
+        <td data-label={tr('Number')}>{inv.number}</td>
+        <td data-label={tr('Client')}>{clientName}</td>
+        <td data-label={tr('Month')}>{inv.period}</td>
+        <td data-label={tr('Status')}><Badge tone={tone}>{tr(inv.status)}</Badge></td>
+        <td className="ops-money" data-label={tr('Subtotal')}>{money(inv.amount)}</td>
+        <td className="ops-money" data-label={tr('VAT 15%')}>{money(inv.vat)}</td>
+        <td className="ops-money" data-label={tr('Total')}><strong>{money(inv.total)}</strong></td>
+        <td className="invoice-actions" data-label={tr('Actions')}>
           <div className="ops-actions" style={{ padding: 0 }}>
             <button type="button" className="button secondary" aria-expanded={open} onClick={onToggle}>{open ? tr('Hide lines') : tr('View lines')}</button>
             {canWrite && inv.status === 'Draft' && <button type="button" className="button primary" disabled={busy} onClick={() => onStep(inv, 'issue')}>{tr('Issue')}</button>}
