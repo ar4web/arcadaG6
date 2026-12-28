@@ -172,9 +172,9 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .ai-provider-table td:last-child{white-space:nowrap}
 .ai-inline-transport{display:none}
 @media(max-width:1200px){.ai-col-transport{display:none}.ai-inline-transport{display:block;color:var(--muted)}}
-/* Phones only: the floating Sign out button would cover content, so desktop uses the profile menu instead */
+/* Phones only: the floating Sign out button would cover content, so it sits at the end of the page instead. Desktop uses the profile menu. */
 @media(min-width:768px){.signout-button{display:none}}
-@media(max-width:767px){body:has(.signout-button){padding-bottom:88px}}
+@media(max-width:767px){.signout-button{position:static;display:flex;width:calc(100% - 32px);margin:24px 16px 20px;justify-content:center}}
 .profile-signout{width:100%;margin-top:12px;justify-content:center}
 
 /* Interface language: Arabic (right-to-left) */
@@ -183,7 +183,6 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 [dir=rtl] body{font-family:'Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;letter-spacing:0}
 [dir=rtl] .sidebar{inset:0 0 0 auto;border-right:0;border-left:1px solid var(--border)}
 [dir=rtl] .workspace-main{margin-left:0;margin-right:var(--sidebar-width)}
-[dir=rtl] .signout-button{right:auto;left:16px}
 [dir=rtl] .nav-counter,[dir=rtl] .nav-new{margin-left:0}
 /* Email, password, IBAN and numbers stay left-to-right inside the Arabic interface */
 [dir=rtl] input[type=email],[dir=rtl] input[type=password],[dir=rtl] input[type=number],[dir=rtl] input[name=bankIban],[dir=rtl] input[name=email]{direction:ltr;text-align:start}
@@ -267,7 +266,13 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .payroll-table .adj-input:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: var(--brand); }
 .payroll-table .adj-input:disabled { background: #f4f6f8; color: var(--t-muted); }
 
-/* Recruitment board: labels stay on one line with their icon; on phones the stages stack instead of scrolling sideways */
+/* Phones and tablets: KPI captions wrap inside their card instead of running out of it */
+@media(max-width:1199px){.kpi-comparison{white-space:normal;flex-wrap:wrap}}
+
+/* Recruitment board: labels stay on one line with their icon; on phones the stages stack; on tablets the five stages wrap into rows of three so none is cut off */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .kanban-board { grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+}
 .kanban-column .button { white-space: nowrap; }
 @media (max-width: 767px) {
   .kanban-board { grid-template-columns: minmax(0, 1fr); overflow: visible; padding: 16px; }
