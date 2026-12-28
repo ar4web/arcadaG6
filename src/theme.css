@@ -118,6 +118,3 @@
 .modal, .popover { box-shadow: var(--t-shadow-3); }
 
 /* Reports: the document register needs the full width to show its status column */
-.reports-page .reports-grid > .doc-card { grid-column: 1 / -1; }
-.reports-page .doc-card .table-scroll td,
-.reports-page .doc-card .table-scroll th { white-space: nowrap; }
