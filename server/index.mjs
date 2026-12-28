@@ -1,5 +1,6 @@
 // Arcada server: serves the built app and a small API for sign-in and workspace storage.
 // Run: npm run build && npm start. First run needs ARCADA_ADMIN_EMAIL and ARCADA_ADMIN_PASSWORD.
+import { withValues } from './state-batch.mjs';
 import http from 'node:http';
 import { readFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync, renameSync } from 'node:fs';
 import { join, extname, normalize, dirname, resolve } from 'node:path';
@@ -156,6 +157,11 @@ function syncAssignments() {
   if (sync.changed) saveValue('arcada-people-v1', sync.people, undefined, true);
 }
 
+// Several keys in one write: both land or neither does.
+function saveValues(updates) {
+  writeState(withValues(readState(), updates));
+}
+
 function saveValue(key, value, base, force) {
   const state = readState();
   const revisions = state[REVISIONS] || {};
@@ -238,9 +244,8 @@ async function api(req, res, url) {
     const note = String(body.note ?? '').trim().slice(0, 300);
     const history = effectiveHistory(assignmentHistory(state), people);
     const closedPlacement = closePlacement(history, employeeId, date);
-    saveValue(ASSIGNMENTS_KEY, closedPlacement.history, undefined, true);
     const nextPeople = people.map(p => (p.id === employeeId ? { ...p, status: 'Runaway', exitDate: date, exitReason: 'Runaway / absconded', runawayOn: date, runawayNote: note, clientId: '', siteId: '' } : p));
-    saveValue('arcada-people-v1', nextPeople, undefined, true);
+    saveValues([[ASSIGNMENTS_KEY, closedPlacement.history], ['arcada-people-v1', nextPeople]]);
     audit.record({ ...actorOf(session), action: 'worker.runaway', target: `${employeeId} ${check.person.name}`, detail: `Incident ${date}; placement closed: ${closedPlacement.closed?.clientId ?? 'none'}; scheduled removed: ${closedPlacement.removed}` });
     return send(res, 200, { ok: true, date, closedClient: closedPlacement.closed?.clientId ?? null, removedScheduled: closedPlacement.removed });
   }
@@ -363,10 +368,11 @@ async function api(req, res, url) {
       const changes = rows.filter(r => r.status === 'change');
       if (changes.length === 0) return send(res, 200, { ok: true, applied: 0, rows });
       const nextHistory = applyTransfer({ history, plan: rows, value, at: new Date().toISOString(), by: session.name });
-      saveValue(ASSIGNMENTS_KEY, nextHistory, undefined, true);
-      for (const r of changes) audit.record({ ...actorOf(session), action: 'worker.reassigned', target: `${r.employeeId} ${r.name}`, detail: `to ${value.clientId} ${value.siteId} from ${value.effective}` });
       const sync = syncPeopleToToday(people, nextHistory, today);
-      if (sync.changed) saveValue('arcada-people-v1', sync.people, undefined, true);
+      const updates = [[ASSIGNMENTS_KEY, nextHistory]];
+      if (sync.changed) updates.push(['arcada-people-v1', sync.people]);
+      saveValues(updates);
+      for (const r of changes) audit.record({ ...actorOf(session), action: 'worker.reassigned', target: `${r.employeeId} ${r.name}`, detail: `to ${value.clientId} ${value.siteId} from ${value.effective}` });
       return send(res, 200, { ok: true, applied: changes.length, rows });
     }
     return send(res, 404, { error: 'Not found.', code: 'not_found' });

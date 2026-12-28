@@ -13,6 +13,7 @@ import { buildWpsFile, saudiBankCode, wpsEmployerReady } from '../src/lib/wpsFil
 import { WPS_CONFIG } from '../src/lib/wpsConfig.ts';
 import { gosiPreview, wpsPreview, connectors, connectorState } from '../src/lib/integrations.ts';
 import { financeMigration, usersMigration, seedUsers } from '../src/lib/migrations.ts';
+import { withValues } from '../server/state-batch.mjs';
 import { annualLeaveEntitlement, unusedLeavePayout, sickLeave, probation, workingHours, validSaudiIban } from '../src/lib/labour.ts';
 
 const results = [];
@@ -907,6 +908,23 @@ check('test accounts: a second start creates nothing, keeps a changed password, 
   assert.equal(store.find('test.admin@arcada.example').passwordHash, 'changed-by-hand');
   assert.equal(store.find('test.employee@arcada.example').role, 'Employee');
   assert.equal(store.find('test.employee@arcada.example').employeeId, 'EMP-1001');
+});
+
+// --- Multi-key saves (server/state-batch.mjs) ---
+check('batch: two keys change together and both revisions move', () => {
+  const state = { a: 1, b: 2, __revisions: { a: 4 } };
+  const next = withValues(state, [['a', 10], ['b', 20]]);
+  assert.equal(next.a, 10);
+  assert.equal(next.b, 20);
+  assert.equal(next.__revisions.a, 5);
+  assert.equal(next.__revisions.b, 1);
+});
+check('batch: the input state is never changed, so a failed batch leaves nothing behind', () => {
+  const state = { a: 1, __revisions: { a: 1 } };
+  withValues(state, [['a', 2], ['b', 3]]);
+  assert.equal(state.a, 1);
+  assert.equal(state.__revisions.a, 1);
+  assert.equal(state.b, undefined);
 });
 
 console.log(results.join('\n'));
