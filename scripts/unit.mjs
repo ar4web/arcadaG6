@@ -569,7 +569,8 @@ check('sites: a check-in at a Tabuk site is accepted even when Riyadh is also se
 });
 
 // Map: projection round-trip, outline inside the map, every city on the map.
-import { toXY as mapToXY, fromXY as mapFromXY, SAUDI_OUTLINE, MAP_BOUNDS as MB, pointInMapBounds } from '../src/lib/saudiMap.ts';
+import { toXY as mapToXY, fromXY as mapFromXY, countryPath, MAP_BOUNDS as MB, MAP_WIDTH as MW, MAP_HEIGHT as MH, pointInMapBounds } from '../src/lib/saudiMap.ts';
+import { GEO_RINGS } from '../src/lib/saudiGeoData.ts';
 check('map: a click converts to coordinates and back to the same spot', () => {
   for (const [lat, lng] of [[24.7136, 46.6753], [28.3838, 36.555], [17.4924, 44.1277], [26.4207, 50.0888]]) {
     const { x, y } = mapToXY(lat, lng);
@@ -578,7 +579,12 @@ check('map: a click converts to coordinates and back to the same spot', () => {
   }
 });
 check('map: the outline lies inside the map area and every Saudi city is on the map', () => {
-  for (const [lat, lng] of SAUDI_OUTLINE) assert.equal(pointInMapBounds(lat, lng), true, `${lat},${lng}`);
+  const saudiPoints = GEO_RINGS.SA.flatMap(polygon => polygon.flat());
+  assert.ok(saudiPoints.length > 100, 'Saudi coastline data is present');
+  for (const [lat, lng] of saudiPoints) assert.equal(pointInMapBounds(lat, lng), true, `${lat},${lng}`);
+  assert.ok(countryPath('SA').startsWith('M'), 'Saudi path is drawn');
+  const centre = mapToXY(24.5, 45);
+  assert.ok(centre.x > 0 && centre.x < MW && centre.y > 0 && centre.y < MH, 'Saudi centre sits inside the frame');
   for (const c of SAUDI_CITIES) assert.equal(pointInMapBounds(c.lat, c.lng), true, c.name);
   assert.ok(MB.minLat < MB.maxLat && MB.minLng < MB.maxLng);
 });
