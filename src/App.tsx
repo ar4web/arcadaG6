@@ -26,6 +26,7 @@ function getPage():Page|'not-found' {const hash=window.location.hash.replace(/^#
 type ServerUser = { name: string; email: string; role: Role; language?: string };
 /** serverUser is set when the app runs against the Arcada server: the role then comes from the signed-in account. */
 function App({ serverUser, onSignOut }: { serverUser?: ServerUser; onSignOut?: () => void } = {}) {
+  const [settingsTab,setSettingsTab]=useState<string|undefined>(undefined);
  const who = serverUser?.name ?? 'Sarah Lindqvist';
  const whoEmail = serverUser?.email ?? 'sarah@arcada.example';
  const lang=useLanguage();
@@ -97,10 +98,10 @@ setEmployees(prev=>prev.map(e=>({...e,leaveBalance:Math.max(0,e.leaveBalance-(ne
  {page==='templates'&&canAccess(validRole,'templates')&&<Templates notify={notify} log={log}/>}
  {page==='reports'&&<Reports employees={employees} documents={documents} transfers={transfers} notify={notify} log={log}/>}
  {page==='compliance'&&(validRole==='Admin'||validRole==='Manager')&&<Compliance notify={notify} log={log} role={validRole}/>}
- {page==='attendance'&&canAccess(validRole,'attendance')&&<Attendance notify={notify} log={log} role={validRole}/>}
+ {page==='attendance'&&canAccess(validRole,'attendance')&&<Attendance notify={notify} log={log} role={validRole} onOpenGeofence={()=>{setSettingsTab('Check-in geofence');navigate('settings');}}/>}
  {page==='payroll'&&canAccess(validRole,'payroll')&&<Payroll notify={notify} audit={log} role={validRole}/>}
  {page==='invoicing'&&<ClientBilling role={validRole} notify={notify}/>}{page==='expenses'&&<Suspense fallback={<div className="loading-state">Opening your finance workspace…</div>}><Finance page={page} notify={notify} audit={log}/></Suspense>}
- {page==='settings'&&validRole==='Admin'&&<Settings audit={audit} notify={notify} log={log} workspace={workspace} setWorkspace={setWorkspace}/>}
+ {page==='settings'&&validRole==='Admin'&&<Settings audit={audit} notify={notify} log={log} workspace={workspace} setWorkspace={setWorkspace} initialTab={settingsTab}/>}
  {page==='help'&&<Help/>}
  </>}
  </main></div>

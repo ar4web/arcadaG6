@@ -1400,4 +1400,11 @@ const ar: Record<string, string> = {
   "in the reporting period": "خلال فترة التقرير",
   "leave requests": "طلبات الإجازة",
   "of your current team": "من فريقك الحالي",
+// Check in / Check out and the Settings geofence tab
+  'Check in / Check out': "تسجيل الحضور والانصراف",
+  'Check-in geofence': "السياج الجغرافي لتسجيل الحضور",
+  'Open geofence setup': "فتح إعداد السياج الجغرافي",
+  'Check-in sites, radius, shift times and rules are set in Settings.': "تُضبط مواقع تسجيل الحضور ونصف القطر وأوقات الدوام والقواعد من الإعدادات.",
+  'Check-ins are accepted only inside the company areas. Employees check in from My space, and the server decides, using its own clock.': "يُقبل تسجيل الحضور داخل مواقع الشركة فقط. يسجّل الموظفون الحضور من مساحتي، ويقرر الخادم باستخدام ساعته.",
+  'User management': "إدارة المستخدمين",
 };

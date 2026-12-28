@@ -693,3 +693,17 @@ These are known gaps, grouped by what blocks them.
 - Literal English in attributes and placeholders is not fully audited. Only `t()`/`tr()` strings were scanned.
 - Approve and dispute in the Vendor portal are not exercised in a fresh workspace. They need attendance records.
 - "Mark as runaway" was not re-tested this round.
+
+## Check in / Check out in the sidebar; geofence setup moved to Settings
+
+**Changed**
+
+- Sidebar: the Attendance item is now **Check in / Check out**. It shows today's punches and the review queue for staff. Employees still check in and out from My space; the server accepts punches only from Employee accounts.
+- Settings → **Check-in geofence** (Admin only): check-in sites with the map, the site list, the site form (city, address, coordinates, radius, shift), and the attendance rules (work hours, grace period, location accuracy, outside-with-reason). The Check in / Check out page links to it with "Open geofence setup".
+- Settings tabs now translate their labels into Arabic. Before, the tab names were shown in English in the Arabic interface.
+
+**Verified**
+
+- Browser: sidebar label, link opens Settings on the geofence tab, a site is added from the city list, and the site appears in the table. No page errors.
+- `test:unit`, `test:api`, `test:rbac`, `test:payroll`, `test:operations`, `test:employee`, `test:language`, `test:accounts`, `test:modules`: all pass.
+- Visual audit EN and AR: zero overflow and clipping.
