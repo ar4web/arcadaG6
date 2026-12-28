@@ -737,3 +737,10 @@ These are known gaps, grouped by what blocks them.
 
 - The page header is now a panel: eyebrow, title, a shorter description, four key facts (workspace, reference date, active headcount, Saudization rate), and the Compliance pack button on the right.
 - Checked at 390, 1024 and 1440 px in EN and AR: no document overflow, no clipped text, no page errors.
+
+## Architecture audit with the system-design skill
+
+- Installed `pinchen147/system-design-skill` (`system-design`). The installer skipped it because of an unquoted YAML value in `SKILL.md`. A local copy with that one value quoted was installed. The skill text is unchanged.
+- Ran the audit in repository mode. Register: `docs/design/arcada-architecture-audit/design.json` (findings, unverified checks), with `DESIGN.md` beside it. The HTML report was rendered to `/tmp` and not committed.
+- Four findings, all low or medium (no blocking or high): workspace state authority is undeclared (medium); server/index.mjs routes everything in one file (medium); vercel.json does not match the disk-based data directory (low, confidence low); PROJECT_OVERVIEW contradicts the code on login and storage (low).
+- Not established: categories other than coupling, data-ownership and obsolescence; dependency obsolescence (no lookup run); Vercel project settings; independent red-team checks (the lenses were run inline by the same agent).

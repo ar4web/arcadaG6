@@ -1,0 +1,394 @@
+{
+  "version": 2,
+  "slug": "arcada-architecture-audit",
+  "title": "Architecture audit: Arcada workspace (repository mode)",
+  "mode": "repo",
+  "status": "draft",
+  "decided": null,
+  "updatedAt": "2026-12-28",
+  "context": {
+    "problem": "Audit the implemented Arcada app against its own documented architecture and find structural debt: where the code and the recorded design disagree, and where a choice makes future change costlier without being written down. This is a survey. Every remedy is a proposal, not a plan of record.",
+    "constraints": [
+      "No ADRs exist under docs/adr; the reference model is docs/*.md",
+      "Survey only: no code was changed",
+      "Single shallow clone; no network lookups for dependency obsolescence were run"
+    ],
+    "vocabulary": [],
+    "observed": {
+      "commit": "700fa594e4cf1988625209487db97639dfb6d039",
+      "uncommittedChanges": false
+    }
+  },
+  "debt": {
+    "scheme": "pattern+components/v1",
+    "checked": [
+      "coupling",
+      "data-ownership",
+      "obsolescence"
+    ],
+    "unverified": [
+      {
+        "check": "Independent red-team verification",
+        "reason": "Lenses were run inline by the same agent that raised the findings, with no separate verifier. Survived counts show objections considered, not independent agreement. The disconfirming lines are the agent's own."
+      },
+      {
+        "check": "boundaries, failure-containment, dependency-contracts, over-engineering categories",
+        "reason": "Examined only indirectly in this run; no per-category finder pass was run. Not established, so not listed as clean."
+      },
+      {
+        "check": "obsolescence of npm dependencies",
+        "reason": "Network lookup was not run in this pass; no dependency was judged obsolete or current."
+      },
+      {
+        "check": "Vercel project configuration",
+        "reason": "Only vercel.json in the repository was readable. The hosting account and any Vercel dashboard setting were not visible."
+      },
+      {
+        "check": "Change history beyond this clone",
+        "reason": "The clone holds 89 commits. Churn figures cover that window only."
+      },
+      {
+        "check": "Runtime behaviour of state sync under concurrent edits",
+        "reason": "Read from source (src/lib/session.ts queueSave and the 409 conflict path) only. No multi-client test was run."
+      },
+      {
+        "check": "Previously recorded finding D-05 (CSS override cascade) in docs/AUDIT.md",
+        "reason": "Retained as open from the earlier audit. Not re-established by this run, so its current severity is unknown."
+      }
+    ],
+    "findings": [
+      {
+        "id": "dbt-undeclared-state-authority--client-cache-and-server-state",
+        "identity": {
+          "scheme": "pattern+components/v1",
+          "pattern": "undeclared-state-authority",
+          "components": [
+            "browser-local-store",
+            "workspace-state-api"
+          ]
+        },
+        "aliases": [],
+        "subject": "repo",
+        "category": "data-ownership",
+        "pattern": "undeclared-state-authority",
+        "affects": [
+          "evolvability",
+          "correctness"
+        ],
+        "title": "Workspace state lives in two stores; the server's authority and conflict rule are not written down",
+        "components": [
+          "browser-local-store",
+          "workspace-state-api"
+        ],
+        "edges": [
+          "GET/PUT /api/state via src/lib/session.ts queueSave"
+        ],
+        "consequence": "friction",
+        "exposure": "on-path",
+        "severity": "medium",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "text": "useStoredState writes 29 distinct arcada-* keys to localStorage as the working copy",
+            "source": "src/lib/store.ts; grep of arcada-* literals in src"
+          },
+          {
+            "text": "queueSave pushes changed keys to the server; a 409 returns status conflict with the current server value and rev",
+            "source": "src/lib/session.ts lines 84-114"
+          },
+          {
+            "text": "The server keeps the shared copy in STATE_FILE (state.json) and per-user accounts in users.json",
+            "source": "server/index.mjs lines 53-60"
+          },
+          {
+            "text": "docs/PROJECT_OVERVIEW.md says data is browser storage only and there is no server, which contradicts the code",
+            "source": "docs/PROJECT_OVERVIEW.md lines 34 and 47"
+          }
+        ],
+        "whyItMatters": "Every page reads from a local copy that the server can reject. The conflict path exists in code, but the rule that the server wins, and what a user sees after a 409, is not recorded anywhere a future change can check against.",
+        "remedy": {
+          "action": "document",
+          "text": "Record an ADR: server state is authoritative per key with revisions; browser storage is a cache with conflict replacement. Correct PROJECT_OVERVIEW. Add a test for the 409 path."
+        },
+        "effort": "S",
+        "reversibility": "reversible",
+        "resolvedBy": [],
+        "disconfirming": "The conflict status and rev fields in session.ts are themselves a written contract, so the rule is partly encoded. It is not stated in docs, and the reader has to find it in code.",
+        "verification": {
+          "gates": {
+            "real": "pass",
+            "live": "pass"
+          },
+          "lenses": [
+            {
+              "lens": "uncovered",
+              "refuted": false,
+              "objection": "No ADR under docs/adr. The docs/*.md files describe the sync only as a browser-storage design."
+            },
+            {
+              "lens": "unstated",
+              "refuted": false,
+              "objection": "The sync rule is not written as a trade-off anywhere."
+            }
+          ],
+          "tools": [
+            "repository search",
+            "git history (2 commits on the main line touch the server state path)"
+          ],
+          "survived": 2
+        },
+        "status": "open",
+        "justification": null,
+        "acceptedUntil": null,
+        "firstSeen": "2026-12-28",
+        "baselineState": "new"
+      },
+      {
+        "id": "dbt-monolithic-request-router--server-index",
+        "identity": {
+          "scheme": "pattern+components/v1",
+          "pattern": "monolithic-request-router",
+          "components": [
+            "server-index"
+          ]
+        },
+        "aliases": [],
+        "subject": "repo",
+        "category": "coupling",
+        "pattern": "monolithic-request-router",
+        "affects": [
+          "evolvability"
+        ],
+        "title": "One 736-line server file routes every API call and holds the role guards inline",
+        "components": [
+          "server-index"
+        ],
+        "edges": [],
+        "consequence": "friction",
+        "exposure": "on-path",
+        "severity": "medium",
+        "confidence": "high",
+        "evidence": [
+          {
+            "text": "server/index.mjs is 736 lines; 39 route matches (path === '/api/...' or path.match) in one if-chain",
+            "source": "server/index.mjs"
+          },
+          {
+            "text": "Role lists for attendance, billing and payroll are declared in this file and in server/access.mjs",
+            "source": "server/index.mjs lines 26 onward; server/access.mjs"
+          },
+          {
+            "text": "The file is on every API path, so any route change passes through it",
+            "source": "server/index.mjs (request dispatch)"
+          }
+        ],
+        "whyItMatters": "New modules (attendance, vendor, billing) each add branches to the same chain. A mistake in one branch's guard is hard to see in review because all guards sit in one file. Its churn is limited: 2 commits on the main line.",
+        "remedy": {
+          "action": "extract",
+          "text": "Move each module's routes into its own router that returns a handler table. Keep the role guard next to the route it protects, and add a test that every route has a guard."
+        },
+        "effort": "M",
+        "reversibility": "reversible",
+        "resolvedBy": [],
+        "disconfirming": "The file is a single dispatcher with no shared mutable state of its own. Its size alone is not a defect until a route change starts to conflict, and so far it has not (2 main-line commits).",
+        "verification": {
+          "gates": {
+            "real": "pass",
+            "live": "pass"
+          },
+          "lenses": [
+            {
+              "lens": "uncovered",
+              "refuted": false,
+              "objection": "No ADR. The RBAC tests (scripts/rbac.mjs) cover behaviour, not structure."
+            },
+            {
+              "lens": "unstated",
+              "refuted": null,
+              "objection": "Unknown whether the team accepts one dispatcher as a deliberate trade-off; no document says so."
+            }
+          ],
+          "tools": [
+            "repository search",
+            "line count"
+          ],
+          "survived": 1
+        },
+        "status": "open",
+        "justification": null,
+        "acceptedUntil": null,
+        "firstSeen": "2026-12-28",
+        "baselineState": "new"
+      },
+      {
+        "id": "dbt-hosting-config-mismatch--vercel-json",
+        "identity": {
+          "scheme": "pattern+components/v1",
+          "pattern": "hosting-config-mismatch",
+          "components": [
+            "vercel-config",
+            "server-state-files"
+          ]
+        },
+        "aliases": [],
+        "subject": "repo",
+        "category": "obsolescence",
+        "pattern": "hosting-config-mismatch",
+        "affects": [
+          "operability"
+        ],
+        "title": "vercel.json only rewrites to index.html; the API writes state to ARCADA_DATA_DIR on local disk",
+        "components": [
+          "vercel-config",
+          "server-state-files"
+        ],
+        "edges": [],
+        "consequence": "friction",
+        "exposure": "off-path",
+        "severity": "low",
+        "confidence": "low",
+        "evidence": [
+          {
+            "text": "vercel.json contains only a SPA rewrite to /index.html; no function or server entry",
+            "source": "vercel.json"
+          },
+          {
+            "text": "state.json, users.json, sessions.json and the attendance log are written under ARCADA_DATA_DIR",
+            "source": "server/index.mjs lines 53-60, 91"
+          },
+          {
+            "text": "docs/DEPLOYMENT.md describes a server with a data directory, and does not mention Vercel",
+            "source": "docs/DEPLOYMENT.md"
+          }
+        ],
+        "whyItMatters": "If the project is deployed to Vercel, the API is not served and nothing persists. The file looks left over from the static prototype. Whether it is in use is not in the repository.",
+        "remedy": {
+          "action": "cut",
+          "text": "Remove vercel.json if Vercel is not a target, or document it as static-only preview and state that the API is not hosted there."
+        },
+        "effort": "XS",
+        "reversibility": "reversible",
+        "resolvedBy": [],
+        "disconfirming": "The Vercel project settings may point it at a different backend. That is not visible from the repository.",
+        "verification": {
+          "gates": {
+            "real": "pass",
+            "live": "unknown"
+          },
+          "lenses": [
+            {
+              "lens": "uncovered",
+              "refuted": false,
+              "objection": "No document records Vercel as a target."
+            },
+            {
+              "lens": "unstated",
+              "refuted": null,
+              "objection": "Hosting account not visible, so the claim that it is unused cannot be confirmed."
+            }
+          ],
+          "tools": [
+            "repository search"
+          ],
+          "survived": 1
+        },
+        "status": "open",
+        "justification": null,
+        "acceptedUntil": null,
+        "firstSeen": "2026-12-28",
+        "baselineState": "new"
+      },
+      {
+        "id": "dbt-stale-architecture-overview--project-overview",
+        "identity": {
+          "scheme": "pattern+components/v1",
+          "pattern": "stale-architecture-doc",
+          "components": [
+            "project-overview-doc",
+            "server-auth"
+          ]
+        },
+        "aliases": [],
+        "subject": "repo",
+        "category": "obsolescence",
+        "pattern": "stale-architecture-doc",
+        "affects": [
+          "security-clarity"
+        ],
+        "title": "docs/PROJECT_OVERVIEW.md says there is no server login or shared data; the code and other docs say otherwise",
+        "components": [
+          "project-overview-doc",
+          "server-auth"
+        ],
+        "edges": [],
+        "consequence": "friction",
+        "exposure": "off-path",
+        "severity": "low",
+        "confidence": "high",
+        "evidence": [
+          {
+            "text": "PROJECT_OVERVIEW.md line 18: 'The app has no server-side login'",
+            "source": "docs/PROJECT_OVERVIEW.md"
+          },
+          {
+            "text": "docs/AUDIT.md B-01 records server sign-in as fixed; docs/BACKEND.md describes sessions",
+            "source": "docs/AUDIT.md line 115; docs/BACKEND.md line 75"
+          },
+          {
+            "text": "server/auth.mjs implements sign-in and sessions",
+            "source": "server/auth.mjs"
+          }
+        ],
+        "whyItMatters": "A reader who trusts the overview will think the app has no access control. The mistake is in documentation only, not in behaviour.",
+        "remedy": {
+          "action": "document",
+          "text": "Update PROJECT_OVERVIEW lines 18, 34 and 47 to match BACKEND.md and DEPLOYMENT.md."
+        },
+        "effort": "XS",
+        "reversibility": "reversible",
+        "resolvedBy": [],
+        "disconfirming": "The overview may be intentionally a product summary and not an architecture reference. Even so, it states the security boundary wrongly.",
+        "verification": {
+          "gates": {
+            "real": "pass",
+            "live": "pass"
+          },
+          "lenses": [
+            {
+              "lens": "uncovered",
+              "refuted": false,
+              "objection": "No later note supersedes the overview's statement."
+            },
+            {
+              "lens": "unstated",
+              "refuted": false,
+              "objection": "Nothing records the overview as out of date."
+            }
+          ],
+          "tools": [
+            "repository search"
+          ],
+          "survived": 2
+        },
+        "status": "open",
+        "justification": null,
+        "acceptedUntil": null,
+        "firstSeen": "2026-12-28",
+        "baselineState": "new"
+      }
+    ]
+  },
+  "risks": [
+    {
+      "text": "Two stores of workspace state with an unrecorded conflict rule (see the data-ownership finding)",
+      "horizon": "next multi-user change"
+    }
+  ],
+  "nextSteps": [
+    "Write an ADR for workspace state authority and correct PROJECT_OVERVIEW (findings 1 and 4).",
+    "Decide whether vercel.json is in use (finding 3).",
+    "Re-run the audit in the categories listed as unverified, once a dependency lookup is available.",
+    "Out of this audit's categories: tracked generated files in artifacts/ and two timestamped files in inputs/. These are repository hygiene, not architecture, and are not recorded as debt."
+  ],
+  "adr": null
+}
