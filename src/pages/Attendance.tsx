@@ -90,6 +90,7 @@ export default function Attendance({ notify, log, role }: Props) {
     e.preventDefault();
     const lat = Number(draft.lat), lng = Number(draft.lng), radiusM = Number(draft.radiusM);
     if (!draft.name.trim()) { notify(tr('Enter the site name.')); return; }
+    if (draft.lat.trim() === '' || draft.lng.trim() === '') { notify(tr('Choose a city, or click the map to place the site.')); return; }
     if (!inSaudiArabia(lat, lng)) { notify(tr('The coordinates must be inside Saudi Arabia.')); return; }
     if (!HHMM.test(draft.workStart) || !HHMM.test(draft.workEnd)) { notify(tr('Enter the shift times as HH:MM.')); return; }
     const site: CheckSite = {
@@ -194,8 +195,8 @@ export default function Attendance({ notify, log, role }: Props) {
           <label className="form-label">{tr('Site name')}<input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} maxLength={80} required /></label>
           <label className="form-label">{tr('Address')} ({tr('optional')})<input value={draft.address} onChange={e => setDraft({ ...draft, address: e.target.value })} maxLength={200} placeholder={tr('Street, district, city')} /></label>
           <label className="form-label">{tr('City')} ({tr('optional')})<select value={draft.city} onChange={e => { const c = SAUDI_CITIES.find(x => x.name === e.target.value); setDraft({ ...draft, city: e.target.value, lat: c ? c.lat.toFixed(6) : draft.lat, lng: c ? c.lng.toFixed(6) : draft.lng }); }}><option value="">{tr('Choose a city')}</option>{SAUDI_CITIES.map(c => <option key={c.name} value={c.name}>{c.name} · {c.region}</option>)}</select></label>
-          <label className="form-label">{tr('Latitude')}<input value={draft.lat} inputMode="decimal" onChange={e => setDraft({ ...draft, lat: e.target.value })} placeholder="24.713600" required /></label>
-          <label className="form-label">{tr('Longitude')}<input value={draft.lng} inputMode="decimal" onChange={e => setDraft({ ...draft, lng: e.target.value })} placeholder="46.675300" required /></label>
+          <label className="form-label">{tr('Latitude')}<input value={draft.lat} inputMode="decimal" onChange={e => setDraft({ ...draft, lat: e.target.value })} placeholder="24.713600" /></label>
+          <label className="form-label">{tr('Longitude')}<input value={draft.lng} inputMode="decimal" onChange={e => setDraft({ ...draft, lng: e.target.value })} placeholder="46.675300" /></label>
           <label className="form-label">{tr('Radius (m)')}<input value={draft.radiusM} inputMode="numeric" onChange={e => setDraft({ ...draft, radiusM: e.target.value })} /></label>
           <label className="form-label">{tr('Shift starts')}<input type="time" value={draft.workStart} onChange={e => setDraft({ ...draft, workStart: e.target.value })} required /></label>
           <label className="form-label">{tr('Shift ends')}<input type="time" value={draft.workEnd} onChange={e => setDraft({ ...draft, workEnd: e.target.value })} required /></label>
