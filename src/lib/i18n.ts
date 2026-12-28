@@ -1429,4 +1429,9 @@ const ar: Record<string, string> = {
   'Weighted Saudi count and rate': "العدد الموزون للسعوديين ونسبته",
   'of': "من",
   'Monthly wage': "الأجر الشهري",
+  'Prepared by': "أعدّه",
+  'Reviewed by': "راجعه",
+  'Approved by': "اعتمده",
+  'Signature': "التوقيع",
+  'Sign-off': "الاعتماد",
 };
