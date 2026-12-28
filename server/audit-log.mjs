@@ -26,7 +26,7 @@ export function createAuditLog(dir) {
       appendFileSync(file, `${JSON.stringify(row)}\n`, { mode: 0o600 });
       return row;
     },
-    /** Newest first. Filters: actor (name or email), action (exact), target, and an inclusive date range on the UTC day. */
+    /** Newest first. Filters: actor (name, case-insensitive), action (exact), target, and an inclusive date range on the UTC day. */
     query({ actor = '', action = '', from = '', to = '', target = '', limit = 200 } = {}) {
       if (!existsSync(file)) return [];
       const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean);
