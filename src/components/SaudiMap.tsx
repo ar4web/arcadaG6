@@ -29,7 +29,7 @@ export default function SaudiMap({ sites, pick, radiusM = 150, onPick }: Props) 
         style={{ display: 'block', width: '100%', height: 'auto', cursor: 'crosshair', background: 'var(--map-sea)', borderRadius: 12, border: '1px solid var(--border)' }}
       >
         {NEIGHBOUR_CODES.map(code => (
-          <path key={code} d={countryPath(code)} style={{ fill: 'var(--map-neighbour, #e6ebe9)', stroke: 'var(--map-neighbour-line, #c5cdd2)' }} strokeWidth={0.8} strokeLinejoin="round" />
+          <path key={code} d={countryPath(code)} style={{ fill: 'var(--map-neighbour, #e6e8eb)', stroke: 'var(--map-neighbour-line, #c5cdd2)' }} strokeWidth={0.8} strokeLinejoin="round" />
         ))}
         <path d={countryPath('SA')} style={{ fill: 'var(--map-land)', stroke: 'var(--brand)' }} strokeWidth={1.4} strokeLinejoin="round" />
         {SAUDI_CITIES.map(c => {
