@@ -707,3 +707,22 @@ These are known gaps, grouped by what blocks them.
 - Browser: sidebar label, link opens Settings on the geofence tab, a site is added from the city list, and the site appears in the table. No page errors.
 - `test:unit`, `test:api`, `test:rbac`, `test:payroll`, `test:operations`, `test:employee`, `test:language`, `test:accounts`, `test:modules`: all pass.
 - Visual audit EN and AR: zero overflow and clipping.
+
+## Reports & insights rebuilt as an app with A4 pages
+
+**Changed**
+
+- Layout: a report library on the left (seven reports) and one A4 page on the right. The earlier layout stacked four bordered cards inside a grey frame, which did not look like a page. The old A4 override CSS was removed.
+- Each report is one page: a paper header (workspace, title, reference date, company address), the body, and a footer (confidentiality line and "Page n of 7"). The page keeps the A4 proportion (210 × 297 mm) and scales with the screen.
+- Reports: Executive summary, Workforce by department, Saudization / Nitaqat, Document control, Payroll cost and WPS readiness, Leave liability, Exits and turnover reasons.
+- Long lists show the first 12 rows and say so; the CSV has every row.
+- Print or save as PDF prints only the open page as one A4 sheet.
+- The compliance pack (HTML) button stays in the page header. Each report's CSV is exported from the toolbar.
+- CSS for the old `.reports-page` and report-sheet blocks was removed. The base `.reports-grid` rules remain for the AI page.
+
+**Verified**
+
+- Each page measures 1.414 (A4) at 390 and 1440 px, in EN and AR, with no overflow and no content past the footer.
+- Print produces one A4 page (595 × 842 pt).
+- Visual audit EN and AR: exit 0, zero overflow and zero clipping.
+- Lint, type-check, and build pass. The Arabic dictionary has entries for every new string.
