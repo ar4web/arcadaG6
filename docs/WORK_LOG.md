@@ -659,3 +659,13 @@ These are known gaps, grouped by what blocks them.
 - `transfer.css` brand literals now use `--brand` and `--accent-orange`. Greenish card tints are neutral.
 - Full findings, including the open cascade cleanup (D-05), are in `docs/AUDIT.md` under "Design and code audit pass". The chart-palette exception is in `docs/BRAND.md`.
 - Checks: tsc, lint, build, unit 118/118, the other suites, the control audit on 17 pages (no new issues), and the visual audit EN and AR (zero overflow or clipping).
+
+## Reports as A4 pages, integration cards, neutral tints
+
+- Reports: the four report pages are 210 mm sheets (794 px) on a grey desk, each with a page number. Print CSS sets A4 margins and one page per sheet. Phones get full-width sheets. Page 1 holds Workforce and Saudization; page 2 Document control; page 3 Payroll and Leave liability; page 4 Exits.
+- Settings > Integrations: cards are compact rows (logo, name, description, status, and action). Height went from about 255 px to 98 px. Phones stack the status and action under the text.
+- Neutral surfaces: 65 greenish-teal tint values across the stylesheets now use slate tints at the same lightness. A scan finds no green or teal hue in the app's styles.
+
+**Checks:** tsc, lint, build, unit 118/118 and the other suites, the control audit, and the visual audit EN and AR (zero overflow or clipping, 78 checks each).
+
+**Still open:** Arabic labels in server-built messages; the Invoicing buttons on phones (contained scroll); CSS override consolidation (D-05); module action tests for Compliance and Vendor portal; and the Arabic AI capability titles.

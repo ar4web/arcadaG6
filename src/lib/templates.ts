@@ -554,11 +554,11 @@ export function buildHtml(template: DocTemplate, values: Record<string, string>)
 body{font-family:Arial,"Noto Naskh Arabic",sans-serif;color:#192020;margin:32px;}
 h1{font-size:20px;margin:0 0 4px;} h1 span{display:block;direction:rtl;font-size:18px;color:#474e58;}
 table{width:100%;border-collapse:collapse;margin-top:18px;}
-th{background:#e9f0f0;text-align:left;padding:8px 10px;border:1px solid #c0c5cd;font-size:13px;}
+th{background:#ebecee;text-align:left;padding:8px 10px;border:1px solid #c0c5cd;font-size:13px;}
 th:last-child{direction:rtl;text-align:right;}
 td{border:1px solid #c0c5cd;padding:8px 10px;vertical-align:top;font-size:13px;line-height:1.7;width:50%;}
 td:first-child{direction:ltr;text-align:left;} td:last-child{direction:rtl;text-align:right;}
-tr.h td{background:#f3f7f7;font-weight:700;}
+tr.h td{background:#f4f5f6;font-weight:700;}
 .box{height:90px;border:1px dashed #838b96;margin-top:8px;}
 @media print{body{margin:14mm;} tr{page-break-inside:avoid;}}
 </style></head><body>
