@@ -732,3 +732,8 @@ These are known gaps, grouped by what blocks them.
 - Each A4 page ends with a sign-off block (Prepared by, Reviewed by, Approved by) with lines for name, signature, and date. It fills the lower part of the page with a working element.
 - Checked at 1024 and 1440 px, EN and AR: every page keeps A4 proportion (1.414), has no body overflow, no sign-off overlap with content, the footer inside the page, and no page errors.
 - Arabic print: the open page prints as one A4 sheet (595 × 842 pt), the same as English.
+
+## Reports header redesign
+
+- The page header is now a panel: eyebrow, title, a shorter description, four key facts (workspace, reference date, active headcount, Saudization rate), and the Compliance pack button on the right.
+- Checked at 390, 1024 and 1440 px in EN and AR: no document overflow, no clipped text, no page errors.
