@@ -669,3 +669,27 @@ These are known gaps, grouped by what blocks them.
 **Checks:** tsc, lint, build, unit 118/118 and the other suites, the control audit, and the visual audit EN and AR (zero overflow or clipping, 78 checks each).
 
 **Still open:** Arabic labels in server-built messages; the Invoicing buttons on phones (contained scroll); CSS override consolidation (D-05); module action tests for Compliance and Vendor portal; and the Arabic AI capability titles.
+
+## Finish pass: invoices on phones, vendor request, server messages, module checks
+
+**Fixed**
+
+- Invoicing on phones: each invoice is a labelled card, and the actions stay together at the bottom. The line-items row keeps its full width. Previously the buttons sat in a table that scrolled sideways.
+- Vendor portal: sending a client request threw a page error ("Cannot read properties of null (reading 'reset')") because the form was read after an await. The form is now captured first, so it clears after sending.
+- Check-in messages: the server's outside-area and location-precision messages (which carry a distance or accuracy) now show in Arabic. The Arabic interface no longer shows them in English.
+
+**Verified (no change needed)**
+
+- Compliance tabs: all four tabs select and swap their panels, with no page errors.
+- Attendance edit to coordinates outside Saudi Arabia: refused with the correct message. The row keeps its original coordinates, and the "updated" toast does not appear. The earlier toast does not reproduce.
+- AI capability titles: already translated through the dictionary.
+- Translation coverage: a scan of `t()` and `tr()` strings finds 4 without an Arabic entry. They are the brand name, a file path, and a deliberate bilingual label.
+
+**Tests added:** `scripts/modules.mjs` (`npm run test:modules`): 10 of 10 checks pass, with 2 skipped in a fresh workspace (approve and dispute).
+
+**Still open**
+
+- CSS consolidation (D-05): many selectors are restated in later blocks in `index.css`. It works, but it needs a dedicated refactor pass.
+- Literal English in attributes and placeholders is not fully audited. Only `t()`/`tr()` strings were scanned.
+- Approve and dispute in the Vendor portal are not exercised in a fresh workspace. They need attendance records.
+- "Mark as runaway" was not re-tested this round.

@@ -25,6 +25,21 @@ function readPosition(): Promise<GeolocationPosition> {
 }
 
 // Employee check-in and check-out. The device sends its position; the server decides.
+
+// Server messages that carry values (distance, accuracy) are built in English on the server.
+// Arabic is produced here so the Arabic interface never shows them in English.
+function serverText(msg: string): string {
+  if (typeof document === 'undefined' || document.documentElement.lang !== 'ar') return t(msg);
+  const outside = /^You are (.+) from (.+), outside the (\d+) m area\.( Give a short reason to check in from here; it is flagged for review\.)?$/.exec(msg);
+  if (outside) {
+    const [, dist, site, radius, reason] = outside;
+    return `أنت على بُعد ${dist} من ${site}، خارج نطاق ${radius} م.${reason ? ' أعطِ سبباً مختصراً لتسجيل الحضور من هنا؛ وسيُعلَّم للمراجعة.' : ''}`;
+  }
+  const precision = /^Your location is not precise enough \((.+)\)\. Move near a window or outdoors and try again\.$/.exec(msg);
+  if (precision) return `موقعك غير دقيق بما يكفي (${precision[1]}). اقترب من نافذة أو اخرج إلى مكان مفتوح وحاول مرة أخرى.`;
+  return t(msg);
+}
+
 export default function CheckInCard() {
   const [att, setAtt] = useState<Att | null>(null);
   const [message, setMessage] = useState('');
@@ -61,7 +76,7 @@ export default function CheckInCard() {
       await load();
     } else {
       setNeedsReason(Boolean(json.requiresReason));
-      setMessage(typeof json.error === 'string' ? t(json.error) : t('Could not record attendance.'));
+      setMessage(typeof json.error === 'string' ? serverText(json.error) : t('Could not record attendance.'));
     }
   }
 

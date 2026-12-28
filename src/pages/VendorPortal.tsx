@@ -67,10 +67,11 @@ export default function VendorPortal({ user, onSignOut }: { user: SessionUser; o
 
   async function submitRequest(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget; // read the form before the await: React clears currentTarget after it
+    const f = new FormData(form);
     const r = await post('/api/vendor/requests', { kind: String(f.get('kind') ?? ''), employeeId: String(f.get('employeeId') ?? ''), siteId: String(f.get('siteId') ?? ''), details: String(f.get('details') ?? '') });
     if (!r.ok) { setError(r.json.error || t('Could not send your request.')); return; }
-    setError(''); setNotice(t('Request sent.')); e.currentTarget.reset(); setRequestKind('incident');
+    setError(''); setNotice(t('Request sent.')); form.reset(); setRequestKind('incident');
     load();
   }
 

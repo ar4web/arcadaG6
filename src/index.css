@@ -344,3 +344,20 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
   .report-sheet:last-child { break-after: auto; page-break-after: auto; }
   .report-sheet::after { position: static; display: block; text-align: right; margin-top: 8px; }
 }
+
+/* Client invoices on phones: each invoice is a labelled card; the line-items row stays full width */
+@media (max-width: 640px) {
+  .invoice-table table, .invoice-table thead, .invoice-table tbody { display: block; width: 100%; }
+  .invoice-table > table > thead { display: none; }
+  .invoice-table tr.invoice-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; padding: 12px; border: 1px solid var(--t-line, #dfe4ea); border-radius: 10px; margin: 0 0 10px; background: #fff; }
+  .invoice-table tr.invoice-row > td { display: flex; flex-direction: column; gap: 2px; border: 0; padding: 0; min-width: 0; text-align: start; }
+  .invoice-table tr.invoice-row > td::before { content: attr(data-label); font-size: 10px; color: var(--t-muted, #6b7280); }
+  .invoice-table tr.invoice-row > td.invoice-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: 8px; padding-top: 6px; border-top: 1px solid var(--t-line-2, #eef1f5); }
+  .invoice-table tr.invoice-row > td.invoice-actions::before { display: none; }
+  .invoice-table tr.invoice-row > td.invoice-actions .button { font-size: 12px; }
+  .invoice-table tr.invoice-row > td[colspan] { display: block; }
+  .invoice-table tbody > tr:not(.invoice-row) { display: block; }
+  .invoice-table tbody > tr:not(.invoice-row) > td { display: block; padding: 0; border: 0; }
+}
+.workspace-main .invoice-table tr.invoice-row > td { background: transparent; }
+.workspace-main .invoice-table tr.invoice-row:hover > td { background: transparent; }
