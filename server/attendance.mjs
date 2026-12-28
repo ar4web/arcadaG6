@@ -140,7 +140,7 @@ export function evaluateCheck({ employeeId, input, sites, rules, records, now, i
       ok: false,
       status: 400,
       requiresReason: cleanedRules.allowOutsideWithReason,
-      error: `You are ${Math.round(nearest.distanceM)} m from ${nearest.site.name || 'the check-in point'}, outside the ${nearest.site.radiusM} m area.${cleanedRules.allowOutsideWithReason ? ' Give a short reason to check in from here; it is flagged for review.' : ''}`,
+      error: `You are ${nearest.distanceM >= 1000 ? `${(nearest.distanceM / 1000).toFixed(1)} km` : `${Math.round(nearest.distanceM)} m`} from ${nearest.site.name || 'the check-in point'}, outside the ${nearest.site.radiusM} m area.${cleanedRules.allowOutsideWithReason ? ' Give a short reason to check in from here; it is flagged for review.' : ''}`,
     };
   }
 
