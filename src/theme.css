@@ -30,7 +30,7 @@
 
 /* Cards: layered depth, a crisp border, and a divider under the heading */
 .workspace-main .card {
-  background: linear-gradient(180deg, #ffffff 0%, #fcfefd 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfe 100%);
   border: 1px solid var(--t-line);
   border-radius: 12px;
   box-shadow: var(--t-shadow-2);
@@ -46,7 +46,7 @@
 /* Stat tiles and KPI cards get the same depth as cards */
 .workspace-main .mini-stats > div,
 .workspace-main .kpi {
-  background: linear-gradient(180deg, #ffffff 0%, #f9fcfb 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f9fbfc 100%);
   border: 1px solid var(--t-line);
   box-shadow: var(--t-shadow-2);
   border-radius: 12px;
@@ -73,7 +73,7 @@
   font-variant-numeric: tabular-nums;
 }
 .workspace-main tbody tr:last-child td { border-bottom: 0; }
-.workspace-main tbody tr:nth-child(even) td { background: #fbfdfc; }
+.workspace-main tbody tr:nth-child(even) td { background: #fbfcfd; }
 .workspace-main tbody tr:hover td { background: #eff2f7; transition: background .15s; }
 .workspace-main .table-scroll {
   border: 1px solid var(--t-line);
@@ -103,7 +103,7 @@
 }
 .workspace-main .button.primary:hover { filter: brightness(1.05); }
 .workspace-main .button.secondary {
-  background: linear-gradient(180deg, #ffffff 0%, #f6faf9 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f7f9fb 100%);
   box-shadow: var(--t-shadow-1);
 }
 .workspace-main .button:focus-visible,

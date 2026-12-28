@@ -325,3 +325,21 @@ Gates: unit 118/118; RBAC 80/80; API 93/93; accounts 13/13; language 16/16; smok
 Gates (final): lint 0; `tsc -b` OK; build OK; unit 118/118; API 93/93; accounts 13/13; RBAC 80/80; operations 121/121; language 16/16; employee and payroll pass; smoke 50/50; risks 28/28; visual audit EN 78/78 and AR 78/78 lines clean at 390, 1024 and 1440 px (zero overflow, clipping, SAR code or console errors), including the new expiry dashboard, billing module and audit log.
 
 **Environment note.** The Playwright browser download is blocked in this sandbox. The browser suites were run with a Chromium binary from the npm registry, placed outside the repository. This does not change the test code.
+
+## Design and code audit pass (dashboard insights, brand rules)
+
+**Method:** scanned `src/**/*.css`, `src/**/*.tsx`, and `index.html` for literal colours by hue, `!important`, inline colour styles, and focus styles. Ran `tsc -b`, lint, and build. Checked the rules in `docs/BRAND.md`.
+
+| # | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| D-01 | Dashboard | "Room to recharge" card was squeezed into a third of the row. | Medium | **Fixed.** Insights row is 1 : 2 at desktop and stacks below 1024 px. |
+| D-02 | Brand | `transfer.css` used the brand blue and orange as literal hex values. The brand rule says to use tokens. | Medium | **Fixed.** Now `var(--brand)` and `var(--accent-orange)`. |
+| D-03 | Brand | Eight near-white card gradients carried a green hue, against the blue-and-orange brand. | Low | **Fixed.** Neutral slate tints. A scan finds no green-hue literals now. |
+| D-04 | Brand | Chart series use literal blue and orange values. | Info | **By design.** Documented as a data palette in `docs/BRAND.md`. |
+| D-05 | CSS | Overrides are stacked: `index.css` sets some selectors (for example `.insights-grid`, `.leave-card-bottom`) in many layered blocks. Later blocks win by source order. | Low (maintainability) | **Open.** Consolidate per component in a later pass; the cascade works today. |
+| D-06 | CSS | 11 `!important` declarations: the landing-page text colours (`.lp-*`), two wrapping rules, and the self-service bottom padding. | Low | **Accepted.** Each one overrides a rule from a later block; none is used for layout hacks elsewhere. |
+| D-07 | TSX | Six inline colour styles, all chart and palette values. | Info | **Accepted** (data palette). |
+| D-08 | HTML | `index.html`: `lang="en"`, the `theme-color` and favicon match the brand tokens, and the description is present. Arabic switches `dir` at runtime. | — | **Verified.** |
+| D-09 | Focus | Focus styles are defined (`:focus-visible` uses `--brand-ring`). | — | **Verified.** |
+
+Checks after the pass: `tsc -b` pass, lint 0, build pass.

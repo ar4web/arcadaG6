@@ -652,3 +652,10 @@ These are known gaps, grouped by what blocks them.
 
 - Invoicing (Client billing): the "View lines" and "Mark paid" buttons sit in a table that scrolls sideways inside its frame on phones and tablets. They are reachable by scrolling, not hidden.
 - Attendance table on phones: the check-in table scrolls sideways inside its frame.
+
+## Dashboard insights and design audit
+
+- "Room to recharge" takes the wide column (1 : 2 beside "Why employees leave"), and the row stacks below 1024 px.
+- `transfer.css` brand literals now use `--brand` and `--accent-orange`. Greenish card tints are neutral.
+- Full findings, including the open cascade cleanup (D-05), are in `docs/AUDIT.md` under "Design and code audit pass". The chart-palette exception is in `docs/BRAND.md`.
+- Checks: tsc, lint, build, unit 118/118, the other suites, the control audit on 17 pages (no new issues), and the visual audit EN and AR (zero overflow or clipping).
