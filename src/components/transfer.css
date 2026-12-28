@@ -8,7 +8,7 @@
 .transfer-workers legend { font-weight: 700; padding: 0 6px; }
 .transfer-check { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 8px; cursor: pointer; min-width: 0; }
 .transfer-check:hover { background: #f1f5fb; }
-.transfer-check input { flex: none; width: 18px; height: 18px; accent-color: #1f5fae; }
+.transfer-check input { flex: none; width: 18px; height: 18px; accent-color: var(--brand); }
 .transfer-check-all { border-bottom: 1px solid #e6ebf2; border-radius: 0; margin-bottom: 4px; font-weight: 600; }
 .transfer-worker-list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
 .transfer-worker-name { display: grid; min-width: 0; }
@@ -29,8 +29,8 @@
 .worker-timeline h4 { margin: 0 0 10px; font-size: 1rem; }
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; position: relative; }
 .timeline-item { border: 1px solid #d9dee4; border-radius: 12px; padding: 12px 14px; background: #fff; box-shadow: 0 6px 16px #1f3a5f0d; min-width: 0; }
-.timeline-item.current { border-inline-start: 4px solid #1f5fae; }
-.timeline-item.upcoming { border-inline-start: 4px solid #e8813a; }
+.timeline-item.current { border-inline-start: 4px solid var(--brand); }
+.timeline-item.upcoming { border-inline-start: 4px solid var(--accent-orange); }
 .timeline-item.past { opacity: 0.92; }
 .timeline-head { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
 .timeline-head strong { overflow-wrap: anywhere; }

@@ -37,3 +37,5 @@ Source: `src/brand.css`, loaded before every other stylesheet.
 - The integration cards use a letter in brand colour. They show no third-party logos or colours.
 - Keyboard focus uses `--brand-ring`; text selection uses `--brand-select`.
 - The product name is "Arcada". The sign-in and landing copy use the same name.
+- Chart series colours (`Charts.tsx`, `AdvancedAnalytics.tsx`, the donut on the Dashboard) use a separate data palette of blues and oranges. They are data colours, not brand colours, so they stay as literals. Keep them distinct from the brand tokens when you change them.
+- Neutral surfaces use slate tints. Do not add green-tinted surfaces; the brand has no green.
