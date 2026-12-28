@@ -23,7 +23,7 @@ export default function SaudiMap({ sites, pick, onPick }: Props) {
         role="img"
         aria-label={t('Map of Saudi Arabia. Click to place the site.')}
         onClick={handleClick}
-        style={{ width: '100%', maxWidth: 560, height: 'auto', cursor: 'crosshair', background: 'var(--map-sea)', borderRadius: 12, border: '1px solid var(--border)' }}
+        style={{ width: '100%', maxWidth: '100%', height: 'auto', cursor: 'crosshair', background: 'var(--map-sea)', borderRadius: 12, border: '1px solid var(--border)' }}
       >
         <path d={outlinePath()} style={{ fill: 'var(--map-land)', stroke: 'var(--brand)' }} strokeWidth={1.5} />
         {SAUDI_CITIES.map(c => {

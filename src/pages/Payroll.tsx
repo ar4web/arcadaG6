@@ -111,7 +111,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
 
   return <div className="page-stack">
     <div className="page-intro"><div><div className="eyebrow">{t('YOUR DEDICATED FINANCE WORKSPACE')}</div><h1>{t('Payroll')}<span className="heading-dot">.</span></h1><p>{t('Manage pay cycles in one dedicated, permission-controlled place.')}</p></div></div>
-    <section className="card">
+    <section className="card form-card">
       <CardHeader title={t('Monthly payroll run')} subtitle={t('Calculated under the Saudi Labor Law and GOSI rules in this workspace. Approve once, then export the bank file and payslips.')} tip={t('Overtime follows Article 107. GOSI uses the track set by the start date. Blocked lines (missing or invalid IBAN, negative net pay) stop the bank file.')}/>
       <div className="form-grid" style={{ marginTop: 12 }}>
         <label className="form-label">{t('Pay month')}<input type="month" value={month} onChange={e => setMonth(e.target.value)} disabled={!canRun}/></label>
@@ -130,7 +130,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
 
     {runs.length === 0
       ? <EmptyState title={t('No payroll runs yet')}>{t('Start a run for the month above. Each run lists everyone not exited.')}</EmptyState>
-      : <section className="card">
+      : <section className="card form-card">
         <div className="filter-row" role="tablist" aria-label={t('Payroll runs')}>
           {runs.map(r => <button key={r.id} role="tab" aria-selected={selected?.id === r.id} className={selected?.id === r.id ? 'active' : ''} onClick={() => setSelectedId(r.id)}>{r.month} · {t(r.status)}</button>)}
         </div>
@@ -144,8 +144,8 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
             <div className="stat"><span>{t('Blocked lines')}</span><strong>{totals.blocked}</strong></div>
           </div>
 
-          <div className="table-scroll" style={{ marginTop: 12 }}>
-            <table>
+          <div className="table-scroll payroll-scroll" style={{ marginTop: 12 }}>
+            <table className="payroll-table">
               <thead><tr>
                 <th>{t('Employee')}</th><th>{t('Basic')}</th><th>{t('Allowances')}</th>
                 {selected.status === 'Draft' && inputs.map(([, label]) => <th key={label}>{t(label)}</th>)}
@@ -156,7 +156,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
                 return <tr key={p.employeeId}>
                   <td><strong>{p.name}</strong><div className="muted">{p.employeeId} · {p.nationality} · GOSI {p.gosiTrack}</div></td>
                   <td>{money(p.basic)}</td><td>{money(p.allowances)}</td>
-                  {selected.status === 'Draft' && inputs.map(([field, label]) => <td key={field}><input aria-label={`${p.name}: ${t(label)}`} type="number" min={0} step="0.01" max={field === 'unpaidDays' ? 30 : undefined} value={adj[field] || ''} disabled={!canRun} onChange={e => setAdjustment(p.employeeId, field, e.target.value)} style={{ width: 96 }}/></td>)}
+                  {selected.status === 'Draft' && inputs.map(([field, label]) => <td key={field}><input aria-label={`${p.name}: ${t(label)}`} type="number" min={0} step="0.01" max={field === 'unpaidDays' ? 30 : undefined} value={adj[field] || ''} disabled={!canRun} onChange={e => setAdjustment(p.employeeId, field, e.target.value)} style={{ width: 104 }} className="adj-input"/></td>)}
                   <td>{money(p.overtime)}</td><td>{money(p.gross)}</td><td>{money(p.gosiEmployee)}</td><td><strong>{money(p.net)}</strong></td>
                   <td>{p.blocking.length > 0 ? <Badge tone="red">{p.blocking.map(b => t(b)).join('; ')}</Badge> : p.warnings.length > 0 ? <Badge tone="orange">{p.warnings.map(w => t(w)).join('; ')}</Badge> : <Badge tone="green">{t('Ready')}</Badge>}</td>
                 </tr>;
