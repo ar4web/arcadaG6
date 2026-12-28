@@ -173,8 +173,10 @@ export default function Attendance({ notify, log, role }: Props) {
         </div>
       </div>
 
-      <section className="card">
+      <section className="card form-card">
         <CardHeader title={tr('Check-in sites')} subtitle={tr('Each site is a circle. Employees must be inside one of them to check in.')} />
+        <div className="site-layout">
+        <div className="site-list">
         {settings.sites.length === 0 && <p className="form-note">{tr('No sites yet. Employees cannot check in until you add one.')}</p>}
         {settings.sites.length > 0 && (
           <div className="table-scroll"><table>
@@ -185,7 +187,9 @@ export default function Attendance({ notify, log, role }: Props) {
             ))}</tbody>
           </table></div>
         )}
+        </div>
         {canEdit && <SaudiMap sites={settings.sites} pick={draft.lat && draft.lng ? { lat: Number(draft.lat), lng: Number(draft.lng) } : null} onPick={(lat, lng) => setDraft(d => ({ ...d, lat: lat.toFixed(6), lng: lng.toFixed(6) }))} />}
+        </div>
         {canEdit && <form onSubmit={saveSite} className="form-grid">
           <div style={{ gridColumn: '1 / -1' }}>
             <label className="form-label">{tr('Search for an address')}<span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><input style={{ flex: '1 1 220px' }} value={lookup.q} onChange={e => setLookup(l => ({ ...l, q: e.target.value }))} maxLength={80} placeholder={tr('Area, street or city')} /><button type="button" className="button secondary" onClick={runLookup} disabled={lookup.busy || !lookup.q.trim()}><Search size={14} /> {lookup.busy ? tr('Searching…') : tr('Search')}</button></span></label>
@@ -206,7 +210,7 @@ export default function Attendance({ notify, log, role }: Props) {
         {!canEdit && <p className="form-note">{tr('Only administrators can change sites and rules.')}</p>}
       </section>
 
-      <section className="card">
+      <section className="card form-card">
         <CardHeader title={tr('Attendance rules')} subtitle={tr('Time is Riyadh time. Times and limits apply to every check-in.')} />
         <form onSubmit={saveRules} className="form-grid">
           <fieldset disabled={!canEdit} style={{ display: 'contents' }}>
@@ -221,14 +225,14 @@ export default function Attendance({ notify, log, role }: Props) {
         <p className="form-note">{tr('Location comes from the employee’s device. The server checks the position it reports, but a device can still report a false location. Use this as a control, not as proof.')}</p>
       </section>
 
-      <section className="card">
+      <section className="card form-card">
         <CardHeader title={tr('Today’s check-ins')} subtitle={`${today} · ${todays.length} ${tr('records')}`} />
         {todays.length === 0 && <p className="form-note">{tr('Nobody has checked in today.')}</p>}
         {todays.length > 0 && (
           <div className="table-scroll"><table>
-            <thead><tr><th>{tr('Employee')}</th><th>{tr('Action')}</th><th>{tr('Time')}</th><th>{tr('Status')}</th><th>{tr('Distance (m)')}</th><th>{tr('Accuracy (m)')}</th><th>{tr('Reason')}</th><th>{tr('Flags')}</th><th>{tr('Review')}</th></tr></thead>
+            <thead><tr><th>{tr('Employee')}</th><th>{tr('Action')}</th><th>{tr('Time')}</th><th>{tr('Status')}</th><th>{tr('Distance (m)')} · {tr('Accuracy (m)')}</th><th>{tr('Reason')}</th><th>{tr('Flags')}</th><th>{tr('Review')}</th></tr></thead>
             <tbody>{todays.map(r => (
-              <tr key={r.id}><td>{nameOf(r.employeeId)}</td><td>{r.type === 'in' ? tr('Check in') : tr('Check out')}</td><td>{riyadhTime(r.at)}</td><td>{tr(r.status)}</td><td>{r.distanceM}</td><td>{r.accuracyM}</td><td>{r.reason}</td><td>{(r.flags ?? []).map(f => tr(FLAG_LABEL[f] ?? f)).join(', ')}</td><td>{r.review === 'pending' ? (<span style={{ display: 'inline-flex', gap: 6 }}><button className="button primary" onClick={() => decide(r, 'approved')}>{tr('Approve')}</button><button className="button secondary" onClick={() => decide(r, 'rejected')}>{tr('Reject')}</button></span>) : tr(r.review ?? 'none')}</td></tr>
+              <tr key={r.id}><td className="wrap-cell">{nameOf(r.employeeId)}</td><td>{r.type === 'in' ? tr('Check in') : tr('Check out')}</td><td>{riyadhTime(r.at)}</td><td className="wrap-cell">{tr(r.status)}</td><td className="nowrap-cell">{r.distanceM} · {r.accuracyM}</td><td className="wrap-cell">{r.reason}</td><td className="wrap-cell">{(r.flags ?? []).map(f => tr(FLAG_LABEL[f] ?? f)).join(', ')}</td><td>{r.review === 'pending' ? (<span style={{ display: 'inline-flex', gap: 6 }}><button className="button primary" onClick={() => decide(r, 'approved')}>{tr('Approve')}</button><button className="button secondary" onClick={() => decide(r, 'rejected')}>{tr('Reject')}</button></span>) : tr(r.review ?? 'none')}</td></tr>
             ))}</tbody>
           </table></div>
         )}

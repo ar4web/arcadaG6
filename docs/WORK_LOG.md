@@ -606,3 +606,27 @@ These are known gaps, grouped by what blocks them.
 
 - On phones, wide tables in the client portal scroll sideways inside their card. This matches the staff tables.
 - Existing data directories created before the client portal do not receive the demo client records automatically. Reset the workspace to load them.
+
+## Attendance and Payroll layout pass
+
+**Changed**
+
+- Attendance and Payroll cards use a `form-card` body gutter, so fields no longer run into the card edge.
+- Check-in sites list sits beside the map (stacked below 900 px). The map scales to its column.
+- Today's check-ins merges distance and accuracy into one column. Status, reason, flags, and employee cells wrap, so the Review column is no longer hidden at 1440 px.
+- The Payroll run table has visible inputs, a sticky header and Employee column, and a 640 px scroll frame. The run no longer stretches the page to about 17,000 px.
+- Arabic dictionary gained the three combined outside-area statuses with "(needs review)".
+- Attendance outside-area distance reads in km above 1 km.
+
+**Checked**
+
+- Attendance admin and employee flows in the browser: site add, edit, delete, and rules persist. Check-in and check-out update status. An outside check-in asks for a reason and is flagged. Out-of-country coordinates are refused.
+- Payroll: a blocked draft refuses approval with a visible message and stays in Draft. The Manager role is correctly denied the Payroll page.
+- Visual audit EN and AR at 390, 1024, and 1440 px: zero overflow and zero clipping across 78 checks per language.
+- Unit, API, RBAC, payroll, operations, employee, language, and accounts suites pass. Lint and build pass.
+
+**Accepted for now**
+
+- On phones the nine-column check-in table scrolls sideways inside its card.
+- The full payroll approve and bank-file path was not exercised end to end. The demo run is blocked by "Missing IBAN" on its employees, so approval is refused until IBANs are entered.
+- Server-built check-in messages (for example the outside-area message) are English-only.
