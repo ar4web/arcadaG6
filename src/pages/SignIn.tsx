@@ -28,13 +28,13 @@ export default function SignIn({ onSignedIn }: { onSignedIn: (user: SessionUser)
     <form className="signin-card" onSubmit={submit} aria-labelledby="signin-title">
       <div className="signin-mark" aria-hidden="true"><Logo/></div>
       <h1 id="signin-title">{t('Sign in to Arcada')}</h1>
-      <p className="signin-sub">{t('Use the email and password your administrator gave you.')}</p>
-      <label className="form-label">{t('Email')}<input name="email" type="email" autoComplete="username" required/></label>
+      <p className="signin-sub">{t('Enter the email and password your admin sent you.')}</p>
+      <label className="form-label">{t('Work email')}<input name="email" type="email" autoComplete="username" required/></label>
       <label className="form-label">{t('Password')}<input name="password" type="password" autoComplete="current-password" required/></label>
       {needsCode && <label className="form-label">{t('Code from your authenticator app')}<input name="code" inputMode="numeric" pattern="[0-9 ]*" autoComplete="one-time-code" maxLength={8} required autoFocus/></label>}
       {error && <p className="signin-error" role="alert">{error}</p>}
       <button className="button primary" type="submit" disabled={busy}>{busy ? t('Signing in…') : t('Sign in')}</button>
-      <p className="signin-sub">{t('Forgot your password? Ask an administrator to set a new one.')}</p>
+      <p className="signin-sub">{t('Forgot your password? Ask your admin to reset it.')}</p>
     </form>
   </main>;
 }

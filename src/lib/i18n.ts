@@ -62,7 +62,7 @@ const ar: Record<string, string> = {
   'Switch to Arabic': 'التبديل إلى العربية',
   // Sign-in
   'Sign in to Arcada': 'تسجيل الدخول إلى Arcada',
-  'Use the email and password your administrator gave you.': 'استخدم البريد الإلكتروني وكلمة المرور اللذين أعطاك إياهما المسؤول.',
+  'Enter the email and password your admin sent you.': 'أدخل البريد الإلكتروني وكلمة المرور اللذين أرسلهما إليك المسؤول.',
   'Email': 'البريد الإلكتروني',
   'Password': 'كلمة المرور',
   'Sign in': 'تسجيل الدخول',
@@ -548,7 +548,7 @@ const ar: Record<string, string> = {
   "Could not turn off two-step sign-in.": "تعذّر إيقاف التحقق بخطوتين.",
   "Could not turn on two-step sign-in.": "تعذّر تفعيل التحقق بخطوتين.",
   "Current password": "كلمة المرور الحالية",
-  "Forgot your password? Ask an administrator to set a new one.": "نسيت كلمة المرور؟ اطلب من المسؤول تعيين كلمة جديدة.",
+  "Forgot your password? Ask your admin to reset it.": "نسيت كلمة المرور؟ اطلب من المسؤول إعادة تعيينها.",
   "Keep my changes": "الاحتفاظ بتغييراتي",
   "Key": "المفتاح",
   "Name": "الاسم",

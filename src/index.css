@@ -409,3 +409,7 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .floating-hub-item small{display:block;font-size:11px;color:#60656c;margin-top:2px;line-height:1.4}
 [dir=rtl] .floating-hub{right:auto;left:20px;align-items:flex-start}
 [dir=rtl] .floating-hub-item{text-align:right}
+
+/* Sign-in labels: larger and darker so they are easy to read */
+.signin-card .form-label{font-size:13px;font-weight:600;color:#2b3340;gap:8px}
+.signin-card .form-label input{font-size:14px;padding:10px 12px}
