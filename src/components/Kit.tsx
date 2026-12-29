@@ -1,4 +1,5 @@
-import type { ReactNode, ButtonHTMLAttributes } from 'react';
+import { cloneElement, isValidElement, type ReactNode, type ButtonHTMLAttributes, type ReactElement } from 'react';
+import { useId } from 'react';
 import { t as tr } from '../lib/i18n';
 
 // Arcada UI kit (plan step 2). Each component has every state in kit.css:
@@ -41,16 +42,30 @@ export function StatusBadge({ tone = 'neutral', children }: { tone?: BadgeTone; 
   return <span className={`kit-badge ${tone}`}><span className="kit-badge-dot" aria-hidden="true" />{children}</span>;
 }
 
-// A labelled field. The label is always visible and wraps the control. Errors are tied to the field.
+// A labelled field. The label is always visible and wraps the control.
+// Help and error text are linked to the control with aria-describedby.
 export function FormField({ label, help, error, required = false, children }:
   { label: string; help?: string; error?: string; required?: boolean; children: ReactNode }) {
-  const describedBy = error ? 'kit-error' : help ? 'kit-help' : undefined;
+  const id = useId();
+  const helpId = `${id}-help`, errorId = `${id}-error`;
+  const describedBy = error ? errorId : help ? helpId : undefined;
+  const control = isValidElement(children)
+    ? cloneElement(children as ReactElement<{ 'aria-describedby'?: string; 'aria-invalid'?: boolean }>, { 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })
+    : children;
   return <label className={`kit-field ${error ? 'has-error' : ''}`}>
     <span className="kit-field-label">{tr(label)}{required && <span aria-hidden="true"> *</span>}</span>
-    <span aria-describedby={describedBy} className="kit-field-control">{children}</span>
-    {help && !error && <span id="kit-help" className="kit-field-help">{tr(help)}</span>}
-    {error && <span id="kit-error" role="alert" className="kit-field-error">{tr(error)}</span>}
+    <span className="kit-field-control">{control}</span>
+    {help && !error && <span id={helpId} className="kit-field-help">{tr(help)}</span>}
+    {error && <span id={errorId} role="alert" className="kit-field-error">{tr(error)}</span>}
   </label>;
+}
+
+// A summary figure: icon, label and value. Used in the top row of a page.
+export function StatCard({ icon, label, value }: { icon?: ReactNode; label: string; value: ReactNode }) {
+  return <div className="kit-stat">
+    {icon && <span className="kit-stat-icon" aria-hidden="true">{icon}</span>}
+    <div><span className="kit-stat-label">{tr(label)}</span><strong className="kit-stat-value">{value}</strong></div>
+  </div>;
 }
 
 export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {

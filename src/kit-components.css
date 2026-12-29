@@ -46,3 +46,11 @@
 .kit-empty strong { color: var(--color-text); font-size: var(--font-size-md); }
 .kit-empty p { margin: 0; line-height: 1.5; }
 .kit-panel-body.flush { padding: 0; }
+.kit-panel-body.flush .table-scroll { border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+.kit-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-4); margin: var(--space-5) 0; }
+.kit-stat { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) var(--space-5); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); min-width: 0; }
+.kit-stat-icon { color: var(--color-action); flex: none; display: inline-flex; padding-top: 2px; }
+.kit-stat-label { display: block; font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.kit-stat-value { display: block; margin-top: var(--space-1); font-size: var(--font-size-lg); font-weight: 700; color: var(--color-text); overflow-wrap: anywhere; }
+.form-grid > .kit-field, form > .kit-field { margin-bottom: var(--space-3); }
+.kit-field + .kit-field { margin-top: var(--space-3); }
