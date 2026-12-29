@@ -22,7 +22,7 @@ export function AppearanceControls({ notify }: { notify: (s: string) => void }) 
           <span className="appearance-swatches" aria-hidden="true">
             {id === 'three'
               ? <><i style={{ background: 'var(--chart-1)' }} /><i style={{ background: 'var(--chart-2)' }} /><i style={{ background: 'var(--chart-3)' }} /></>
-              : <><i style={{ background: '#669edb' }} /><i style={{ background: '#88b3e2' }} /><i style={{ background: '#8b929d' }} /></>}
+              : <><i style={{ background: '#a78bfa' }} /><i style={{ background: '#c4b5fd' }} /><i style={{ background: '#8b929d' }} /></>}
           </span>
           {tr(THEME_LABELS[id])}
         </button>

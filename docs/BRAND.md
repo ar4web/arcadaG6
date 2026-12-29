@@ -6,7 +6,7 @@ Blue is the primary brand colour. Orange is the accent. Change a value in the so
 
 | Token | Value | Use |
 |---|---|---|
-| `--brand` | `#1f5fa8` | Primary blue: buttons, links, active states, logo |
+| `--brand` | `oklch(54.1% 0.281 293.009)` (`#7c3aed`) | Primary violet: buttons, links, active states, logo |
 | `--brand-hover` | `#194e8a` | Hover on primary |
 | `--brand-strong` | `#163f70` | Logo accents, text on blue tints |
 | `--accent-orange` | `#f0822a` | Accent: wordmark period, heading dots, pending and attention |
@@ -22,8 +22,8 @@ Source: `src/brand.css`, loaded before every other stylesheet.
 | Stylesheets | `src/brand.css` tokens | `var(--brand*)`, `var(--accent-orange*)` |
 | Site map | `src/brand.css` `--map-*` tokens | read by `src/components/SaudiMap.tsx` |
 | Logo mark (sidebar, landing, sign-in) | `src/components/UI.tsx` `Logo` | hexagon with cut-out |
-| Favicon | `public/favicon.svg` | blue tile `#1f5fa8`, white mark, orange dot `#f0822a` |
-| Browser theme colour | `index.html` `<meta name="theme-color">` | `#1f5fa8` |
+| Favicon | `public/favicon.svg` | violet tile `#7c3aed`, white mark, orange dot `#f0822a` |
+| Browser theme colour | `index.html` `<meta name="theme-color">` | `#7c3aed` |
 | Printed documents | `src/lib/compliancePack.ts`, `src/lib/templates.ts` | neutral print palette and navy headings `#1d417a`; no brand colour |
 
 ## Manual update

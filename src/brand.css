@@ -1,28 +1,52 @@
 /* Arcada brand tokens. The single source for product colour, loaded before every other stylesheet.
-   Corporate blue is the primary colour; orange is the accent for attention and highlights.
+   Brand: violet, oklch(54.1% 0.281 293.009) (Tailwind violet-600, #7c3aed). Radius 0.625rem.
+   Orange is kept only as the warning and pending colour.
    Keep the favicon (public/favicon.svg), index.html theme-color and docs/BRAND.md in step with these values. */
 :root {
-  --brand: #1f5fa8;          /* primary blue: buttons, links, active states, logo */
-  --brand-hover: #194e8a;
-  --brand-strong: #163f70;   /* logo accents, text on blue tints */
-  --brand-tint: #e7f0fa;
-  --brand-tint-2: #dbe9f7;   /* workspace mark background */
-  --brand-line: #c9dbef;     /* borders on blue tints */
-  --brand-select: #cfe3fb;   /* text selection */
-  --brand-focus: #8fb8e6;    /* input focus border */
-  --brand-ring: #5b9be0;     /* keyboard focus outline */
-  --brand-ring-soft: rgb(31 95 168 / .14);
+  --primary: oklch(54.1% 0.281 293.009);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(54.1% 0.281 293.009);
+  --sidebar-primary: oklch(54.1% 0.281 293.009);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(54.1% 0.281 293.009);
+  --radius: 0.625rem;
 
-  --accent-orange: #f0822a;  /* accent: wordmark period, heading dots, pending and attention states */
+  --brand: oklch(54.1% 0.281 293.009);          /* buttons, links, active states, logo */
+  --brand-hover: color-mix(in oklab, var(--brand) 88%, black);
+  --brand-strong: color-mix(in oklab, var(--brand) 72%, black);  /* logo accents, text on tints */
+  --brand-ink: color-mix(in oklab, var(--brand) 78%, black);
+  --brand-tint: color-mix(in oklab, var(--brand) 12%, white);
+  --brand-tint-2: color-mix(in oklab, var(--brand) 20%, white);  /* workspace mark background */
+  --brand-line: color-mix(in oklab, var(--brand) 30%, white);    /* borders on tints */
+  --brand-select: color-mix(in oklab, var(--brand) 26%, white);  /* text selection */
+  --brand-focus: color-mix(in oklab, var(--brand) 55%, white);   /* input focus border */
+  --brand-ring: var(--brand);                                    /* keyboard focus outline */
+  --brand-ring-soft: color-mix(in oklab, var(--brand) 16%, transparent);
+
+  --accent-orange: #f0822a;  /* warning: pending and attention states only */
   --accent-orange-hover: #d96d17;
   --accent-orange-tint: #fdf0e6;
   --accent-orange-line: #f7d3b3;
   --accent-orange-text: #9a4a0c;
 
   /* Site map (Attendance page) */
-  --map-sea: #eef4fa;
-  --map-land: #dce8f5;
-  --map-city: #8a9bb0;
+  --map-sea: #f4f2fb;
+  --map-land: #e6e1f5;
+  --map-city: #8a8fa0;
+}
+
+/* Dark token set. Defined here; it is applied when the dark mode is enabled, once page surfaces read these tokens. */
+.dark {
+  --primary: oklch(70.2% 0.183 293.541);
+  --primary-foreground: oklch(0.205 0 0);
+  --ring: oklch(70.2% 0.183 293.541);
+  --sidebar-primary: oklch(70.2% 0.183 293.541);
+  --sidebar-primary-foreground: oklch(0.205 0 0);
+  --sidebar-ring: oklch(70.2% 0.183 293.541);
+  --brand: oklch(70.2% 0.183 293.541);
+  --brand-ink: color-mix(in oklab, var(--brand) 78%, white);
+  --brand-tint: color-mix(in oklab, var(--brand) 18%, transparent);
+  --brand-line: color-mix(in oklab, var(--brand) 34%, transparent);
 }
 
 /* Logo on brand tiles: the hexagon is white and the cut-out takes the tile colour */
@@ -44,6 +68,6 @@
 .vendor-request textarea { width: 100%; }
 @media (max-width: 640px) { .vendor-request { grid-template-columns: 1fr; } .vendor-dispute input { min-width: 0; width: 100%; } }
 
-/* Chart and KPI colours. Three-colour theme is the default; brand blue is the alternative. */
-:root { --chart-1: oklch(55.5% 0.163 48.998); --chart-2: #3d4a5c; --chart-3: #b9bec7; }
-[data-theme="brand"] { --chart-1: #669edb; --chart-2: #88b3e2; --chart-3: #8b929d; }
+/* Chart and KPI colours. Three-colour theme is the default (violet, slate, grey); brand violet tints are the alternative. */
+:root { --chart-1: oklch(70.2% 0.183 293.541); --chart-2: #3d4a5c; --chart-3: #b9bec7; }
+[data-theme="brand"] { --chart-1: #a78bfa; --chart-2: #c4b5fd; --chart-3: #8b929d; }

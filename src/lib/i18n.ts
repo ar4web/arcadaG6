@@ -65,7 +65,7 @@ const ar: Record<string, string> = {
   'Chart colours': 'ألوان الرسوم البيانية',
   'Spacing': 'المسافات',
   'Three colours': 'ثلاثة ألوان',
-  'Brand blue': 'الأزرق الرسمي',
+  'Brand purple': 'البنفسجي الرسمي',
   'Comfortable': 'مريح',
   'Compact': 'مضغوط',
   'Appearance saved.': 'تم حفظ المظهر.',

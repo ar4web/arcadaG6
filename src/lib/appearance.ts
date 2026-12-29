@@ -6,7 +6,7 @@ export type Density = 'comfortable' | 'compact';
 export interface Appearance { theme: ThemeId; density: Density }
 
 export const DEFAULT_APPEARANCE: Appearance = { theme: 'three', density: 'comfortable' };
-export const THEME_LABELS: Record<ThemeId, string> = { three: 'Three colours', brand: 'Brand blue' };
+export const THEME_LABELS: Record<ThemeId, string> = { three: 'Three colours', brand: 'Brand purple' };
 export const DENSITY_LABELS: Record<Density, string> = { comfortable: 'Comfortable', compact: 'Compact' };
 
 const KEY = 'arcada-appearance-v1';
