@@ -9,21 +9,21 @@
   --color-focus: var(--brand-ring);
 
   /* Colour: text */
-  --color-text: #2b3340;
-  --color-text-muted: #5d636d;
-  --color-text-on-action: #ffffff;
+  --color-text: var(--c-text);
+  --color-text-muted: var(--c-text-muted);
+  --color-text-on-action: var(--c-on-brand);
 
   /* Colour: surfaces and borders */
-  --color-surface: #ffffff;
-  --color-surface-muted: #f4f6f8;
-  --color-border: #e1e4e7;
-  --color-border-strong: #c9ced6;
+  --color-surface: var(--c-surface);
+  --color-surface-muted: var(--c-surface-muted);
+  --color-border: var(--c-border);
+  --color-border-strong: var(--c-border-strong);
 
   /* Colour: feedback */
-  --color-danger: #9b1c14;
-  --color-danger-subtle: #fbe9e7;
-  --color-warning-text: var(--accent-orange-text);
-  --color-warning-subtle: var(--accent-orange-tint);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-warning-text: var(--warning-text);
+  --color-warning-subtle: var(--warning-subtle);
 
   /* Space (4px grid) */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;

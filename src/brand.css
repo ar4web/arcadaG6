@@ -1,7 +1,7 @@
-/* Arcada brand tokens. The single source for product colour, loaded before every other stylesheet.
-   Brand: violet, oklch(54.1% 0.281 293.009) (Tailwind violet-600, #7c3aed). Radius 0.625rem.
-   Orange is kept only as the warning and pending colour.
-   Keep the favicon (public/favicon.svg), index.html theme-color and docs/BRAND.md in step with these values. */
+/* Arcada theme tokens. The single source for colour, loaded before every other stylesheet.
+   Brand: violet, oklch(54.1% 0.281 293.009). Dark mode uses the .dark set below (oklch(70.2% 0.183 293.541) brand).
+   Neutral roles use the --c- prefix. Status colours: orange is warning, red is danger, green is success.
+   Keep the favicon (public/favicon.svg), index.html theme-color and docs/BRAND.md in step with the brand values. */
 :root {
   --primary: oklch(54.1% 0.281 293.009);
   --primary-foreground: oklch(0.985 0 0);
@@ -10,32 +10,62 @@
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-ring: oklch(54.1% 0.281 293.009);
   --radius: 0.625rem;
-
-  --brand: oklch(54.1% 0.281 293.009);          /* buttons, links, active states, logo */
+  --brand: oklch(54.1% 0.281 293.009);
   --brand-hover: color-mix(in oklab, var(--brand) 88%, black);
-  --brand-strong: color-mix(in oklab, var(--brand) 72%, black);  /* logo accents, text on tints */
-  --brand-ink: color-mix(in oklab, var(--brand) 78%, black);
-  --brand-tint: color-mix(in oklab, var(--brand) 12%, white);
-  --brand-tint-2: color-mix(in oklab, var(--brand) 20%, white);  /* workspace mark background */
-  --brand-line: color-mix(in oklab, var(--brand) 30%, white);    /* borders on tints */
-  --brand-select: color-mix(in oklab, var(--brand) 26%, white);  /* text selection */
-  --brand-focus: color-mix(in oklab, var(--brand) 55%, white);   /* input focus border */
-  --brand-ring: var(--brand);                                    /* keyboard focus outline */
+  --brand-strong: color-mix(in oklab, var(--brand) 72%, black);
+  --brand-ink: color-mix(in oklab, oklch(54.1% 0.281 293.009) 78%, black);
+  --brand-tint: color-mix(in oklab, oklch(54.1% 0.281 293.009) 14%, white);
+  --brand-tint-2: color-mix(in oklab, oklch(54.1% 0.281 293.009) 22%, white);
+  --brand-line: color-mix(in oklab, oklch(54.1% 0.281 293.009) 32%, white);
+  --brand-select: color-mix(in oklab, oklch(54.1% 0.281 293.009) 26%, white);
+  --brand-focus: color-mix(in oklab, oklch(54.1% 0.281 293.009) 60%, white);
+  --brand-ring: var(--brand);
   --brand-ring-soft: color-mix(in oklab, var(--brand) 16%, transparent);
+  --chart-1: oklch(70.2% 0.183 293.541);
 
-  --accent-orange: #f0822a;  /* warning: pending and attention states only */
-  --accent-orange-hover: #d96d17;
-  --accent-orange-tint: #fdf0e6;
-  --accent-orange-line: #f7d3b3;
-  --accent-orange-text: #9a4a0c;
+  /* Neutral surfaces, borders and text (light) */
+  --c-page: #f5f5f8;
+  --c-surface: #ffffff;
+  --c-surface-muted: #f8f8fb;
+  --c-surface-sunk: #efeff4;
+  --c-border-subtle: #ececf2;
+  --c-border: #e1e1ea;
+  --c-border-strong: #c9c9d6;
+  --c-text-faint: #9a9aab;
+  --c-text-muted: #5f5d70;
+  --c-text: #2b2938;
+  --c-text-strong: #15131f;
+  --c-on-brand: #ffffff;
+
+  /* Status (light) */
+  --warning: #f0822a;
+  --warning-subtle: #fdf0e6;
+  --warning-text: #9a4a0c;
+  --danger: #b42318;
+  --danger-subtle: #fde8e6;
+  --danger-text: #9b1c14;
+  --success: #1f7a4d;
+  --success-subtle: #e6f5ec;
+  --success-text: #1e5b3a;
+
+  /* Orange accent: wordmark period, heading dots, pending states (aliases of the warning colour) */
+  --accent-orange: var(--warning);
+  --accent-orange-hover: color-mix(in oklab, var(--warning) 85%, black);
+  --accent-orange-tint: var(--warning-subtle);
+  --accent-orange-line: color-mix(in oklab, var(--warning) 35%, transparent);
+  --accent-orange-text: var(--warning-text);
 
   /* Site map (Attendance page) */
   --map-sea: #f4f2fb;
   --map-land: #e6e1f5;
   --map-city: #8a8fa0;
+
+  --chart-2: #3d4a5c;
+  --chart-3: #b9bec7;
+  color-scheme: light;
 }
 
-/* Dark token set. Defined here; it is applied when the dark mode is enabled, once page surfaces read these tokens. */
+/* Dark mode (your dark token set, plus dark neutrals and status colours). */
 .dark {
   --primary: oklch(70.2% 0.183 293.541);
   --primary-foreground: oklch(0.205 0 0);
@@ -44,13 +74,50 @@
   --sidebar-primary-foreground: oklch(0.205 0 0);
   --sidebar-ring: oklch(70.2% 0.183 293.541);
   --brand: oklch(70.2% 0.183 293.541);
-  --brand-ink: color-mix(in oklab, var(--brand) 78%, white);
-  --brand-tint: color-mix(in oklab, var(--brand) 18%, transparent);
-  --brand-line: color-mix(in oklab, var(--brand) 34%, transparent);
+  --brand-ink: color-mix(in oklab, oklch(70.2% 0.183 293.541) 78%, white);
+  --brand-tint: color-mix(in oklab, oklch(70.2% 0.183 293.541) 18%, transparent);
+  --brand-line: color-mix(in oklab, oklch(70.2% 0.183 293.541) 34%, transparent);
+  --brand-hover: color-mix(in oklab, var(--brand) 88%, white);
+  --brand-strong: color-mix(in oklab, var(--brand) 62%, white);
+  --brand-tint-2: color-mix(in oklab, oklch(70.2% 0.183 293.541) 26%, transparent);
+  --brand-select: color-mix(in oklab, oklch(70.2% 0.183 293.541) 36%, transparent);
+  --brand-focus: color-mix(in oklab, oklch(70.2% 0.183 293.541) 70%, transparent);
+  --brand-ring-soft: color-mix(in oklab, var(--brand) 26%, transparent);
+  --chart-1: oklch(70.2% 0.183 293.541);
+
+  --c-page: #0b0a12;
+  --c-surface: #15121e;
+  --c-surface-muted: #1b1827;
+  --c-surface-sunk: #100e18;
+  --c-border-subtle: #242036;
+  --c-border: #2f2a43;
+  --c-border-strong: #443e5e;
+  --c-text-faint: #6f6a86;
+  --c-text-muted: #aaa5bd;
+  --c-text: #e7e5f0;
+  --c-text-strong: #faf9fd;
+  --c-on-brand: oklch(0.205 0 0);
+
+  --warning: #fb923c;
+  --warning-subtle: rgb(251 146 60 / .14);
+  --warning-text: #fdba74;
+  --danger: #f87171;
+  --danger-subtle: rgb(248 113 113 / .14);
+  --danger-text: #fca5a5;
+  --success: #4ade80;
+  --success-subtle: rgb(74 222 128 / .14);
+  --success-text: #86efac;
+
+  --map-sea: #17142a;
+  --map-land: #221d38;
+  --map-city: #6f6a86;
+  --chart-2: #9d96b5;
+  --chart-3: #4a4560;
+  color-scheme: dark;
 }
 
 /* Logo on brand tiles: the hexagon is white and the cut-out takes the tile colour */
-.lp-logo .logo-mark, .signin-mark .logo-mark { width: 20px; height: 22px; color: #fff; --logo-cut: var(--brand); }
+.lp-logo .logo-mark, .signin-mark .logo-mark { width: 20px; height: 22px; color: var(--c-on-brand); --logo-cut: var(--brand); }
 .signin-mark .logo-mark { width: 26px; height: 28px; color: var(--brand); --logo-cut: #fff; }
 
 
@@ -68,6 +135,5 @@
 .vendor-request textarea { width: 100%; }
 @media (max-width: 640px) { .vendor-request { grid-template-columns: 1fr; } .vendor-dispute input { min-width: 0; width: 100%; } }
 
-/* Chart and KPI colours. Three-colour theme is the default (violet, slate, grey); brand violet tints are the alternative. */
-:root { --chart-1: oklch(70.2% 0.183 293.541); --chart-2: #3d4a5c; --chart-3: #b9bec7; }
-[data-theme="brand"] { --chart-1: #a78bfa; --chart-2: #c4b5fd; --chart-3: #8b929d; }
+/* Brand-tint chart alternative */
+[data-theme="brand"] { --chart-1: var(--brand); --chart-2: var(--brand-line); --chart-3: var(--c-border-strong); }
