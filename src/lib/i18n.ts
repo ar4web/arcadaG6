@@ -20,6 +20,10 @@ export function applyDocumentLanguage(lang: Lang) {
 
 const ar: Record<string, string> = {
   'Quick access': 'الوصول السريع',
+  'Employee self-service': 'الخدمة الذاتية للموظف',
+  'Employee profiles and records': 'الملفات الشخصية للموظفين وسجلاتهم',
+  'Set up the AI connection in Settings': 'اضبط اتصال الذكاء الاصطناعي من الإعدادات',
+  'Shortcuts you use most.': 'الاختصارات التي تستخدمها أكثر.',
   'Go to any page you have access to.': 'انتقل إلى أي صفحة لديك صلاحية الوصول إليها.',
   'Close quick access': 'إغلاق الوصول السريع',
   'Search pages': 'ابحث في الصفحات',
