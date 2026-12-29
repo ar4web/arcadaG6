@@ -29,7 +29,7 @@
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
 
   /* Radius */
-  --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius);
+  --radius-sm: max(0px, calc(var(--radius) - 4px)); --radius-md: max(0px, calc(var(--radius) - 2px)); --radius-lg: var(--radius);
 
   /* Type */
   --font-size-xs: 11px; --font-size-sm: 13px; --font-size-md: 14px; --font-size-lg: 18px; --font-size-xl: 24px;

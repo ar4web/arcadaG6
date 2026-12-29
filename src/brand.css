@@ -9,7 +9,8 @@
   --sidebar-primary: oklch(54.1% 0.281 293.009);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-ring: oklch(54.1% 0.281 293.009);
-  --radius: 0.625rem;
+  --radius: 0rem;            /* square corners; set to 0.625rem for rounded */
+  --radius-k: 0;             /* scales the px corner radii in the stylesheets: 0 = square, 1 = original rounding */
   --brand: oklch(54.1% 0.281 293.009);
   --brand-hover: color-mix(in oklab, var(--brand) 88%, black);
   --brand-strong: color-mix(in oklab, var(--brand) 72%, black);
