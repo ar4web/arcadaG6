@@ -13,14 +13,14 @@ export function Button({ variant = 'primary', size = 'md', loading = false, chil
   </button>;
 }
 
-export function Panel({ title, subtitle, actions, children, tone = 'default' }:
-  { title: string; subtitle?: string; actions?: ReactNode; children?: ReactNode; tone?: 'default' | 'muted' }) {
+export function Panel({ title, subtitle, actions, children, tone = 'default', flush = false }:
+  { title: string; subtitle?: string; actions?: ReactNode; children?: ReactNode; tone?: 'default' | 'muted'; flush?: boolean }) {
   return <section className={`kit-panel ${tone}`}>
     <header className="kit-panel-head">
       <div><h2>{tr(title)}</h2>{subtitle && <p>{tr(subtitle)}</p>}</div>
       {actions && <div className="kit-panel-actions">{actions}</div>}
     </header>
-    <div className="kit-panel-body">{children}</div>
+    <div className={`kit-panel-body ${flush ? 'flush' : ''}`}>{children}</div>
   </section>;
 }
 

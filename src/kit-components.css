@@ -45,3 +45,4 @@
 .kit-empty { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-5); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .kit-empty strong { color: var(--color-text); font-size: var(--font-size-md); }
 .kit-empty p { margin: 0; line-height: 1.5; }
+.kit-panel-body.flush { padding: 0; }
