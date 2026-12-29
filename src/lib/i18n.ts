@@ -60,6 +60,16 @@ const ar: Record<string, string> = {
   'Language': 'اللغة',
   'Switch to English': 'التبديل إلى الإنجليزية',
   'Switch to Arabic': 'التبديل إلى العربية',
+  // Appearance
+  'Appearance': 'المظهر',
+  'Chart colours': 'ألوان الرسوم البيانية',
+  'Spacing': 'المسافات',
+  'Three colours': 'ثلاثة ألوان',
+  'Brand blue': 'الأزرق الرسمي',
+  'Comfortable': 'مريح',
+  'Compact': 'مضغوط',
+  'Appearance saved.': 'تم حفظ المظهر.',
+  'Colours for KPI cards and charts, and how tightly cards are spaced. Saved on this device.': 'ألوان بطاقات المؤشرات والرسوم البيانية، ومدى تقارب البطاقات. يُحفظ على هذا الجهاز.',
   // Sign-in
   'Sign in to Arcada': 'تسجيل الدخول إلى Arcada',
   'Enter the email and password your admin sent you.': 'أدخل البريد الإلكتروني وكلمة المرور اللذين أرسلهما إليك المسؤول.',

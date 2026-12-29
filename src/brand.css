@@ -43,3 +43,7 @@
 .vendor-request .vendor-wide { grid-column: 1 / -1; }
 .vendor-request textarea { width: 100%; }
 @media (max-width: 640px) { .vendor-request { grid-template-columns: 1fr; } .vendor-dispute input { min-width: 0; width: 100%; } }
+
+/* Chart and KPI colours. Three-colour theme is the default; brand blue is the alternative. */
+:root { --chart-1: oklch(55.5% 0.163 48.998); --chart-2: #3d4a5c; --chart-3: #b9bec7; }
+[data-theme="brand"] { --chart-1: #669edb; --chart-2: #88b3e2; --chart-3: #8b929d; }
