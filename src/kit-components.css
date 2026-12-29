@@ -1,0 +1,47 @@
+/* Arcada UI kit component styles. Uses semantic tokens from kit.css only. */
+.kit-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); border: 1px solid transparent; border-radius: var(--radius-md); font: inherit; font-weight: 600; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.kit-button.sm { font-size: var(--font-size-xs); padding: 5px 10px; }
+.kit-button.md { font-size: var(--font-size-sm); padding: 8px 14px; }
+.kit-button.lg { font-size: var(--font-size-md); padding: 11px 18px; }
+.kit-button.primary { background: var(--color-action); color: var(--color-text-on-action); }
+.kit-button.primary:hover:not(:disabled) { background: var(--color-action-hover); }
+.kit-button.secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-strong); }
+.kit-button.secondary:hover:not(:disabled) { background: var(--color-surface-muted); }
+.kit-button.ghost { background: transparent; color: var(--color-action); }
+.kit-button.ghost:hover:not(:disabled) { background: var(--color-action-subtle); }
+.kit-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.kit-button:disabled { opacity: .5; cursor: not-allowed; }
+.kit-button.is-loading { opacity: .75; cursor: progress; }
+
+.kit-panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); min-width: 0; }
+.kit-panel.muted { background: var(--color-surface-muted); }
+.kit-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border); }
+.kit-panel-head h2 { margin: 0; font-size: var(--font-size-md); font-weight: 650; color: var(--color-text); }
+.kit-panel-head p { margin: var(--space-1) 0 0; font-size: var(--font-size-sm); color: var(--color-text-muted); line-height: 1.5; }
+.kit-panel-body { padding: var(--space-5); }
+
+.kit-page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-5); }
+.kit-page-header h1 { margin: var(--space-1) 0; font-size: var(--font-size-xl); font-weight: 750; color: var(--color-text); }
+.kit-page-header p { margin: 0; font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.kit-eyebrow { font-size: var(--font-size-xs); letter-spacing: 1.4px; font-weight: 600; color: var(--color-text-muted); }
+.kit-page-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+.kit-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: var(--radius-sm); font-size: var(--font-size-xs); font-weight: 500; white-space: nowrap; }
+.kit-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.kit-badge.neutral { background: var(--color-surface-muted); color: var(--color-text-muted); }
+.kit-badge.action { background: var(--color-action-subtle); color: var(--color-action-hover); }
+.kit-badge.warning { background: var(--color-warning-subtle); color: var(--color-warning-text); }
+.kit-badge.danger { background: var(--color-danger-subtle); color: var(--color-danger); }
+
+.kit-field { display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--font-size-sm); }
+.kit-field-label { font-weight: 600; color: var(--color-text); }
+.kit-field-control { display: block; }
+.kit-field-control input, .kit-field-control select, .kit-field-control textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); font: inherit; background: var(--color-surface); color: var(--color-text); }
+.kit-field-control input:focus-visible, .kit-field-control select:focus-visible, .kit-field-control textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.kit-field.has-error .kit-field-control input { border-color: var(--color-danger); }
+.kit-field-help { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.kit-field-error { color: var(--color-danger); font-size: var(--font-size-xs); }
+
+.kit-empty { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-5); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.kit-empty strong { color: var(--color-text); font-size: var(--font-size-md); }
+.kit-empty p { margin: 0; line-height: 1.5; }

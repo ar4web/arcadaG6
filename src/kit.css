@@ -1,0 +1,36 @@
+/* Arcada UI kit. Step 1: semantic tokens. Components consume these names; primitives (brand.css) are never used directly.
+   Values alias existing brand tokens, so nothing changes visually until a component adopts them. */
+:root {
+  /* Colour: action */
+  --color-action: var(--brand);
+  --color-action-hover: var(--brand-hover);
+  --color-action-subtle: var(--brand-tint);
+  --color-action-line: var(--brand-line);
+  --color-focus: var(--brand-ring);
+
+  /* Colour: text */
+  --color-text: #2b3340;
+  --color-text-muted: #5d636d;
+  --color-text-on-action: #ffffff;
+
+  /* Colour: surfaces and borders */
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4f6f8;
+  --color-border: #e1e4e7;
+  --color-border-strong: #c9ced6;
+
+  /* Colour: feedback */
+  --color-danger: #9b1c14;
+  --color-danger-subtle: #fbe9e7;
+  --color-warning-text: var(--accent-orange-text);
+  --color-warning-subtle: var(--accent-orange-tint);
+
+  /* Space (4px grid) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+
+  /* Radius */
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+
+  /* Type */
+  --font-size-xs: 11px; --font-size-sm: 13px; --font-size-md: 14px; --font-size-lg: 18px; --font-size-xl: 24px;
+}
