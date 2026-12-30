@@ -449,3 +449,12 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .appearance-option:focus-visible { outline: 2px solid var(--brand-ring, var(--brand)); outline-offset: 2px; }
 .appearance-swatches { display: inline-flex; }
 .appearance-swatches i { width: 12px; height: 12px; border-radius: calc(3px * var(--radius-k)); margin-right: 2px; }
+
+/* Phone top bar: the breadcrumb text is hidden (the page title is right below), so the search and language controls get the room they need. */
+@media (max-width:560px){
+  .topbar .breadcrumb>:not(.mobile-menu){display:none}
+  .topbar .breadcrumb{flex:none}
+  .topbar .topbar-right{flex:1;min-width:0;justify-content:flex-end}
+  .topbar .global-search{flex:1;min-width:0;width:auto}
+  .topbar .global-search input{min-width:0;width:100%;text-overflow:ellipsis}
+}
