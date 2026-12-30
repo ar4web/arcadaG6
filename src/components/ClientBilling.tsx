@@ -102,7 +102,7 @@ export function ClientBilling({ role, notify }: { role: string; notify: (s: stri
 
   return (
     <div className="billing-module">
-      <PageHeader eyebrow={tr('Finance')} title={tr('Invoicing')} />
+      <PageHeader title={tr('Invoicing')} />
       {error && <p className="notice" role="alert">{error}</p>}
 
       <div className="ops-grid two">
@@ -147,7 +147,7 @@ export function ClientBilling({ role, notify }: { role: string; notify: (s: stri
         {visible.length === 0 && <EmptyState title={tr('No invoices yet.')}>{tr('Generate a draft for a client and month to start.')}</EmptyState>}
         {visible.length > 0 && (
           <div className="ops-table-wrap invoice-table">
-            <table className="data-table">
+            <div className="table-scroll"><table className="data-table">
               <thead>
                 <tr>
                   <th scope="col">{tr('Number')}</th>
@@ -166,7 +166,7 @@ export function ClientBilling({ role, notify }: { role: string; notify: (s: stri
                     onToggle={() => setOpenId(openId === inv.id ? '' : inv.id)} onStep={step} />
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         )}
       </section>
@@ -250,7 +250,7 @@ function RateCardList({ cards, clients, canWrite, busy, onSave }: { cards: RateC
       {cards.length === 0 && <p className="ops-empty">{tr('No rate cards yet.')}</p>}
       {cards.length > 0 && (
         <div className="ops-table-wrap">
-          <table className="data-table">
+          <div className="table-scroll"><table className="data-table">
             <thead><tr><th scope="col">{tr('Client')}</th><th scope="col">{tr('Basis')}</th><th scope="col" className="ops-money">{tr('Rate')}</th><th scope="col" className="ops-money">{tr('Overtime')}</th><th scope="col">{tr('Tiers')}</th>{canWrite && <th scope="col">{tr('Actions')}</th>}</tr></thead>
             <tbody>
               {cards.filter(c => c.active !== false).map(c => (
@@ -264,7 +264,7 @@ function RateCardList({ cards, clients, canWrite, busy, onSave }: { cards: RateC
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
       {canWrite && !editing && <div className="ops-actions"><button type="button" className="button secondary" onClick={() => setEditing({ id: '', clientId: clients[0]?.id ?? '', basis: 'daily', rate: 0, standardHours: 8, overtimeMultiplier: 1.5, tiers: [], active: true })}>{tr('Add a rate card')}</button></div>}

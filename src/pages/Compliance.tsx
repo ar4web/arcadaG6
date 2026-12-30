@@ -58,7 +58,7 @@ export default function Compliance({ notify, log, role }: { notify: (s: string) 
   if (role === 'Manager') return <>
     <div className="page-intro">
       <div>
-        <div className="eyebrow">{tr('IQAMA · PASSPORT · WORK PERMIT · CONTRACTS')}</div>
+        
         <h1>{tr('Compliance expiries')}<span className="heading-dot">.</span></h1>
         <p>{tr('Expiry dates for workers and active client contracts, with 30, 60 and 90-day windows.')}</p>
       </div>
@@ -69,7 +69,7 @@ export default function Compliance({ notify, log, role }: { notify: (s: string) 
   return <>
     <div className="page-intro">
       <div>
-        <div className="eyebrow">{tr('SAUDI LABOUR LAW · GOSI · ZATCA')}</div>
+        
         <h1>{tr('Compliance')}<span className="heading-dot">.</span></h1>
         <p>{tr('Sample calculations for the Saudi working week, social insurance and tax — ready for a certified production build.')}</p>
       </div>

@@ -94,7 +94,7 @@ export default function MySpace({ user }: { user: SessionUser }) {
   return <div className="self-space">
     <header className="page-intro self-head">
       <div>
-        <div className="eyebrow">{t('YOUR OWN RECORDS')}</div>
+        
         <h1>{t('My space')}<span className="heading-dot">.</span></h1>
         <p>{t('Your profile, leave and payslips. Only you see this page.')}</p>
       </div>

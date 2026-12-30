@@ -10,9 +10,9 @@
   --t-page: var(--c-surface-muted);
   --t-accent: var(--brand);
   --t-accent-2: var(--brand);
-  --t-shadow-1: 0 1px 1px rgb(16 40 70 / .04), 0 1px 2px rgb(16 40 70 / .06);
-  --t-shadow-2: 0 1px 2px rgb(16 40 70 / .05), 0 10px 24px -14px rgb(16 40 70 / .28);
-  --t-shadow-3: 0 2px 4px rgb(16 40 70 / .06), 0 24px 48px -24px rgb(16 40 70 / .38);
+  --t-shadow-1: 0 1px 1px rgb(15 23 42 / .04), 0 1px 2px rgb(15 23 42 / .06);
+  --t-shadow-2: 0 1px 2px rgb(15 23 42 / .05), 0 10px 24px -14px rgb(15 23 42 / .28);
+  --t-shadow-3: 0 2px 4px rgb(15 23 42 / .06), 0 24px 48px -24px rgb(15 23 42 / .38);
 }
 
 /* Page and shell */
@@ -22,7 +22,7 @@
 .workspace-main .page-intro h1 { color: var(--t-ink); letter-spacing: -.02em; }
 .workspace-main .page-intro p { color: var(--t-muted); }
 .workspace-main .topbar {
-  box-shadow: 0 1px 0 var(--t-line), 0 6px 18px -14px rgb(16 40 70 / .3);
+  box-shadow: 0 1px 0 var(--t-line), 0 6px 18px -14px rgb(15 23 42 / .3);
 }
 .workspace-main .sidebar, .sidebar {
   box-shadow: inset -1px 0 0 var(--t-line);
@@ -59,7 +59,7 @@
 .workspace-main thead th {
   background: linear-gradient(180deg, var(--c-surface-muted) 0%, var(--c-surface-sunk) 100%);
   color: var(--c-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   letter-spacing: .02em;
   white-space: nowrap;
@@ -88,7 +88,7 @@
   border-radius: calc(999px * var(--radius-k));
   padding: 4px 9px;
   font-weight: 550;
-  box-shadow: inset 0 0 0 1px rgb(16 40 70 / .08);
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / .08);
 }
 .workspace-main .badge.green { background: var(--c-surface-sunk); color: var(--brand-ink); }
 .workspace-main .badge.orange { background:var(--accent-orange-tint);color:var(--accent-orange-text);box-shadow:inset 0 0 0 1px var(--accent-orange-line); }
@@ -99,7 +99,7 @@
 .workspace-main .button.primary {
   background: linear-gradient(180deg, var(--t-accent-2) 0%, var(--t-accent) 100%);
   border-color: var(--brand);
-  box-shadow: 0 1px 2px rgb(16 40 70 / .22), inset 0 1px 0 rgb(255 255 255 / .18);
+  box-shadow: 0 1px 2px rgb(15 23 42 / .22), inset 0 1px 0 rgb(255 255 255 / .18);
 }
 .workspace-main .button.primary:hover { filter: brightness(1.05); }
 .workspace-main .button.secondary {

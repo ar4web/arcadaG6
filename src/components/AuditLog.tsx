@@ -54,7 +54,7 @@ export function AuditLog() {
       {events && events.length === 0 && <EmptyState title={tr('No events match these filters.')}>{tr('Try a wider date range.')}</EmptyState>}
       {events && events.length > 0 && (
         <div className="ops-table-wrap">
-          <table className="data-table">
+          <div className="table-scroll"><table className="data-table">
             <thead>
               <tr>
                 <th scope="col">{tr('When (UTC)')}</th>
@@ -77,7 +77,7 @@ export function AuditLog() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
     </section>

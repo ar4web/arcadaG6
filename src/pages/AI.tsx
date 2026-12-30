@@ -87,7 +87,7 @@ export default function Ai({ role, notify, log }: Props) {
   return <>
     <div className="page-intro">
       <div>
-        <div className="eyebrow">{tr('BRING YOUR OWN AI')}</div>
+        
         <h1>{tr('AI connections')}<span className="heading-dot">.</span></h1>
         <p>{tr('Connect your own provider. Secrets stay in your vault; Arcada keeps the reference and the guardrails.')}</p>
       </div>

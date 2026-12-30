@@ -59,7 +59,7 @@ export function ComplianceExpiries() {
       {items && items.length === 0 && <EmptyState title={tr('Nothing is due in the next 90 days.')}>{tr('Expiry dates will appear here as they approach.')}</EmptyState>}
       {items && items.length > 0 && (
         <div className="ops-table-wrap">
-          <table className="data-table">
+          <div className="table-scroll"><table className="data-table">
             <thead>
               <tr>
                 <th scope="col">{tr('Expiry')}</th>
@@ -80,7 +80,7 @@ export function ComplianceExpiries() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
     </section>

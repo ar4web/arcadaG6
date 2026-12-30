@@ -81,7 +81,7 @@ export default function Lifecycle({ employees, documents, setDocuments, transfer
   return <>
     <div className="page-intro">
       <div>
-        <div className="eyebrow">{tr('HIRE TO FINAL EXIT')}</div>
+        
         <h1>{tr('Employee lifecycle')}<span className="heading-dot">.</span></h1>
         <p>{tr('Documents, onboarding, transfers and offboarding in one controlled journey.')}</p>
       </div>

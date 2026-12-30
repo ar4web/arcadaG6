@@ -58,7 +58,7 @@ export default function Templates({ notify, log }: Props) {
   return <>
     <div className="page-intro">
       <div>
-        <div className="eyebrow">{tr('STANDARD DOCUMENTS · ENGLISH & ARABIC')}</div>
+        
         <h1>{tr('Document templates')}<span className="heading-dot">.</span></h1>
         <p>{tr('Bilingual Saudi business and HR documents with standard placeholders and a sign-off block. Templates are for review by counsel before use.')}</p>
       </div>

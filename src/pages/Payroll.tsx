@@ -110,7 +110,7 @@ export default function Payroll({ notify, audit, role }: { notify: (s: string) =
   }
 
   return <div className="page-stack">
-    <div className="page-intro"><div><div className="eyebrow">{t('YOUR DEDICATED FINANCE WORKSPACE')}</div><h1>{t('Payroll')}<span className="heading-dot">.</span></h1><p>{t('Manage pay cycles in one dedicated, permission-controlled place.')}</p></div></div>
+    <div className="page-intro"><div><h1>{t('Payroll')}<span className="heading-dot">.</span></h1><p>{t('Manage pay cycles in one dedicated, permission-controlled place.')}</p></div></div>
     <section className="card form-card">
       <CardHeader title={t('Monthly payroll run')} subtitle={t('Calculated under the Saudi Labor Law and GOSI rules in this workspace. Approve once, then export the bank file and payslips.')} tip={t('Overtime follows Article 107. GOSI uses the track set by the start date. Blocked lines (missing or invalid IBAN, negative net pay) stop the bank file.')}/>
       <div className="form-grid" style={{ marginTop: 12 }}>

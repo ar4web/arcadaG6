@@ -66,7 +66,7 @@ export default function Attendance({ notify, log, role, onOpenGeofence }: Props)
     <>
       <div className="page-intro">
         <div>
-          <div className="eyebrow">{tr('TIME AND PLACE')}</div>
+          
           <h1>{tr('Check in / Check out')}<span className="heading-dot">.</span></h1>
           <p>{tr('Check-ins are accepted only inside the company areas. Employees check in from My space, and the server decides, using its own clock.')}</p>
         </div>

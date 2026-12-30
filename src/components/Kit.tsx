@@ -25,11 +25,10 @@ export function Panel({ title, subtitle, actions, children, tone = 'default', fl
   </section>;
 }
 
-export function PageHeader({ eyebrow, title, description, actions }:
-  { eyebrow?: string; title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions }:
+  { title: string; description?: string; actions?: ReactNode }) {
   return <header className="kit-page-header">
     <div>
-      {eyebrow && <div className="kit-eyebrow">{tr(eyebrow)}</div>}
       <h1>{tr(title)}<span className="heading-dot">.</span></h1>
       {description && <p>{tr(description)}</p>}
     </div>
