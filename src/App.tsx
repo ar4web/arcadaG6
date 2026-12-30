@@ -4,23 +4,28 @@ import { MapPin, LayoutDashboard, Users, CalendarDays, BriefcaseBusiness, ChartN
 import { Logo, Avatar, Modal, Badge } from './components/UI';
 import FloatingHub from './components/FloatingHub';
 import { Dashboard } from './pages/Dashboard';
-import { Employees, LeavePage, Recruitment, Performance } from './pages/People';
-import { Settings, Help } from './pages/Settings';
-import Compliance from './pages/Compliance';
-import Lifecycle from './pages/Lifecycle';
-import Reports from './pages/Reports';
-import Ai from './pages/AI';
-import Templates from './pages/Templates';
 import { recordMigration, useStoredState } from './lib/store';
 import { t, setLanguage, applyDocumentLanguage } from './lib/i18n';
 import { changeLanguage, useLanguage } from './lib/language';
 import { workspaceToday } from './lib/ksa';
 import { newId, migrateEmployees, seedEmployees, seedLeave, seedCandidates, seedDocuments, seedTransfers, initialAudit, departments, exitReasons, permissions, canAccess, canEditPeople, pageLabels, type Employee, type LeaveRequest, type Candidate, type Role, type Page, type AuditEvent, type EmployeeDocument, type TransferRequest } from './lib/data';
+// Pages other than the Dashboard load on first visit, so the first screen ships less JavaScript.
 const Finance=lazy(()=>import('./pages/Finance'));
-import Payroll from './pages/Payroll';
-import Attendance from './pages/Attendance';
+const Employees=lazy(()=>import('./pages/People').then(m=>({default:m.Employees})));
+const LeavePage=lazy(()=>import('./pages/People').then(m=>({default:m.LeavePage})));
+const Recruitment=lazy(()=>import('./pages/People').then(m=>({default:m.Recruitment})));
+const Performance=lazy(()=>import('./pages/People').then(m=>({default:m.Performance})));
+const Settings=lazy(()=>import('./pages/Settings').then(m=>({default:m.Settings})));
+const Help=lazy(()=>import('./pages/Settings').then(m=>({default:m.Help})));
+const Compliance=lazy(()=>import('./pages/Compliance'));
+const Lifecycle=lazy(()=>import('./pages/Lifecycle'));
+const Reports=lazy(()=>import('./pages/Reports'));
+const Ai=lazy(()=>import('./pages/AI'));
+const Templates=lazy(()=>import('./pages/Templates'));
+const Payroll=lazy(()=>import('./pages/Payroll'));
+const Attendance=lazy(()=>import('./pages/Attendance'));
+const ClientBilling=lazy(()=>import('./components/ClientBilling').then(m=>({default:m.ClientBilling})));
 import { CLOSED_STATUSES } from './lib/status.ts';
-import { ClientBilling } from './components/ClientBilling';
 const financePages:Page[]=['payroll','expenses','invoicing'];
 const navItems=[{page:'dashboard',icon:LayoutDashboard},{page:'employees',icon:Users},{page:'leave',icon:CalendarDays},{page:'attendance',icon:MapPin},{page:'recruitment',icon:BriefcaseBusiness},{page:'analytics',icon:ChartNoAxesCombined},{page:'performance',icon:Goal},{page:'lifecycle',icon:ArrowUpRight},{page:'reports',icon:FileText},{page:'templates',icon:ScrollText},{page:'ai',icon:BrainCircuit},{page:'compliance',icon:ShieldCheck},{page:'payroll',icon:Wallet},{page:'expenses',icon:ReceiptText},{page:'invoicing',icon:FileText}] as const;
 function getPage():Page|'not-found' {const hash=window.location.hash.replace(/^#\/?/,'').split('?')[0];return hash?(Object.hasOwn(pageLabels,hash)?hash as Page:'not-found'):'dashboard';}
@@ -90,6 +95,7 @@ setEmployees(prev=>prev.map(e=>({...e,leaveBalance:Math.max(0,e.leaveBalance-(ne
  <main id="main-content" className="main-content" key={page}>
  {page==='not-found'?<div className="access-screen"><Search size={34}/><h1>{t("We couldn’t find that page.")}</h1><p>{t("Let’s get you back to your workspace.")}</p><button className="button primary" onClick={()=>navigate(permissions[validRole][0])}><ArrowLeft size={16}/>{t("Back to workspace")}</button></div>:!canAccess(validRole,page)?<div className="access-screen"><LockKeyhole size={34}/><h1>A little privacy, by design.</h1><p>Your {validRole.toLowerCase()} role doesn’t have access to this page.</p><button className="button primary" onClick={()=>navigate(permissions[validRole][0])}><ArrowLeft size={16}/>Back to your workspace</button><button className="text-link" onClick={()=>setPanel('profile')}><LogIn size={15}/>Preview another role</button></div>:<>
  {(page==='dashboard'||page==='analytics')&&<Dashboard key={page} employees={employees} requests={requests} candidates={candidates} navigate={navigate} addEmployee={()=>setEditing('new')} role={validRole} department={department} setDepartment={setDepartment} period={period} setPeriod={setPeriod} notify={notify} analytics={page==='analytics'}/>}
+ <Suspense fallback={<div className="loading-state" role="status" aria-live="polite">{t('Loading…')}</div>}>
  {page==='employees'&&<Employees employees={employees} role={validRole} onAdd={()=>setEditing('new')} onEdit={setEditing} onTerminate={setTerminating} notify={notify}/>}
  {page==='leave'&&<LeavePage employees={employees} requests={requests} setRequests={handleLeaveUpdate} role={validRole} notify={notify} audit={log}/>}
  {page==='recruitment'&&<Recruitment candidates={candidates} setCandidates={next=>{if(canEditPeople(validRole))setCandidates(next);}} role={validRole} notify={notify} audit={log}/>}
@@ -104,6 +110,7 @@ setEmployees(prev=>prev.map(e=>({...e,leaveBalance:Math.max(0,e.leaveBalance-(ne
  {page==='invoicing'&&<ClientBilling role={validRole} notify={notify}/>}{page==='expenses'&&<Suspense fallback={<div className="loading-state">Opening your finance workspace…</div>}><Finance page={page} notify={notify} audit={log}/></Suspense>}
  {page==='settings'&&validRole==='Admin'&&<Settings audit={audit} notify={notify} log={log} workspace={workspace} setWorkspace={setWorkspace} initialTab={settingsTab}/>}
  {page==='help'&&<Help/>}
+ </Suspense>
  </>}
  </main></div>
  {editing&&canAccess(validRole,'employees')&&<Modal title={editing==='new'?'A new chapter starts here':canEditPeople(validRole)?'Edit employee':'Employee profile'} subtitle={editing==='new'?'Welcome someone new to your team.':`${editing.name} · ${editing.id}`} onClose={()=>setEditing(null)}><form onSubmit={e=>{e.preventDefault();if(!canEditPeople(validRole))return;const f=new FormData(e.currentTarget);const name=String(f.get('name')).trim();const email=String(f.get('email')).trim().toLowerCase();if(!name){notify('Please enter a full name.');return;}if(employees.some(x=>x.email.toLowerCase()===email&&(editing==='new'||x.id!==editing.id))){notify('An employee with this email already exists.');return;}const personalIdInput=String(f.get('personalId')??'').replace(/\s+/g,'');if(personalIdInput&&!/^\d{10}$/.test(personalIdInput)){notify('The Iqama or national ID must be 10 digits.');return;}const ibanInput=String(f.get('bankIban')).replace(/\s+/g,'').toUpperCase();if(ibanInput&&!validSaudiIban(ibanInput)){notify('The bank IBAN is not a valid Saudi IBAN. Check the 24 characters.');return;}const employee:Employee={...(editing==='new'?{id:newId('EMP'),engagement:8,performance:80,leaveBalance:30}:editing),name,email,department:String(f.get('department')),title:String(f.get('title')).trim(),location:String(f.get('location')),startDate:String(f.get('startDate')),status:String(f.get('status')) as Employee['status'],nationality:String(f.get('nationality')) as Employee['nationality'],salary:Number(f.get('salary'))||0,allowances:Math.max(0,Number(f.get('allowances'))||0),bankIban:ibanInput||undefined,personalId:personalIdInput||undefined};setEmployees(prev=>editing==='new'?[employee,...prev]:prev.map(x=>x.id===employee.id?employee:x));log(`${editing==='new'?'Added':'Updated'} employee ${name}`);notify(editing==='new'?`${name} is now part of the team.`:'Employee details saved.');setEditing(null);}}><fieldset disabled={!canEditPeople(validRole)}><div className="form-grid"><label className="form-label">{t("Full name")}<input name="name" defaultValue={editing==='new'?'':editing.name} required maxLength={80} placeholder="e.g. Alex Morgan"/></label><label className="form-label">{t("Work email")}<input name="email" type="email" defaultValue={editing==='new'?'':editing.email} required placeholder="alex@company.com"/></label></div><div className="form-grid"><label className="form-label">{t("Department")}<select name="department" defaultValue={editing==='new'?'Engineering':editing.department}>{departments.map(d=><option key={d}>{d}</option>)}</select></label><label className="form-label">Job title<input name="title" defaultValue={editing==='new'?'':editing.title} required maxLength={80} placeholder="e.g. Product Designer"/></label></div><div className="form-grid"><label className="form-label">{t("Location")}<select name="location" defaultValue={editing==='new'?'Riyadh':editing.location}>{['Riyadh','Jeddah','Khobar','Dammam','Remote'].map(l=><option key={l}>{l}</option>)}</select></label><label className="form-label">{t("Start date")}<input type="date" name="startDate" defaultValue={editing==='new'?'2026-10-17':editing.startDate} max="2026-10-17" min="1970-01-01" required/></label></div><div className="form-grid"><label className="form-label">{t("Nationality")}<select name="nationality" defaultValue={editing==='new'?'Saudi':editing.nationality}><option>{t("Saudi")}</option><option>{t("Expat")}</option></select></label><label className="form-label">Monthly basic salary (riyals)<input type="number" name="salary" min="0" step="100" defaultValue={editing==='new'?'8000':editing.salary} required/></label><label className="form-label">Monthly allowances (riyals)<input type="number" name="allowances" min="0" step="100" defaultValue={editing==='new'?'0':editing.allowances ?? 0}/></label><label className="form-label">{t("Iqama or national ID (10 digits, for the WPS file)")}<input name="personalId" inputMode="numeric" maxLength={10} placeholder="2000000000" defaultValue={editing==='new'?'':editing.personalId ?? ''}/></label><label className="form-label">Bank IBAN (optional, Saudi WPS)<input name="bankIban" maxLength={34} placeholder="SA00 0000 0000 0000 0000 0000" defaultValue={editing==='new'?'':editing.bankIban ?? ''}/></label></div><label className="form-label">Employment status<select name="status" defaultValue={editing==='new'?'Active':editing.status}><option>{t("Active")}</option><option>{t("On leave")}</option>{editing!=='new'&&editing.status==='Exited'&&<option>{t("Exited")}</option>}</select></label></fieldset><p className="form-note"><LockKeyhole size={13}/>Sample workspace. Please don’t enter sensitive personal data.</p><div className="modal-actions"><button type="button" className="button secondary" onClick={()=>setEditing(null)}>{canEditPeople(validRole)?'Cancel':'Close'}</button>{canEditPeople(validRole)&&<button type="submit" className="button primary">{editing==='new'?'Add employee':'Save changes'}</button>}</div></form></Modal>}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { t as tr } from '../lib/i18n';
 import { Badge, CardHeader, EmptyState } from './UI';
+import { PageHeader } from './Kit';
 import './operations.css';
 
 type Tier = { match: string; name?: string; rate: number };
@@ -101,6 +102,7 @@ export function ClientBilling({ role, notify }: { role: string; notify: (s: stri
 
   return (
     <div className="billing-module">
+      <PageHeader eyebrow={tr('Finance')} title={tr('Invoicing')} />
       {error && <p className="notice" role="alert">{error}</p>}
 
       <div className="ops-grid two">

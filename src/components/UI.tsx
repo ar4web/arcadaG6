@@ -5,7 +5,7 @@ export function Logo({small=false}:{small?:boolean}) {return <span className={`l
 export function Tip({text}:{text:string}) {return <span className="tip-wrap"><button type="button" className="info-tip" aria-label={text}><Info size={13}/></button><span role="tooltip" className="tooltip">{text}</span></span>}
 export function Avatar({name,index=0,size='normal'}:{name:string;index?:number;size?:'small'|'normal'|'large'}) {return <span className={`avatar avatar-${index%5} ${size}`} aria-hidden="true">{initials(name)}</span>}
 export function Badge({children,tone='green'}:{children:ReactNode;tone?:string}) {return <span className={`badge ${tone}`}><span className="badge-dot"/>{children}</span>}
-export function CardHeader({title,subtitle,action,tip}:{title:string;subtitle?:string;action?:ReactNode;tip?:string}) {return <div className="card-heading"><div><h3>{title}{tip&&<Tip text={tip}/>}</h3>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>}
+export function CardHeader({title,subtitle,action,tip}:{title:string;subtitle?:string;action?:ReactNode;tip?:string}) {return <div className="card-heading"><div><h2>{title}{tip&&<Tip text={tip}/>}</h2>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>}
 export function TextLink({children,onClick}:{children:ReactNode;onClick:()=>void}) {return <button className="text-link" onClick={onClick}>{children}<ChevronRight size={14}/></button>}
 export function EmptyState({title,children}:{title:string;children:ReactNode}) {return <div className="empty-state"><div className="empty-icon"><ArrowUpRight size={24}/></div><h3>{title}</h3><p>{children}</p></div>}
 export function Modal({title,subtitle,onClose,children,wide=false}:{title:string;subtitle?:string;onClose:()=>void;children:ReactNode;wide?:boolean}) {
