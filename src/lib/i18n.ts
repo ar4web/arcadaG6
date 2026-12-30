@@ -1489,4 +1489,13 @@ const ar: Record<string, string> = {
   'Nothing is waiting for you.': 'لا يوجد شيء بانتظارك.',
   'My requests': 'طلباتي',
   'Leave you have asked for and what happened to it.': 'الإجازات التي طلبتها وما تم بشأنها.',
+  'Needs your attention': 'يحتاج انتباهك',
+  'Start here. Each item opens the page where you act on it.': 'ابدأ هنا. كل بند يفتح الصفحة التي تتخذ فيها القرار.',
+  'Nothing is waiting for you today.': 'لا يوجد شيء ينتظرك اليوم.',
+  'Leave requests to approve': 'طلبات إجازة للموافقة',
+  'Employees are waiting for a decision.': 'الموظفون بانتظار قرار.',
+  'Candidates to screen': 'مرشحون للفرز',
+  'Applicants who need a first review.': 'مقدمون يحتاجون مراجعة أولية.',
+  'Offers waiting for an answer': 'عروض بانتظار الرد',
+  'Candidates have an offer and have not replied.': 'مرشحون لديهم عرض ولم يردوا بعد.',
 };

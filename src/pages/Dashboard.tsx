@@ -28,6 +28,14 @@ export function Dashboard({employees,requests,candidates,navigate,addEmployee,ro
  const turnover=openingHeadcount+closingHeadcount?(exited.length/((openingHeadcount+closingHeadcount)/2)*100).toFixed(1):'0.0';
  const onLeave=active.filter(e=>e.status==='On leave').length;
  const scopedRequests=requests.filter(r=>active.some(e=>e.id===r.employeeId));const pending=scopedRequests.filter(r=>r.status==='Pending').length;
+ const screening=candidates.filter(c=>c.stage==='Applied'||c.stage==='Screening').length;
+ const offers=candidates.filter(c=>c.stage==='Offer').length;
+ // Work that needs a person's decision, most urgent first. Empty groups are left out.
+ const actionQueue=[
+   {id:'leave',count:pending,title:tr('Leave requests to approve'),note:tr('Employees are waiting for a decision.'),page:'leave' as Page},
+   {id:'screen',count:screening,title:tr('Candidates to screen'),note:tr('Applicants who need a first review.'),page:'recruitment' as Page},
+   {id:'offer',count:offers,title:tr('Offers waiting for an answer'),note:tr('Candidates have an offer and have not replied.'),page:'recruitment' as Page},
+ ].filter(item=>item.count>0);
  const distribution=departments.map(name=>({name,value:active.filter(e=>e.department===name).length})).filter(d=>d.value>0);
  const donutData=department==='All departments'?[...distribution.slice(0,4),{name:'Other departments',value:distribution.slice(4).reduce((a,d)=>a+d.value,0)}]:distribution;
  const reasonData=exitReasons.map(name=>({name,value:exited.filter(e=>e.exitReason===name).length}));
@@ -45,6 +53,14 @@ export function Dashboard({employees,requests,candidates,navigate,addEmployee,ro
  <div className="page-tabs" role="tablist" aria-label={tr('Dashboard view')}>{(analytics?['Overview','Retention','Workforce']:['Overview','Workforce','Retention']).map(t=><button role="tab" aria-selected={tab===t} className={tab===t?'active':''} key={t} onClick={()=>setTab(t)}>{tr(t)}{t==='Overview'&&<span className="tab-count">{tr('Live')}</span>}</button>)}</div>
  <div className="dashboard-filters"><label className="select-wrap"><SlidersHorizontal size={14}/><select aria-label={tr('Filter by department')} value={department} onChange={e=>setDepartment(e.target.value)}><option>{tr('All departments')}</option>{[...departments,'Other departments'].map(d=><option key={d}>{d}</option>)}</select><ChevronDown size={13}/></label><label className="select-wrap"><CalendarDays size={14}/><select aria-label={tr('Reporting period')} value={period} onChange={e=>setPeriod(e.target.value)}><option value="year">{tr('This year')}</option><option value="quarter">{tr('Last quarter')}</option><option value="month">{tr('This month')}</option></select><ChevronDown size={13}/></label></div>
  </div>
+ {!analytics&&tab==='Overview'&&<section className="card action-queue" aria-labelledby="action-queue-title">
+  <CardHeader title={tr('Needs your attention')} subtitle={actionQueue.length?tr('Start here. Each item opens the page where you act on it.'):tr('Nothing is waiting for you today.')}/>
+  {actionQueue.length>0&&<ul className="action-queue-list">{actionQueue.map(item=><li key={item.id}>
+    <span className="action-count" aria-label={`${item.count}`}>{item.count}</span>
+    <div><strong>{item.title}</strong><small>{item.note}</small></div>
+    <Button variant="secondary" onClick={()=>navigate(item.page)}>{tr('Open')}<ArrowRight size={14}/></Button>
+  </li>)}</ul>}
+ </section>}
  <div className="kpi-grid">
  {[{title:'Total employees',value:active.length,icon:Users,tone:'peach',color:'var(--chart-1)',change:`${newHires-exited.length>=0?'+':''}${newHires-exited.length}`,note:'net growth this period',tip:'All active and on-leave employees in the selected department. Exited employees are excluded.'},{title:'New hires',value:newHires,icon:UserPlus,tone:'sage',color:'var(--chart-2)',change:`${active.length?Math.round(active.filter(e=>inPeriod(e.startDate)).length/active.length*100):0}%`,note:'of your current team',tip:'All employees with a start date inside the selected reporting period, including those who subsequently exited.'},{title:'Employee turnover',value:`${turnover}%`,icon:TrendingDown,tone:'lilac',color:'var(--chart-2)',change:`${exited.length} exits`,note:'in the reporting period',tip:'Exits during the period divided by estimated average headcount. For historical quarters, current headcount is used as an estimate.'},{title:'On leave today',value:onLeave,icon:CalendarDays,tone:'blue',color:'var(--chart-3)',change:`${pending} pending`,note:'leave requests',tip:'Employees currently marked on leave. Pending requests can be reviewed in Leave & attendance.'}].map((k,i)=><section className="card kpi" key={k.title}><div className="kpi-label"><span>{k.title}</span><Tip text={k.tip}/><span className={`metric-icon ${k.tone}`}><k.icon size={17}/></span></div><div className="kpi-value">{k.value}<Sparkline color={k.color} variant={i}/></div><div className="kpi-comparison"><span className={i===3?'pending-text':'positive'}>{i<3&&(i===2?<ArrowDownRight size={13}/>:<ArrowUpRight size={13}/>)}{k.change}</span><span>{k.note}</span></div></section>)}
  </div>
