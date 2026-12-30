@@ -1,23 +1,9 @@
 // Saudi Arabia: rough national bounds and approximate city centres for check-in sites.
 // The admin can start from a city centre and adjust the coordinates to the exact site.
-// server/attendance.mjs holds the same bounds; a unit test keeps them equal.
-export const SAUDI_BOUNDS = { minLat: 16, maxLat: 32.2, minLng: 34.5, maxLng: 55.7 } as const;
+// The bounds and the in-Saudi check live in shared/saudi-geo.mjs, used by the server too.
+import { SAUDI_BOUNDS, inSaudiArabia } from '../../shared/saudi-geo.mjs';
+export { SAUDI_BOUNDS, inSaudiArabia };
 
-// Approximate eastern and northern limits, so the UAE, Qatar and Kuwait coasts are not accepted.
-// Rough: it blocks obvious mistakes, it is not a legal border check.
-function eastLimit(lat: number): number {
-  if (lat < 22.6) return 55.7;
-  if (lat < 24.1) return 51.6 + (24.1 - lat) * 2.4;
-  if (lat < 27.5) return 50.3;
-  if (lat < 29.3) return 48.0;
-  return 46.6;
-}
-
-export function inSaudiArabia(lat: number, lng: number): boolean {
-  return Number.isFinite(lat) && Number.isFinite(lng)
-    && lat >= SAUDI_BOUNDS.minLat && lat <= SAUDI_BOUNDS.maxLat
-    && lng >= SAUDI_BOUNDS.minLng && lng <= Math.min(SAUDI_BOUNDS.maxLng, eastLimit(lat));
-}
 
 export type SaudiCity = { name: string; region: string; lat: number; lng: number };
 

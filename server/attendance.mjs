@@ -1,3 +1,5 @@
+import { SAUDI_BOUNDS, inSaudiArabia } from '../shared/saudi-geo.mjs';
+export { SAUDI_BOUNDS, inSaudiArabia };
 // Attendance with geofencing. The server makes every decision: it uses its own clock (Riyadh time,
 // UTC+3, no daylight saving) and the saved sites and rules, so a browser cannot change them.
 // The position comes from the device. A device can lie about its position, so the record
@@ -26,22 +28,6 @@ export function haversineMeters(lat1, lng1, lat2, lng2) {
 }
 
 /** Clean saved sites: only valid coordinates and a radius from 20 to 2000 m. */
-// Rough national bounds of Saudi Arabia (same numbers as src/lib/saudiPlaces.ts).
-export const SAUDI_BOUNDS = Object.freeze({ minLat: 16, maxLat: 32.2, minLng: 34.5, maxLng: 55.7 });
-// Approximate eastern and northern limits, so the UAE, Qatar and Kuwait coasts are not accepted.
-// Rough: it blocks obvious mistakes, it is not a legal border check.
-function eastLimit(lat) {
-  if (lat < 22.6) return 55.7;
-  if (lat < 24.1) return 51.6 + (24.1 - lat) * 2.4;
-  if (lat < 27.5) return 50.3;
-  if (lat < 29.3) return 48.0;
-  return 46.6;
-}
-export function inSaudiArabia(lat, lng) {
-  return Number.isFinite(lat) && Number.isFinite(lng)
-    && lat >= SAUDI_BOUNDS.minLat && lat <= SAUDI_BOUNDS.maxLat
-    && lng >= SAUDI_BOUNDS.minLng && lng <= Math.min(SAUDI_BOUNDS.maxLng, eastLimit(lat));
-}
 
 // A site needs an id, a name and coordinates inside Saudi Arabia. Address and city are optional.
 // Radius defaults to 150 m. Shift start and end are optional per site; empty means the company hours apply.

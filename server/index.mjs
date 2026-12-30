@@ -81,18 +81,32 @@ ensureTestAccounts(users);
 const clientStore = createClientPortalStore(dataDir);
 
 const REVISIONS = '__revisions';
-const readState = () => (existsSync(STATE_FILE) ? JSON.parse(readFileSync(STATE_FILE, 'utf8')) : {});
+// The parsed state is kept between reads and reloaded only when the file changes on disk (size or modified time).
+// Callers that change the object must copy it first (structuredClone); writeState drops the cache.
+let stateCache = null;
+let stateCacheKey = '';
+const readState = () => {
+  if (!existsSync(STATE_FILE)) return {};
+  const info = statSync(STATE_FILE);
+  const key = `${info.size}:${info.mtimeMs}`;
+  if (!stateCache || key !== stateCacheKey) {
+    stateCache = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
+    stateCacheKey = key;
+  }
+  return stateCache;
+};
 const writeState = state => {
   const tmp = `${STATE_FILE}.tmp`;
   writeFileSync(tmp, JSON.stringify(state));
   renameSync(tmp, STATE_FILE);
+  stateCache = null;
 };
 
 // Attendance punches live in their own server-only log (see server/attendance-log.mjs).
 const attendanceLog = createAttendanceLog({ dir: dataDir, retentionDays: Number(process.env.ARCADA_ATTENDANCE_RETENTION_DAYS) || 365 });
 // Punches saved in the shared state by earlier versions are moved to the log once. Nothing is dropped.
 function moveAttendanceFromState() {
-  const state = readState();
+  const state = structuredClone(readState());
   if (!Array.isArray(state[ATTENDANCE_RECORDS_KEY])) return 0;
   const moved = attendanceLog.importRecords(state[ATTENDANCE_RECORDS_KEY]);
   delete state[ATTENDANCE_RECORDS_KEY];
@@ -163,7 +177,7 @@ function saveValues(updates) {
 }
 
 function saveValue(key, value, base, force) {
-  const state = readState();
+  const state = structuredClone(readState());
   const revisions = state[REVISIONS] || {};
   const current = revisions[key] || 0;
   if (!force && base !== undefined && base !== current) {
@@ -734,8 +748,11 @@ const server = http.createServer(async (req, res) => {
     return serveStatic(req, res, url);
   } catch (error) {
     const status = error.status || 500;
-    if (status === 500) console.error(error);
-    return send(res, status, { error: status === 500 ? 'Something went wrong.' : error.message });
+    if (status !== 500) return send(res, status, { error: error.message });
+    // Server error: keep the detail in the log, give the user a short reference to quote, and never the stack.
+    const reference = randomUUID().slice(0, 8);
+    console.error(`[${reference}] ${req.method} ${url.pathname}`, error);
+    return send(res, 500, { error: 'Something went wrong.', reference });
   }
 });
 
