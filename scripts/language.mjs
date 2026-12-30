@@ -1,15 +1,18 @@
 // Per-user interface language: each account keeps its own choice, and one user's change never reaches another.
 // Starts its own server on a temporary data directory.
 import { chromium } from '@playwright/test';
+import { launchBrowser } from './browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { assertPortFree } from './port-check.mjs';
 
 const PORT = 3371, base = `http://127.0.0.1:${PORT}`;
 const dir = mkdtempSync(join(tmpdir(), 'arc-lang-'));
 const ADMIN = 'admin@test.example', PASS = 'correct-horse-battery';
 const NADIA = 'nadia@test.example', NADIA_PASS = 'long-enough-password-1';
+await assertPortFree(3371);
 const server = spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', ARCADA_DATA_DIR: dir, ARCADA_ADMIN_EMAIL: ADMIN, ARCADA_ADMIN_PASSWORD: PASS }, stdio: 'ignore' });
 // Wait until the server answers (and has created the first admin) instead of sleeping a fixed time.
 for (let i = 0; i < 100; i++) {
@@ -28,7 +31,7 @@ async function api(method, path, body, cookie) {
 const setLang = (cookie, language) => api('PUT', '/api/me/language', { language }, cookie);
 const sessionLang = async cookie => (await api('GET', '/api/session', null, cookie)).json.user?.language;
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 try {
   // --- API ---
   const adminLogin = await api('POST', '/api/login', { email: ADMIN, password: PASS });
@@ -49,7 +52,7 @@ try {
 
   const usersFile = JSON.parse(readFileSync(join(dir, 'users.json'), 'utf8'));
   const stored = Object.fromEntries(usersFile.map(u => [u.email, u.language]));
-  check(stored[ADMIN] === 'ar' && stored[NADIA] === 'en', 'each choice is stored on its own user record');
+  check(stored[ADMIN] === 'ar' && stored[NADIA] === 'en', `each choice is stored on its own user record (admin=${stored[ADMIN]}, nadia=${stored[NADIA]}, users=${usersFile.length})`);
   check((await api('POST', '/api/login', { email: ADMIN, password: PASS })).json.user?.language === 'ar', 'a fresh sign-in restores the saved language');
 
   // --- Browser ---

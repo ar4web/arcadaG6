@@ -2,10 +2,12 @@
 // Starts its own server on a temporary data directory with the demo workspace and test accounts.
 // Run with: ARCADA_TEST_PASSWORD='<choose a password>' npm run test:modules
 import { chromium } from '@playwright/test';
+import { launchBrowser } from './browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { assertPortFree } from './port-check.mjs';
 
 const PASS = process.env.ARCADA_TEST_PASSWORD;
 if (!PASS) { console.error('Set ARCADA_TEST_PASSWORD to run the module checks.'); process.exit(2); }
@@ -13,6 +15,7 @@ const PORT = 3333, base = `http://127.0.0.1:${PORT}`;
 const dir = mkdtempSync(join(tmpdir(), 'arc-mod-'));
 const ADMIN = 'test.admin@arcada.example';
 const VENDOR = 'test.vendor@arcada.example';
+await assertPortFree(3333);
 const server = spawn(process.execPath, ['server/index.mjs'], {
   env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', ARCADA_DATA_DIR: dir, ARCADA_DEMO_DATA: '1', ARCADA_TEST_ACCOUNTS: '1', ARCADA_TEST_PASSWORD: PASS, ARCADA_ADMIN_EMAIL: ADMIN, ARCADA_ADMIN_PASSWORD: PASS },
   stdio: ['ignore', 'ignore', 'ignore'],
@@ -22,7 +25,7 @@ await new Promise(r => setTimeout(r, 1500));
 const out = [];
 const check = (ok, m) => out.push(`${ok ? 'PASS' : 'FAIL'} ${m}`);
 const skip = m => out.push(`SKIP ${m}`);
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 
 async function open(email) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -46,7 +49,7 @@ try {
       const tab = p.getByRole('tab', { name, exact: true }).first();
       await tab.click(); await p.waitForTimeout(350);
       check((await tab.getAttribute('aria-selected')) === 'true', `compliance tab selected: ${name}`);
-      panels.push((await p.locator('.workspace-main section.card h3').allInnerTexts()).slice(1, 3).join('|'));
+      panels.push((await p.locator('.workspace-main section.card h2').allInnerTexts()).slice(1, 3).join('|'));
     }
     check(new Set(panels).size === tabs.length, 'compliance tabs show different panels');
     check((await p.locator('.expiry-card').count()) === 1, 'compliance expiry card is shown');

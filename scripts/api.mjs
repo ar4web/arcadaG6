@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { matchTotp, totpCode } from '../server/auth.mjs';
+import { assertPortFree } from './port-check.mjs';
 
 const PORT = 3310;
 const base = `http://127.0.0.1:${PORT}`;
@@ -14,6 +15,7 @@ const PASS = 'correct-horse-battery';
 const results = [];
 const check = (ok, label) => { if (!ok) throw new Error(`FAILED: ${label}`); results.push(`PASS ${label}`); };
 
+await assertPortFree(3310);
 const server = spawn(process.execPath, ['server/index.mjs'], {
   env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', ARCADA_DATA_DIR: dir, ARCADA_ADMIN_EMAIL: ADMIN, ARCADA_ADMIN_PASSWORD: PASS },
   stdio: ['ignore', 'pipe', 'pipe'],

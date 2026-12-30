@@ -12,6 +12,7 @@ import { complianceItems } from '../server/compliance.mjs';
 import { checkRunawayInput, closePlacement } from '../server/runaway.mjs';
 import { createAuditLog } from '../server/audit-log.mjs';
 import { createSessions } from '../server/auth.mjs';
+import { assertPortFree } from './port-check.mjs';
 
 const results = [];
 const check = (ok, label) => { if (!ok) throw new Error(`FAILED: ${label}`); results.push(`PASS ${label}`); };
@@ -191,6 +192,7 @@ const env = { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', ARCADA_DATA
 let server = null;
 let serverLog = '';
 
+await assertPortFree(3395); // once, before the first start
 function start() {
   server = spawn(process.execPath, ['server/index.mjs'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stdout.on('data', d => { serverLog += d; });

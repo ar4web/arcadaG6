@@ -6,10 +6,12 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { assertPortFree } from './port-check.mjs';
 
 const PORT = 3343, base = `http://127.0.0.1:${PORT}`;
 const dir = mkdtempSync(join(tmpdir(), 'arc-pal-'));
 const ADMIN = 'admin@test.example', PASS = 'correct-horse-battery';
+await assertPortFree(3343);
 const server = spawn(process.execPath, ['server/index.mjs'], {
   env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', ARCADA_DATA_DIR: dir, ARCADA_ADMIN_EMAIL: ADMIN, ARCADA_ADMIN_PASSWORD: PASS, ARCADA_DEMO_DATA: '1' },
   stdio: 'ignore',

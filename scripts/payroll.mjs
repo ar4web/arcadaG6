@@ -1,11 +1,14 @@
 import { chromium } from '@playwright/test';
+import { launchBrowser } from './browser.mjs';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { assertPortFree } from './port-check.mjs';
 const PORT = 3361, base = `http://127.0.0.1:${PORT}`;
 const dir = mkdtempSync(join(tmpdir(), 'arc-pay-'));
 const ADMIN = 'admin@test.example', PASS = 'correct-horse-battery';
+await assertPortFree(3361);
 const server = spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', ARCADA_DATA_DIR: dir, ARCADA_ADMIN_EMAIL: ADMIN, ARCADA_ADMIN_PASSWORD: PASS }, stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 1200));
 const out = []; const check = (ok, m) => { out.push(`${ok ? 'PASS' : 'FAIL'} ${m}`); console.log(out[out.length-1]); };
@@ -13,7 +16,7 @@ async function api(method, path, body, cookie) {
   const res = await fetch(base + path, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
   return { status: res.status, json: await res.json().catch(() => ({})), cookie: ((res.headers.get('set-cookie') || '').match(/arcada_session=[^;]+/) || [null])[0] };
 }
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 try {
   const admin = (await api('POST', '/api/login', { email: ADMIN, password: PASS })).cookie;
   const people = [
