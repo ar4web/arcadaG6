@@ -1,28 +1,30 @@
 /* Arcada theme tokens. The single source for colour, loaded before every other stylesheet.
-   Brand: violet, oklch(54.1% 0.281 293.009). Dark mode uses the .dark set below (oklch(70.2% 0.183 293.541) brand).
+   Palettes (Purple, Blue, Black) are set on <html data-palette>. Each palette sets --palette-brand (light) and --palette-brand-dark (dark) at the bottom of this file; every other brand value derives from --brand.
+   Default palette: Purple, oklch(54.1% 0.281 293.009) light and oklch(70.2% 0.183 293.541) dark.
    Neutral roles use the --c- prefix. Status colours: orange is warning, red is danger, green is success.
    Keep the favicon (public/favicon.svg), index.html theme-color and docs/BRAND.md in step with the brand values. */
 :root {
-  --primary: oklch(54.1% 0.281 293.009);
+  --palette-brand: oklch(54.1% 0.281 293.009);
+  --primary: var(--brand);
   --primary-foreground: oklch(0.985 0 0);
-  --ring: oklch(54.1% 0.281 293.009);
-  --sidebar-primary: oklch(54.1% 0.281 293.009);
+  --ring: var(--brand);
+  --sidebar-primary: var(--brand);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(54.1% 0.281 293.009);
+  --sidebar-ring: var(--brand);
   --radius: 0rem;            /* square corners; set to 0.625rem for rounded */
   --radius-k: 0;             /* scales the px corner radii in the stylesheets: 0 = square, 1 = original rounding */
-  --brand: oklch(54.1% 0.281 293.009);
+  --brand: var(--palette-brand);
   --brand-hover: color-mix(in oklab, var(--brand) 88%, black);
   --brand-strong: color-mix(in oklab, var(--brand) 72%, black);
-  --brand-ink: color-mix(in oklab, oklch(54.1% 0.281 293.009) 78%, black);
-  --brand-tint: color-mix(in oklab, oklch(54.1% 0.281 293.009) 14%, white);
-  --brand-tint-2: color-mix(in oklab, oklch(54.1% 0.281 293.009) 22%, white);
-  --brand-line: color-mix(in oklab, oklch(54.1% 0.281 293.009) 32%, white);
-  --brand-select: color-mix(in oklab, oklch(54.1% 0.281 293.009) 26%, white);
-  --brand-focus: color-mix(in oklab, oklch(54.1% 0.281 293.009) 60%, white);
+  --brand-ink: color-mix(in oklab, var(--brand) 78%, black);
+  --brand-tint: color-mix(in oklab, var(--brand) 14%, white);
+  --brand-tint-2: color-mix(in oklab, var(--brand) 22%, white);
+  --brand-line: color-mix(in oklab, var(--brand) 32%, white);
+  --brand-select: color-mix(in oklab, var(--brand) 26%, white);
+  --brand-focus: color-mix(in oklab, var(--brand) 60%, white);
   --brand-ring: var(--brand);
   --brand-ring-soft: color-mix(in oklab, var(--brand) 16%, transparent);
-  --chart-1: oklch(70.2% 0.183 293.541);
+  --chart-1: var(--brand);
 
   /* Neutral surfaces, borders and text (light) */
   --c-page: #f5f5f8;
@@ -57,34 +59,36 @@
   --accent-orange-text: var(--warning-text);
 
   /* Site map (Attendance page) */
-  --map-sea: #f4f2fb;
-  --map-land: #e6e1f5;
   --map-city: #8a8fa0;
 
   --chart-2: #3d4a5c;
   --chart-3: #b9bec7;
+  --map-sea: color-mix(in oklab, var(--brand) 5%, white);
+  --map-land: color-mix(in oklab, var(--brand) 12%, white);
   color-scheme: light;
 }
 
 /* Dark mode (your dark token set, plus dark neutrals and status colours). */
 .dark {
-  --primary: oklch(70.2% 0.183 293.541);
+  --palette-brand-dark: oklch(70.2% 0.183 293.541);
+  --palette-chart-2-dark: #9d96b5;
+  --primary: var(--brand);
   --primary-foreground: oklch(0.205 0 0);
-  --ring: oklch(70.2% 0.183 293.541);
-  --sidebar-primary: oklch(70.2% 0.183 293.541);
+  --ring: var(--brand);
+  --sidebar-primary: var(--brand);
   --sidebar-primary-foreground: oklch(0.205 0 0);
-  --sidebar-ring: oklch(70.2% 0.183 293.541);
-  --brand: oklch(70.2% 0.183 293.541);
-  --brand-ink: color-mix(in oklab, oklch(70.2% 0.183 293.541) 78%, white);
-  --brand-tint: color-mix(in oklab, oklch(70.2% 0.183 293.541) 18%, transparent);
-  --brand-line: color-mix(in oklab, oklch(70.2% 0.183 293.541) 34%, transparent);
+  --sidebar-ring: var(--brand);
+  --brand: var(--palette-brand-dark);
+  --brand-ink: color-mix(in oklab, var(--brand) 78%, white);
+  --brand-tint: color-mix(in oklab, var(--brand) 18%, transparent);
+  --brand-line: color-mix(in oklab, var(--brand) 34%, transparent);
   --brand-hover: color-mix(in oklab, var(--brand) 88%, white);
   --brand-strong: color-mix(in oklab, var(--brand) 62%, white);
-  --brand-tint-2: color-mix(in oklab, oklch(70.2% 0.183 293.541) 26%, transparent);
-  --brand-select: color-mix(in oklab, oklch(70.2% 0.183 293.541) 36%, transparent);
-  --brand-focus: color-mix(in oklab, oklch(70.2% 0.183 293.541) 70%, transparent);
+  --brand-tint-2: color-mix(in oklab, var(--brand) 26%, transparent);
+  --brand-select: color-mix(in oklab, var(--brand) 36%, transparent);
+  --brand-focus: color-mix(in oklab, var(--brand) 70%, transparent);
   --brand-ring-soft: color-mix(in oklab, var(--brand) 26%, transparent);
-  --chart-1: oklch(70.2% 0.183 293.541);
+  --chart-1: var(--brand);
 
   --c-page: #0b0a12;
   --c-surface: #15121e;
@@ -109,10 +113,10 @@
   --success-subtle: rgb(74 222 128 / .14);
   --success-text: #86efac;
 
-  --map-sea: #17142a;
-  --map-land: #221d38;
+  --map-sea: color-mix(in oklab, var(--brand) 9%, #0b0a12);
+  --map-land: color-mix(in oklab, var(--brand) 16%, #0b0a12);
   --map-city: #6f6a86;
-  --chart-2: #9d96b5;
+  --chart-2: var(--palette-chart-2-dark);
   --chart-3: #4a4560;
   color-scheme: dark;
 }
@@ -136,5 +140,8 @@
 .vendor-request textarea { width: 100%; }
 @media (max-width: 640px) { .vendor-request { grid-template-columns: 1fr; } .vendor-dispute input { min-width: 0; width: 100%; } }
 
-/* Brand-tint chart alternative */
-[data-theme="brand"] { --chart-1: var(--brand); --chart-2: var(--brand-line); --chart-3: var(--c-border-strong); }
+/* Palettes. Each sets the brand for light and dark; all brand tints, rings, charts and map tones derive from --brand.
+   Purple is the default. Blue and Black are full palettes with the same contrast rules. */
+[data-palette="purple"] { --palette-brand: oklch(54.1% 0.281 293.009); --palette-brand-dark: oklch(70.2% 0.183 293.541); --palette-chart-2-dark: #9d96b5; }
+[data-palette="blue"] { --palette-brand: oklch(54.6% 0.245 262.881); --palette-brand-dark: oklch(70.7% 0.165 254.624); --palette-chart-2-dark: #9aa6c4; }
+[data-palette="black"] { --palette-brand: oklch(20.5% 0 0); --palette-brand-dark: oklch(92.2% 0 0); --palette-chart-2-dark: #a3a3a3; }

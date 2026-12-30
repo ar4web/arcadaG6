@@ -4,9 +4,20 @@ Blue is the primary brand colour. Orange is the accent. Change a value in the so
 
 ## Palette
 
+Three colour palettes, each in dark and light. Users pick one in Settings → Appearance; it is saved on the device and set on `<html data-palette>`.
+
+| Palette | Light brand | Dark brand |
+|---|---|---|
+| Purple (default) | `oklch(54.1% 0.281 293.009)` | `oklch(70.2% 0.183 293.541)` |
+| Blue | `oklch(54.6% 0.245 262.881)` | `oklch(70.7% 0.165 254.624)` |
+| Black | `oklch(20.5% 0 0)` | `oklch(92.2% 0 0)` |
+
+Only `--palette-brand` and `--palette-brand-dark` (in `src/brand.css`) differ between palettes. Everything else derives from `--brand`. Checked by `npm run test:palette`: brand and chart colours at least 3:1 and primary button text at least 4.5:1 in all six combinations.
+
+
 | Token | Value | Use |
 |---|---|---|
-| `--brand` | `oklch(54.1% 0.281 293.009)` (`#7c3aed`) | Primary violet: buttons, links, active states, logo |
+| `--brand` | `oklch(54.1% 0.281 293.009)` (`#7c3aed`) | Brand colour of the active palette (Purple by default): buttons, links, active states, logo |
 | `--brand-hover` | `#194e8a` | Hover on primary |
 | `--brand-strong` | `#163f70` | Logo accents, text on blue tints |
 | `--accent-orange` | `#f0822a` | Accent: wordmark period, heading dots, pending and attention |

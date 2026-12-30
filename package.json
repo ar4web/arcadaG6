@@ -19,7 +19,8 @@
     "test:accounts": "node scripts/accounts.mjs",
     "test:rbac": "node scripts/rbac.mjs",
     "test:modules": "node scripts/modules.mjs",
-    "test:hub": "node scripts/hub.mjs"
+    "test:hub": "node scripts/hub.mjs",
+    "test:palette": "node scripts/palette.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
