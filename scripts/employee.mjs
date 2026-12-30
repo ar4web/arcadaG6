@@ -41,8 +41,7 @@ try {
   check(await page.locator('.main-navigation').count() === 0, 'employee has no admin navigation');
   const body = await page.locator('body').innerText();
   check(!body.includes('Omar Hadi') && !body.includes('EMP-2'), 'employee screen shows no other employee');
-  check(body.includes('10,830.00') || body.includes('10830'), 'employee sees own net pay');
-  check(await page.getByRole('row').filter({ hasText: '2026-11' }).count() === 1, 'one payslip row for own month');
+  await page.getByRole('tab', { name: 'Leave', exact: true }).click();
   await page.locator('input[name=start]').fill('2027-02-14');
   await page.locator('input[name=end]').fill('2027-02-14');
   await page.getByRole('button', { name: 'Send request', exact: true }).click();
@@ -50,6 +49,10 @@ try {
   await page.getByText('Request sent. Your manager will review it.').waitFor({ timeout: 8000 });
   check(true, 'leave request accepted');
   check(await page.getByRole('row').filter({ hasText: '2027-02-14' }).count() >= 1, 'request appears in the list');
+  await page.getByRole('tab', { name: 'Payslips', exact: true }).click();
+  const slipText = await page.locator('.self-panel').innerText();
+  check(slipText.includes('10,830.00') || slipText.includes('10830'), 'employee sees own net pay');
+  check(await page.locator('.self-slip').filter({ hasText: '2026-11' }).count() === 1, 'one payslip card for own month');
   const dl = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download', exact: true }).first().click();
   const file = await dl; check(file.suggestedFilename() === 'payslip-2026-11.html', 'payslip downloads for own month');
